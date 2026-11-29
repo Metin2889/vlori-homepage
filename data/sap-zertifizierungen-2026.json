@@ -1,0 +1,713 @@
+{
+  "quelle": "learning.sap.com/certifications, Stand Nov. 2026 (aus SAP_Zertifizierungen_nach_Rolle_2026.xlsx)",
+  "anzahl": 101,
+  "zertifizierungen": [
+    {
+      "code": "C_IEE2E",
+      "rolle": "Consultant",
+      "produktbereich": "End-to-End Business Processes",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - End-to-End Business Processes in SAP"
+    },
+    {
+      "code": "C_OCM",
+      "rolle": "Consultant",
+      "produktbereich": "Organizational Change Management",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Organizational Change Management"
+    },
+    {
+      "code": "C_SIGVT",
+      "rolle": "Consultant",
+      "produktbereich": "RISE with SAP Agent-Led Toolchain",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - RISE with SAP Transformation - Agent-Led Toolchain"
+    },
+    {
+      "code": "C_RISME",
+      "rolle": "Consultant",
+      "produktbereich": "RISE with SAP Methodology",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - RISE with SAP Methodology and Experience"
+    },
+    {
+      "code": "C_S43",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Asset Mgmt. (EAM)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant for SAP S/4HANA Cloud Private Edition, Asset Management"
+    },
+    {
+      "code": "C_TS4CO",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Controlling (CO)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP S/4HANA Cloud Private Edition, Management Accounting"
+    },
+    {
+      "code": "E_S4CPE",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Core",
+      "level": "Specialist",
+      "titel": "SAP Certified - Implementation Consultant - SAP S/4HANA Cloud Private Edition"
+    },
+    {
+      "code": "C_TS4FI",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Finance (FI)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP S/4HANA Cloud Private Edition, Financial Accounting"
+    },
+    {
+      "code": "C_TS452",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Procurement (MM)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP S/4HANA Cloud Private Edition, Sourcing and Procurement"
+    },
+    {
+      "code": "C_TS422",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Production (PP)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP S/4HANA Cloud Private Edition, Production Planning and Manufacturing"
+    },
+    {
+      "code": "C_TS462",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Sales (SD)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant for SAP S/4HANA Cloud Private Edition, Sales"
+    },
+    {
+      "code": "C_TS470",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Service",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP S/4HANA Cloud Private Edition, Service"
+    },
+    {
+      "code": "C_S4TM",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Transport (TM)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP S/4HANA Cloud Private Edition, Transportation Management"
+    },
+    {
+      "code": "C_S4EWM",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Private - Warehouse (EWM)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP S/4HANA Cloud Private Edition, Extended Warehouse Management"
+    },
+    {
+      "code": "C_S4CCO",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Public - Controlling (CO)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP S/4HANA Cloud Public Edition, Management Accounting"
+    },
+    {
+      "code": "C_S4CPB",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Public - Core",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP S/4HANA Cloud Public Edition"
+    },
+    {
+      "code": "C_S4CFI",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Public - Finance (FI)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP S/4HANA Cloud Public Edition, Financial Accounting"
+    },
+    {
+      "code": "C_S4CPR",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Public - Procurement (MM)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP S/4HANA Cloud Public Edition, Sourcing and Procurement"
+    },
+    {
+      "code": "C_INISR",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Public - Prof. Services",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP S/4HANA Cloud Public Edition, Professional Services"
+    },
+    {
+      "code": "C_S4CS",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Cloud Public - Sales (SD)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP S/4HANA Cloud Public Edition, Sales"
+    },
+    {
+      "code": "E_S4CON",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Conversion & Upgrade",
+      "level": "Specialist",
+      "titel": "SAP Certified - SAP S/4HANA Conversion and SAP System Upgrade"
+    },
+    {
+      "code": "C_TS412",
+      "rolle": "Consultant",
+      "produktbereich": "S/4HANA Project Systems (PS)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP S/4HANA Project Systems"
+    },
+    {
+      "code": "C_ARCON",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Ariba Contracts",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Ariba Contracts"
+    },
+    {
+      "code": "C_ARP2P",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Ariba Procurement",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Ariba Procurement"
+    },
+    {
+      "code": "C_ARSOR",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Ariba Sourcing",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Ariba Sourcing"
+    },
+    {
+      "code": "C_ARSUM",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Ariba Supplier Management",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Ariba Supplier Management"
+    },
+    {
+      "code": "C_BRSOM",
+      "rolle": "Consultant",
+      "produktbereich": "SAP BRIM - Subscription Order Mgmt.",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Billing and Revenue Innovation Mgmt. - Subscription Order Management"
+    },
+    {
+      "code": "C_BRU2C",
+      "rolle": "Consultant",
+      "produktbereich": "SAP BRIM - Usage to Cash",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Billing and Revenue Innovation Management - Usage to Cash"
+    },
+    {
+      "code": "E_BW4HE",
+      "rolle": "Consultant",
+      "produktbereich": "SAP BW/4HANA Delta",
+      "level": "Specialist",
+      "titel": "SAP Certified - SAP BW/4HANA Delta"
+    },
+    {
+      "code": "C_BCBDC",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Business Data Cloud",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Business Data Cloud"
+    },
+    {
+      "code": "C_ARSCC",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Business Network Supply Chain",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Business Network Supply Chain"
+    },
+    {
+      "code": "C_TB120",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Business One",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Business One"
+    },
+    {
+      "code": "C_STC",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Cloud ALM",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Solution Transformation Consultant with SAP Cloud ALM"
+    },
+    {
+      "code": "C_C4H32",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Commerce Cloud (Business User)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Business User - SAP Commerce Cloud"
+    },
+    {
+      "code": "C_CE325",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Concur Expense",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Configuration Consultant - Concur Expense Professional Edition"
+    },
+    {
+      "code": "C_CI325",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Concur Invoice",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Configuration Consultant - Concur Invoice Professional Edition"
+    },
+    {
+      "code": "C_CT325",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Concur Travel (Legacy)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Configuration Consultant - legacy Concur Travel Professional Edition"
+    },
+    {
+      "code": "C_C4H62",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Customer Data Cloud",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Customer Data Cloud"
+    },
+    {
+      "code": "C_C4H63",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Customer Data Platform",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Customer Data Platform"
+    },
+    {
+      "code": "C_C4H22",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Engagement Cloud - Emarsys",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Engagement Cloud - Emarsys Edition"
+    },
+    {
+      "code": "C_FSM",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Field Service Management",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Field Service Management"
+    },
+    {
+      "code": "C_HCMP",
+      "rolle": "Consultant",
+      "produktbereich": "SAP HCM Payroll for S/4HANA",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP HCM Payroll for SAP S/4HANA"
+    },
+    {
+      "code": "C_THR70",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Incentive Management",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Incentive Management"
+    },
+    {
+      "code": "C_IBP",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Integrated Business Planning",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Integrated Business Planning"
+    },
+    {
+      "code": "C_LIXEA",
+      "rolle": "Consultant",
+      "produktbereich": "SAP LeanIX Enterprise Architecture",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Enterprise Architecture Consultant - SAP LeanIX"
+    },
+    {
+      "code": "C_ARCIG",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Managed Gateway / Business Network",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - Managed gateway for spend management and SAP Business Network"
+    },
+    {
+      "code": "C_MDG",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Master Data Governance",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Master Data Governance"
+    },
+    {
+      "code": "C_C4H47",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Sales Cloud Version 2",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Sales Cloud Version 2"
+    },
+    {
+      "code": "C_C4H56",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Service Cloud Version 2",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Service Cloud Version 2"
+    },
+    {
+      "code": "C_SIGPM",
+      "rolle": "Consultant",
+      "produktbereich": "SAP Signavio Process Management",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Process Management Consultant - SAP Signavio"
+    },
+    {
+      "code": "C_THR95",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Career Development",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Career Development Planning and Mentoring"
+    },
+    {
+      "code": "C_THR86",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Compensation",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Compensation"
+    },
+    {
+      "code": "C_HRHPC",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - EC Payroll",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP SuccessFactors Employee Central Payroll"
+    },
+    {
+      "code": "C_THR81",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Employee Central",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Employee Central Core and Position Management"
+    },
+    {
+      "code": "C_THR88",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Learning (LMS)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Learning"
+    },
+    {
+      "code": "C_THR97",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Onboarding",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Onboarding"
+    },
+    {
+      "code": "C_THR82",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Performance & Goals",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Performance and Goals"
+    },
+    {
+      "code": "C_THR84",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Recruiting (Candidate)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Recruiting: Candidate Experience"
+    },
+    {
+      "code": "C_THR83",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Recruiting (Recruiter)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Recruiting: Recruiter Experience"
+    },
+    {
+      "code": "C_THR92",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Reporting",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Platform: Reporting"
+    },
+    {
+      "code": "C_THR104",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - SmartRecruiters",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SmartRecruiters for SAP SuccessFactors"
+    },
+    {
+      "code": "C_THR85",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Succession Mgmt.",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Succession Management"
+    },
+    {
+      "code": "C_THR94",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Time Management",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Time Management"
+    },
+    {
+      "code": "C_THR87",
+      "rolle": "Consultant",
+      "produktbereich": "SuccessFactors - Variable Pay",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP SuccessFactors Variable Pay"
+    },
+    {
+      "code": "C_WME",
+      "rolle": "Consultant",
+      "produktbereich": "WalkMe Digital Adoption",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - WalkMe Digital Adoption Consultant"
+    },
+    {
+      "code": "C_ACDET",
+      "rolle": "Administrator",
+      "produktbereich": "SAP Ariba",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Configuring SAP Ariba Strategic Sourcing Suite"
+    },
+    {
+      "code": "C_ADBTP",
+      "rolle": "Administrator",
+      "produktbereich": "SAP BTP / Business AI",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Business AI Platform Administrator"
+    },
+    {
+      "code": "C_C4H27",
+      "rolle": "Administrator",
+      "produktbereich": "SAP CX / Engagement Cloud",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Implementation Consultant - SAP Engagement Cloud, enterprise edition"
+    },
+    {
+      "code": "C_CR125",
+      "rolle": "Administrator",
+      "produktbereich": "SAP Concur",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Configuration Administrator - Concur Request Professional Edition"
+    },
+    {
+      "code": "C_TFG51",
+      "rolle": "Administrator",
+      "produktbereich": "SAP Fieldglass",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Administrator - SAP Fieldglass Contingent Workforce Management"
+    },
+    {
+      "code": "C_TFG61",
+      "rolle": "Administrator",
+      "produktbereich": "SAP Fieldglass",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Administrator - SAP Fieldglass Services Procurement"
+    },
+    {
+      "code": "C_FIOAD",
+      "rolle": "Administrator",
+      "produktbereich": "SAP Fiori / Systemadministration",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Fiori System Administration"
+    },
+    {
+      "code": "C_DBADM",
+      "rolle": "Administrator",
+      "produktbereich": "SAP HANA / Datenbank",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Database Administrator - SAP HANA"
+    },
+    {
+      "code": "C_SIGBT",
+      "rolle": "Administrator",
+      "produktbereich": "SAP Signavio / BTM",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Business Transformation Consultant"
+    },
+    {
+      "code": "C_SEC",
+      "rolle": "Administrator",
+      "produktbereich": "Security & Berechtigungen",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Security Administrator"
+    },
+    {
+      "code": "C_ABAPD",
+      "rolle": "Developer",
+      "produktbereich": "ABAP Cloud / RAP (Beta)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Backend Developer - ABAP Cloud (Beta Version)"
+    },
+    {
+      "code": "C_JSD",
+      "rolle": "Developer",
+      "produktbereich": "Joule Studio / AI",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Joule Studio Developer"
+    },
+    {
+      "code": "C_CPE",
+      "rolle": "Developer",
+      "produktbereich": "SAP BTP / CAP",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Backend Developer - SAP Cloud Application Programming Model"
+    },
+    {
+      "code": "C_LCNC",
+      "rolle": "Developer",
+      "produktbereich": "SAP Build (Low-Code/No-Code)",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Build Developer"
+    },
+    {
+      "code": "P_C4H34",
+      "rolle": "Developer",
+      "produktbereich": "SAP Commerce Cloud",
+      "level": "Professional",
+      "titel": "SAP Certified - Developer - SAP Commerce Cloud"
+    },
+    {
+      "code": "C_FIORD",
+      "rolle": "Developer",
+      "produktbereich": "SAP Fiori / UI5",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Fiori Application Developer"
+    },
+    {
+      "code": "C_AIG",
+      "rolle": "Developer",
+      "produktbereich": "SAP Generative AI",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - SAP Generative AI Developer"
+    },
+    {
+      "code": "C_CPI",
+      "rolle": "Developer",
+      "produktbereich": "SAP Integration Suite",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Integration Developer"
+    },
+    {
+      "code": "C_BCSBS",
+      "rolle": "Presales / Sales",
+      "produktbereich": "Autonomous Enterprise",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Positioning the Autonomous Enterprise"
+    },
+    {
+      "code": "C_BCBAI",
+      "rolle": "Presales / Sales",
+      "produktbereich": "Autonomous Enterprise AI",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Positioning AI in the Autonomous Enterprise (Partner/Employee)"
+    },
+    {
+      "code": "C_BCBTM",
+      "rolle": "Presales / Sales",
+      "produktbereich": "Business Transformation Mgmt.",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Positioning Business Transformation Management Solutions"
+    },
+    {
+      "code": "C_BCAIP",
+      "rolle": "Presales / Sales",
+      "produktbereich": "SAP Business AI Platform",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Positioning SAP Business AI Platform"
+    },
+    {
+      "code": "C_BCEPR",
+      "rolle": "Presales / Sales",
+      "produktbereich": "SAP Cloud ERP Private",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Positioning and Selling SAP Cloud ERP Private"
+    },
+    {
+      "code": "C_BCSSS",
+      "rolle": "Presales / Sales",
+      "produktbereich": "SAP Sustainability Solutions",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Positioning SAP Sustainability Solutions as part of SAP Business Suite"
+    },
+    {
+      "code": "P_SAPEA",
+      "rolle": "Architect",
+      "produktbereich": "Enterprise Architecture",
+      "level": "Professional",
+      "titel": "SAP Certified - SAP Enterprise Architect"
+    },
+    {
+      "code": "C_BAIPA",
+      "rolle": "Architect",
+      "produktbereich": "SAP Business AI Platform",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Solution Architect - SAP Business AI Platform"
+    },
+    {
+      "code": "C_BDCDA",
+      "rolle": "Architect",
+      "produktbereich": "SAP Business Data Cloud",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Data Architect - SAP Business Data Cloud"
+    },
+    {
+      "code": "C_C4HCX",
+      "rolle": "Architect",
+      "produktbereich": "SAP Customer Experience",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Solution Architect - SAP Customer Experience"
+    },
+    {
+      "code": "C_S4PM2",
+      "rolle": "Project Manager",
+      "produktbereich": "S/4HANA Cloud Private Edition",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Managing SAP S/4HANA Cloud Private Edition Projects"
+    },
+    {
+      "code": "C_S4PM",
+      "rolle": "Project Manager",
+      "produktbereich": "S/4HANA Cloud Public Edition",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Managing SAP S/4HANA Cloud Public Edition Projects"
+    },
+    {
+      "code": "C_ACT",
+      "rolle": "Project Manager",
+      "produktbereich": "SAP Activate",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Project Manager - SAP Activate"
+    },
+    {
+      "code": "E_ACTAI",
+      "rolle": "Project Manager",
+      "produktbereich": "SAP Activate Agile",
+      "level": "Specialist",
+      "titel": "SAP Certified - Project Manager - SAP Activate for Agile Implementation Management"
+    },
+    {
+      "code": "C_SAC",
+      "rolle": "Data Analyst / Scientist",
+      "produktbereich": "SAP Analytics Cloud",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Data Analyst - SAP Analytics Cloud"
+    },
+    {
+      "code": "C_BW4H",
+      "rolle": "Data Analyst / Scientist",
+      "produktbereich": "SAP BW/4HANA",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Data Engineer - SAP BW/4HANA"
+    },
+    {
+      "code": "C_HAMOD",
+      "rolle": "Data Analyst / Scientist",
+      "produktbereich": "SAP HANA Data Modeling",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Data Engineer - SAP HANA"
+    },
+    {
+      "code": "C_SIGDA",
+      "rolle": "Data Analyst / Scientist",
+      "produktbereich": "SAP Signavio Process Mining",
+      "level": "Associate / Standard",
+      "titel": "SAP Certified - Process Data Analyst - SAP Signavio"
+    }
+  ]
+}
