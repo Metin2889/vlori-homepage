@@ -21,6 +21,8 @@ Marketing-Startseite für **vlori**, das deutschsprachige Netzwerk für SAP-Proj
 | `framer/code/LiveFeed.tsx` | **v2** Rotierender Aktivitäts-Feed im Hero |
 | `design/tokens.json` | Farben, Typografie, Abstände, Radien, Animationen |
 | `docs/funktionen.md` | Mapping Original-Funktion → Framer-Umsetzung |
+| `docs/prompt-neuentwicklung.md` | Auftrag für die komplette Neuentwicklung (Recherche, Funktionen, ECC-Einsatz, Freigaben) |
+| `data/sap-zertifizierungen-2026.json` | 101 aktive SAP-Zertifizierungen (Code, Rolle, Produktbereich, Level, Titel), Stand Nov. 2026 |
 
 ## Framer-Struktur
 
