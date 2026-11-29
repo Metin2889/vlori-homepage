@@ -1,0 +1,866 @@
+<title>SAP-Projekte &amp; SAP-Freelancer direkt finden | vlori</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="SAP-Projekte für Freelancer, SAP-Berater für Unternehmen: vlori zeigt per Match Score vorab, was passt. Direkter Kontakt, keine Vermittlungsprovision.">
+<!-- Vor dem Start: DOMAIN ersetzen. -->
+<link rel="canonical" href="https://DOMAIN/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="vlori">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://DOMAIN/">
+<meta property="og:title" content="SAP-Projektnetzwerk für Freelancer und Unternehmen | vlori">
+<meta property="og:description" content="SAP-Projekte für Freelancer, SAP-Berater für Unternehmen: vlori zeigt per Match Score vorab, was passt. Direkter Kontakt, keine Vermittlungsprovision.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap">
+<style>
+/* Layout-Idee: Kontobuch. Haarlinien ordnen, Zahlen stehen in Mono, eine Signalfarbe.
+   Der Hero ist eine Werkbank: links ein Satz, rechts die Rechnung dazu. Bewusst nur hell (Markenvorgabe). */
+:root {
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --ink: #141922;
+  --fg: #1c2128;
+  --muted: #5b6573;
+  --line: #dde2e9;
+  --line-strong: #c6cdd7;
+  --control: #8a94a3;
+  --primary: #1f4fbf;
+  --primary-dark: #173d96;
+  --primary-soft: #e8eefb;
+  --bloom-light: #8eacea;
+  --amber: #e3a83b;
+  --ok: #1f7a52;
+  --warn: #a86412;
+  --bad: #b42d2d;
+  --on-ink: #ffffff;
+  --on-ink-muted: #b8c0cc;
+  --on-ink-line: #2f3745;
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --max: 1200px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+.wrap {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.skip {
+  position: absolute; left: -9999px; top: 0;
+  background: var(--ink); color: var(--on-ink); padding: 12px 16px; z-index: 50;
+}
+.skip:focus { left: 8px; top: 8px; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.ink :focus-visible { outline-color: var(--amber); }
+
+/* ---------- Kopf ---------- */
+.top { border-bottom: 1px solid var(--line); background: var(--card); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand b { font-family: var(--display); font-weight: 500; font-size: 1.6rem; letter-spacing: -0.02em; color: var(--ink); }
+.brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: -6px; align-self: flex-end; margin-bottom: 9px; }
+.nav { display: none; gap: 28px; font-size: 0.94rem; }
+.nav a { text-decoration: none; color: var(--muted); padding: 10px 0; }
+.nav a:hover { color: var(--ink); }
+.top-cta { display: flex; align-items: center; gap: 20px; }
+.top-cta .btn { display: none; }
+.btn.btn-sm { min-height: 44px; padding: 0 16px; font-size: 0.94rem; }
+.login { font-size: 0.94rem; font-weight: 500; text-decoration: none; color: var(--primary); padding: 10px 0; white-space: nowrap; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 22px; border-radius: 8px; border: 1px solid transparent;
+  font: 500 1rem var(--sans); text-decoration: none; cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms var(--ease);
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--primary); color: var(--on-ink); }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-line { background: var(--card); color: var(--ink); border-color: var(--control); }
+.btn-ink { background: var(--ink); color: var(--on-ink); }
+.btn-ink:hover { background: #2a313b; }
+.thin .score-unit { display: none; }
+.thin .score { color: var(--muted, #5b6472); }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn-line:hover { border-color: var(--ink); }
+.btn svg { flex-shrink: 0; }
+
+/* ---------- Hero ---------- */
+.hero { background: var(--card); border-bottom: 1px solid var(--line); }
+.hero .wrap { padding-block: 44px 40px; }
+.eyebrow {
+  display: block; margin: 0 0 20px; line-height: 1.5; font: 400 0.78rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
+h1 {
+  margin: 0; font-family: var(--display); font-weight: 500; color: var(--ink);
+  font-size: clamp(2.7rem, 9.4vw, 6.25rem); line-height: 0.98; letter-spacing: -0.03em; text-wrap: balance;
+}
+h1 em { font-style: italic; color: var(--primary); }
+.lead { margin: 24px 0 0; max-width: 56ch; font-size: 1.14rem; line-height: 1.55; color: var(--fg); }
+.cta { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
+.cta-note { margin: 14px 0 0; font-size: 0.88rem; color: var(--muted); }
+
+/* Werkbank */
+.bench {
+  margin-top: 44px; display: grid; gap: 0;
+  border: 1px solid var(--line-strong); border-radius: 16px; background: var(--card); overflow: hidden;
+  box-shadow: 0 24px 60px -24px rgba(20, 25, 34, 0.22);
+}
+.bench-in { padding: 20px; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.bench-out { padding: 20px; min-width: 0; }
+.label { display: block; margin: 0; font: 400 0.8125rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.bench-in label.label { margin-bottom: 10px; }
+.ask {
+  display: block; width: 100%; min-height: 84px; resize: vertical; padding: 14px 16px;
+  border: 1px solid var(--control); border-radius: 10px; background: var(--card);
+  font: 400 1.06rem/1.45 var(--sans); color: var(--ink);
+}
+.ask::placeholder { color: var(--muted); }
+.ask:focus { border-color: var(--primary); }
+.ask-row { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.hint { margin: 0; font-size: 0.86rem; color: var(--muted); min-height: 1.4em; }
+.hint.err { color: var(--bad); }
+.examples { margin: 16px 0 0; padding: 0 0 4px; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.examples li { flex: none; }
+.examples::before { content: "Ausprobieren:"; flex-basis: 100%; font: 400 0.8125rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.examples button {
+  min-height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: 999px; white-space: nowrap;
+  background: var(--card); font: 400 0.9rem var(--sans); color: var(--fg); cursor: pointer; transition: border-color 140ms ease, color 140ms ease;
+}
+.examples button:hover { border-color: var(--primary); color: var(--primary); }
+#ask-go { white-space: nowrap; flex-shrink: 0; }
+
+.out-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tag-demo { font: 400 0.8125rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; }
+.read { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.read li { font: 400 0.8rem var(--mono); padding: 4px 9px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-dark); }
+.read li.side { background: var(--ink); color: var(--on-ink); }
+.flip { margin: 10px 0 0; font-size: 0.86rem; color: var(--muted); }
+.flip button { font: inherit; color: var(--primary); background: none; border: 0; padding: 12px 0; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+.best { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.best-top { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.dial { position: relative; width: 112px; height: 112px; }
+.dial svg.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+.dial .track { stroke: var(--line); }
+.dial .bar { stroke: var(--primary); transition: stroke-dashoffset 700ms var(--ease), stroke 300ms ease; }
+.dial .flower { position: absolute; inset: 22px; }
+.dial .flower svg { width: 100%; height: 100%; display: block; }
+.petal { transform-origin: 0 0; transition: transform 700ms var(--ease); }
+.scoreline { display: flex; align-items: baseline; gap: 6px; }
+.score { font: 500 2.6rem/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.score-unit { font: 400 0.84rem var(--mono); color: var(--muted); }
+.basis { margin: 2px 0 0; font: 400 0.8125rem var(--mono); color: var(--muted); }
+.none { margin: 18px 0 0; padding: 16px; border: 1px dashed var(--control); border-radius: 10px; color: var(--fg); font-size: 0.95rem; }
+.btn-next { margin-top: 18px; width: 100%; }
+#out.stale .best, #out.stale .more, #out.stale .read, #out.stale .btn-next { opacity: 0.4; }
+.peek { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 12px 14px; min-height: 60px; border: 1px solid var(--line-strong); border-radius: 12px; text-decoration: none; background: var(--bg); }
+.peek-n { font: 500 1.5rem var(--mono); color: var(--primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.peek-t { min-width: 0; font-size: 0.92rem; color: var(--ink); line-height: 1.3; }
+.peek-t b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peek-t small { font: 400 0.8125rem var(--mono); color: var(--muted); }
+.grade { margin: 4px 0 0; font-size: 0.86rem; font-weight: 500; color: var(--primary-dark); }
+.best-title { margin: 16px 0 0; font: 600 1.08rem/1.3 var(--sans); color: var(--ink); }
+.best .meta { margin: 4px 0 0; font: 400 0.84rem var(--mono); color: var(--muted); }
+.rows { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.rows li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.93rem; }
+.rows b { font-weight: 500; color: var(--ink); }
+.rows span.d { display: block; color: var(--muted); font-size: 0.86rem; }
+.rows .w { font: 400 0.8125rem var(--mono); color: var(--muted); white-space: nowrap; padding-top: 2px; }
+.st { width: 18px; height: 18px; margin-top: 2px; }
+.st-ok { color: var(--ok); } .st-part { color: var(--warn); } .st-miss { color: var(--bad); } .st-na { color: var(--control); }
+.more { margin: 16px 0 0; padding: 0; list-style: none; }
+.more li { display: grid; grid-template-columns: 3.2rem 1fr; gap: 12px; align-items: baseline; padding: 8px 0; font-size: 0.92rem; }
+.more .n { font: 500 0.95rem var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.more .t { color: var(--fg); }
+.more .t small { display: block; font-size: 0.82rem; color: var(--muted); }
+.foot { margin: 14px 0 0; font-size: 0.82rem; color: var(--muted); }
+
+/* ---------- Abschnitte ---------- */
+section.s { padding-block: 72px; }
+.s-card { background: var(--card); border-block: 1px solid var(--line); }
+.idx { margin: 0 0 14px; font: 400 0.8125rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); }
+h2 { margin: 0; font-family: var(--display); font-weight: 500; color: var(--ink); font-size: clamp(2rem, 5.4vw, 3.4rem); line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; max-width: 22ch; }
+.sub { margin: 18px 0 0; max-width: 58ch; font-size: 1.06rem; color: var(--muted); }
+
+/* 01 Vergleich */
+.cmp { margin-top: 36px; border-top: 1px solid var(--line-strong); }
+.cmp-row { display: grid; gap: 6px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.cmp-head { display: none; }
+.cmp-topic { font: 400 0.8125rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.cmp-old { color: var(--muted); }
+.cmp-new { color: var(--ink); font-weight: 500; }
+.cmp-old::before { content: "Üblich: "; font: 400 0.76rem var(--mono); color: var(--muted); }
+.cmp-new::before { content: "vlori: "; font: 400 0.76rem var(--mono); color: var(--primary); }
+
+/* 02 Rechnung */
+.ink { background: var(--ink); color: var(--on-ink); }
+.ink .idx { color: var(--bloom-light); }
+.ink h2 { color: var(--on-ink); }
+.ink .sub { color: var(--on-ink-muted); }
+.calc { display: grid; gap: 40px; margin-top: 8px; }
+.caps { margin: 32px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--on-ink-line); }
+.caps li { display: grid; grid-template-columns: 5.2rem 1fr; gap: 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--on-ink-line); color: var(--on-ink-muted); }
+.caps b { font: 500 1.6rem var(--mono); color: var(--amber); }
+.ledger { border: 1px solid var(--on-ink-line); border-radius: 16px; padding: 22px; }
+.ledger .label { color: var(--on-ink-muted); margin-bottom: 8px; }
+.ledger ul { margin: 0; padding: 0; list-style: none; }
+.ledger li { display: grid; grid-template-columns: minmax(0, 9.5rem) 1fr 2.2rem; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--on-ink-line); font-size: 0.94rem; }
+.ledger .bar { height: 6px; border-radius: 999px; background: var(--on-ink-line); overflow: hidden; }
+.ledger .bar i { display: block; height: 100%; border-radius: inherit; background: var(--bloom-light); }
+.ledger .pts { font: 500 0.95rem var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.ledger p { margin: 14px 0 0; font-size: 0.84rem; color: var(--on-ink-muted); }
+
+/* 03 Wege */
+.ways { display: grid; gap: 16px; margin-top: 36px; }
+.way { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: flex-start; }
+.way .label { margin-bottom: 8px; }
+.way h3 { margin: 0; font: 500 1.7rem/1.15 var(--display); color: var(--ink); letter-spacing: -0.01em; }
+.way ol { margin: 20px 0 0; padding: 0; list-style: none; width: 100%; border-top: 1px solid var(--line); counter-reset: st; }
+.way ol li { counter-increment: st; display: grid; grid-template-columns: 2.4rem 1fr; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.way ol li::before { content: counter(st, decimal-leading-zero); font: 400 0.86rem var(--mono); color: var(--primary); padding-top: 2px; }
+.way h4 { margin: 0; font: 600 1rem var(--sans); color: var(--ink); }
+.way ol p { margin: 4px 0 0; font-size: 0.94rem; color: var(--muted); }
+.qa { margin: 18px 0 22px; font-size: 0.94rem; color: var(--fg); }
+.qa b { color: var(--ink); }
+.way .btn { margin-top: auto; width: 100%; }
+
+/* 04 Vertrauen */
+.trust { margin: 36px 0 0; padding: 0; list-style: none; display: grid; border-top: 1px solid var(--line); }
+.trust li { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.trust h3 { margin: 0; font: 600 1rem var(--sans); color: var(--ink); }
+.trust p { margin: 4px 0 0; font-size: 0.94rem; color: var(--muted); max-width: 48ch; }
+.indep { margin: 24px 0 0; max-width: 64ch; font-size: 0.88rem; color: var(--muted); }
+
+/* 05 Fragen */
+.faq { display: grid; gap: 32px; }
+.faq-list { border-top: 1px solid var(--line-strong); min-width: 0; }
+details { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 18px 0; min-height: 56px; font: 500 1.04rem var(--sans); color: var(--ink); }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font: 400 1.4rem var(--mono); color: var(--primary); flex-shrink: 0; transition: transform 200ms var(--ease); }
+details[open] summary::after { transform: rotate(45deg); }
+details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
+
+/* Abschluss */
+.end { padding-block: 88px; background: var(--primary-soft); border-top: 1px solid var(--line); text-align: center; }
+.end .wrap { display: flex; flex-direction: column; align-items: center; }
+.end svg { width: 76px; height: 76px; }
+.end h2 { max-width: 16ch; margin-top: 20px; }
+.end .cta { width: 100%; max-width: 34rem; }
+.footer { padding-block: 32px; font-size: 0.86rem; color: var(--muted); }
+.footer .wrap { display: flex; flex-direction: column; gap: 14px; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.footer a { color: var(--muted); padding: 12px 0; display: inline-block; }
+
+/* Eingangsbewegung: Ruhezustand ist sichtbar */
+@keyframes up { from { opacity: 0.001; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.rise { animation: up 600ms var(--ease) both; }
+.rise.d1 { animation-delay: 80ms; } .rise.d2 { animation-delay: 160ms; } .rise.d3 { animation-delay: 240ms; }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  .petal, .dial .bar, .btn, summary::after { transition: none; }
+  .bench-out { animation: none !important; }
+}
+
+@media (min-width: 640px) {
+  .cta { flex-direction: row; flex-wrap: wrap; }
+  .ask-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .ask-row .btn { order: 2; }
+  .cmp-row { grid-template-columns: 9rem 1fr 1fr; gap: 24px; }
+  .cmp-head { display: grid; font: 400 0.76rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 12px 0; }
+  .cmp-head .v { color: var(--primary); }
+  .cmp-old::before, .cmp-new::before { content: none; }
+  .trust { grid-template-columns: 1fr 1fr; column-gap: 48px; }
+  .way .btn { width: auto; }
+  .end .cta { justify-content: center; }
+  .footer .wrap { flex-direction: row; justify-content: space-between; align-items: center; }
+}
+@media (max-width: 639px) {
+  .examples { flex-wrap: nowrap; overflow-x: auto; }
+  .examples::before { flex: none; align-self: center; }
+}
+@media (min-width: 960px) {
+  .peek { display: none; }
+  .nav { display: flex; }
+  .top-cta .btn { display: inline-flex; }
+  .hero .wrap { padding-block: 52px 56px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); column-gap: 56px; align-items: start; grid-template-rows: repeat(6, auto) 1fr; }
+  .hero .wrap > * { grid-column: 1; }
+  h1 { font-size: clamp(3.2rem, 5vw, 4.6rem); }
+  .lead { margin-top: 20px; }
+  .bench { display: contents; }
+  .bench-in { margin-top: 28px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; }
+  .bench-out {
+    grid-column: 2; grid-row: 1 / span 7; padding: 26px 28px;
+    border: 1px solid var(--line-strong); border-radius: 16px; background: var(--card);
+    box-shadow: 0 24px 60px -24px rgba(20, 25, 34, 0.22);
+    animation: up 600ms var(--ease) 200ms both;
+  }
+  section.s { padding-block: 112px; }
+  .calc { grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+  .ways { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .way { padding: 36px; }
+  .faq { grid-template-columns: 0.8fr 1.2fr; gap: 64px; }
+}
+</style>
+
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="vlori Startseite">
+      <span data-flower="1" data-size="30" aria-hidden="true"></span>
+      <b>vlori</b><i aria-hidden="true"></i>
+    </a>
+    <nav class="nav" aria-label="Seitenabschnitte">
+      <a href="#rechnung">So rechnet der Score</a>
+      <a href="#experten">Für Experten</a>
+      <a href="#unternehmen">Für Unternehmen</a>
+      <a href="#fragen">Fragen</a>
+    </nav>
+    <div class="top-cta"><a class="login" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/login">Anmelden</a><a class="btn btn-primary btn-sm" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren">Kostenlos starten</a></div>
+  </div>
+</header>
+
+<main id="inhalt">
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap">
+      <h1 id="h1" class="rise d1"><span class="eyebrow">SAP-Projektnetzwerk für Freelancer und Unternehmen · DACH · ohne Provision<span class="sr">. </span></span>Erst wissen, ob es passt. <em>Dann reden.</em></h1>
+      <p class="lead rise d2">vlori ist ein unabhängiges SAP-Projektnetzwerk für Deutschland, Österreich und die Schweiz. Es bringt SAP-Freelancer und Unternehmen direkt zusammen. Ein Match Score zeigt beiden Seiten vorab, was passt und was fehlt.</p>
+      <div class="cta rise d2">
+        <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-line" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+      </div>
+      <p class="cta-note rise d2">Kostenlos. Keine Provision an vlori. Kein Verkaufsgespräch vorab.</p>
+
+      <a class="peek rise d2" href="#rechner"><span class="peek-n" id="peek-n">95 %</span><span class="peek-t"><b id="peek-t">Beispiel</b><small>Beispielrechnung ansehen</small></span></a>
+
+      <div class="bench rise d3" id="rechner">
+        <div class="bench-in">
+          <form id="ask-form" novalidate>
+            <label class="label" for="ask">Ihr Profil oder Ihr Projekt in einem Satz</label>
+            <textarea class="ask" id="ask" name="ask" rows="2" aria-describedby="ask-hint" placeholder="z. B. SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln"></textarea>
+            <div class="ask-row">
+              <button class="btn btn-ink" type="submit" id="ask-go">Passung zeigen</button>
+              <p class="hint" id="ask-hint" role="status">Erkannt werden Module, Erfahrung, Level, Remote-Anteil, Ort und Tagessatz.</p>
+              <noscript><p class="hint">Die Beispielrechnung braucht JavaScript. Wie gerechnet wird, steht unten unter „Ein Match Score, der seine Rechnung offenlegt“.</p><style>.bench-out,.peek{display:none!important}</style></noscript>
+            </div>
+          </form>
+          <ul class="examples" aria-label="Beispielsätze zum Ausprobieren">
+            <li><button type="button" data-ex="SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln, 1.100 €">FI/CO Senior aus Köln</button></li>
+            <li><button type="button" data-ex="Wir suchen einen EWM-Berater für NRW, Senior, 5 Jahre Erfahrung, S/4HANA, 60 % remote, bis 1.050 €">EWM-Projekt in NRW</button></li>
+            <li><button type="button" data-ex="ABAP-Entwickler mit Fiori und BTP, 6 Jahre, S/4HANA, 100 % remote, 900 €">ABAP-Entwickler, remote</button></li>
+          </ul>
+        </div>
+        <div class="bench-out" id="out" data-nosnippet>
+          <p class="sr" id="live" role="status"></p>
+          <div class="out-head">
+            <p class="label" id="out-title">Passende Projekte</p>
+            <span class="tag-demo">Beispieldaten</span>
+          </div>
+          <ul class="read" id="read" aria-label="Aus Ihrem Satz erkannt"></ul>
+          <p class="flip"><span id="flip-text"></span> <button type="button" id="flip">Als Projekt lesen</button></p>
+          <p class="none" id="none" hidden></p>
+          <div class="best" id="best">
+            <div class="best-top">
+              <div class="dial" aria-hidden="true">
+                <svg class="ring" width="112" height="112" viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="51" fill="none" stroke-width="6"/><circle class="bar" id="bar" cx="56" cy="56" r="51" fill="none" stroke-width="6" stroke-linecap="round"/></svg>
+                <div class="flower" data-flower="0" id="dial-flower"></div>
+              </div>
+              <div>
+                <div class="scoreline" aria-hidden="true"><span class="score" id="score">0</span><span class="score-unit">% Match</span></div>
+                <p class="grade" id="grade"></p>
+                <p class="basis" id="basis"></p>
+              </div>
+            </div>
+            <p class="best-title" id="best-title"></p>
+            <p class="meta" id="best-meta"></p>
+            <ul class="rows" id="rows"></ul>
+          </div>
+          <ul class="more" id="more" aria-label="Weitere Treffer"></ul>
+          <a class="btn btn-primary btn-next" id="next" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Mit diesem Profil registrieren</a>
+          <p class="foot">Die Treffer sind erfundene Beispiele. Gerechnet wird mit den Gewichten der vlori-Match-Engine. Was Sie nicht angeben, zählt nicht mit.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" aria-labelledby="h-01">
+    <div class="wrap">
+      <p class="idx">[01] Direkt</p>
+      <h2 id="h-01">SAP-Projekte besetzen: der übliche Weg und der direkte.</h2>
+      <p class="sub">Wer heute ein SAP-Projekt besetzt, schickt Lebensläufe hin und her und erfährt die Konditionen spät. vlori dreht die Reihenfolge um.</p>
+      <div class="cmp" role="table" aria-label="Vergleich zwischen dem üblichen Weg und vlori">
+        <div class="cmp-row cmp-head" role="row"><span role="columnheader"></span><span role="columnheader">Üblich</span><span role="columnheader" class="v">vlori</span></div>
+        <div class="cmp-row" role="row"><span class="cmp-topic" role="rowheader">Passung</span><span class="cmp-old" role="cell">Lebensläufe per E-Mail, Einschätzung anhand des Lebenslaufs</span><span class="cmp-new" role="cell">Match Score mit Begründung je Anforderung, für beide Seiten gleich</span></div>
+        <div class="cmp-row" role="row"><span class="cmp-topic" role="rowheader">Kontakt</span><span class="cmp-old" role="cell">Läuft über einen Vermittler</span><span class="cmp-new" role="cell">Direkt zwischen Experte und Unternehmen</span></div>
+        <div class="cmp-row" role="row"><span class="cmp-topic" role="rowheader">Kosten</span><span class="cmp-old" role="cell">Aufschlag auf den Tagessatz</span><span class="cmp-new" role="cell">Keine Provision, Kernfunktionen kostenlos</span></div>
+        <div class="cmp-row" role="row"><span class="cmp-topic" role="rowheader">Fachtiefe</span><span class="cmp-old" role="cell">Selbstauskunft im Lebenslauf</span><span class="cmp-new" role="cell">Verifizierte Profile, auf Wunsch mit KI-Fachinterview</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s ink" id="rechnung" aria-labelledby="h-02">
+    <div class="wrap calc">
+      <div>
+        <p class="idx">[02] Match Score</p>
+        <h2 id="h-02">Ein Match Score, der seine Rechnung offenlegt.</h2>
+        <p class="sub">Der Score wird nach festen Regeln aus mehr als 15 Kriterien berechnet. Experte und Unternehmen sehen dieselbe Zahl und dieselbe Begründung.</p>
+        <ul class="caps">
+          <li><b>45 %</b><span>Obergrenze, wenn kein einziges gefordertes Modul abgedeckt ist.</span></li>
+          <li><b>69 %</b><span>Obergrenze, wenn die Vertragsart nicht passt.</span></li>
+        </ul>
+      </div>
+      <div class="ledger">
+        <span class="label">Die sieben stärksten Kriterien, in Gewichtspunkten</span>
+        <ul id="weights">
+          <li><span>SAP-Module</span><span class="bar" aria-hidden="true"><i style="width:100.0%"></i></span><span class="pts">30</span></li>
+          <li><span>Technologien</span><span class="bar" aria-hidden="true"><i style="width:40.0%"></i></span><span class="pts">12</span></li>
+          <li><span>S/4HANA-Erfahrung</span><span class="bar" aria-hidden="true"><i style="width:26.67%"></i></span><span class="pts">8</span></li>
+          <li><span>Projekterfahrung</span><span class="bar" aria-hidden="true"><i style="width:26.67%"></i></span><span class="pts">8</span></li>
+          <li><span>Senioritätslevel</span><span class="bar" aria-hidden="true"><i style="width:23.33%"></i></span><span class="pts">7</span></li>
+          <li><span>Branche</span><span class="bar" aria-hidden="true"><i style="width:20.0%"></i></span><span class="pts">6</span></li>
+          <li><span>Standort und Remote</span><span class="bar" aria-hidden="true"><i style="width:20.0%"></i></span><span class="pts">6</span></li>
+        </ul>
+        <p>Dazu kommen unter anderem Zertifikate, Sprachen, Verfügbarkeit und Tagessatz.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="wege" aria-labelledby="h-03">
+    <div class="wrap">
+      <p class="idx">[03] Zwei Seiten</p>
+      <h2 id="h-03">SAP-Freelancer und Unternehmen: je drei Schritte bis zum Gespräch.</h2>
+      <div class="ways">
+        <article class="way" id="experten">
+          <span class="label">Für SAP-Freelancer und Berater</span>
+          <h3>Vom Lebenslauf zur passenden Projektanfrage</h3>
+          <ol>
+            <li><div><h4>Profil anlegen</h4><p>Lebenslauf hochladen. Die KI erkennt Module, Technologien, Branchen und Referenzen und füllt Ihr Profil aus.</p></div></li>
+            <li><div><h4>Expertise belegen</h4><p>Auf Wunsch: ein rund 15-minütiges KI-Fachinterview zu Ihren Modulen. Ab 70 Punkten trägt Ihr Profil das Abzeichen „Interview-geprüft“.</p></div></li>
+            <li><div><h4>Passende Projekte erhalten</h4><p>Zu jedem Projekt sehen Sie Ihren Match Score und was noch fehlt. Unternehmen schreiben Sie direkt an.</p></div></li>
+          </ol>
+          <p class="qa"><b>Kostet mich das etwas?</b> Nein. Es gibt keine Vermittlungsprovision, und die Kernfunktionen sind kostenlos.</p>
+          <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen</a>
+        </article>
+        <article class="way" id="unternehmen">
+          <span class="label">Für Unternehmen</span>
+          <h3>Vom Bedarf zur Rangliste passender SAP-Berater</h3>
+          <ol>
+            <li><div><h4>Projekt beschreiben</h4><p>„SAP CO Berater, NRW, 80 % remote, ab Januar“ genügt. Der Projektassistent ergänzt Anforderungen und einen Tagessatz-Rahmen.</p></div></li>
+            <li><div><h4>Rangliste erhalten</h4><p>Alle passenden Profile, sortiert nach Match Score, mit erfüllten und fehlenden Anforderungen je Profil.</p></div></li>
+            <li><div><h4>Direkt ansprechen</h4><p>Sie schreiben die Experten selbst an. vlori steht nicht dazwischen und nimmt keine Provision.</p></div></li>
+          </ol>
+          <p class="qa"><b>Muss ich erst eine Demo buchen?</b> Nein. Sie registrieren sich und veröffentlichen Ihr Projekt selbst.</p>
+          <a class="btn btn-line" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="s s-card" aria-labelledby="h-04">
+    <div class="wrap">
+      <p class="idx">[04] Vertrauen</p>
+      <h2 id="h-04">Verifizierte SAP-Experten, geprüfte Unternehmen.</h2>
+      <ul class="trust">
+        <li><h3>Verifizierte Profile</h3><p>Die Redaktion prüft Identität und Zertifikate. Geprüfte Profile tragen ein sichtbares Abzeichen.</p></li>
+        <li><h3>Geprüfte Unternehmen</h3><p>Unternehmen werden über ihre Handelsregisterdaten verifiziert.</p></li>
+        <li><h3>Sparsam mit Daten</h3><p>Es wird nur erhoben, was für das Matching nötig ist, mit klaren Einwilligungen.</p></li>
+        <li><h3>Klare Regeln</h3><p>Community-Regeln, Meldefunktion und Moderation gegen Spam.</p></li>
+      </ul>
+      <p class="indep">vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, gesponsert oder offiziell unterstützt. SAP-Produktnamen dienen nur der Beschreibung fachlicher Spezialisierungen.</p>
+    </div>
+  </section>
+
+  <section class="s" id="fragen" aria-labelledby="h-05">
+    <div class="wrap faq">
+      <div>
+        <p class="idx">[05] Fragen</p>
+        <h2 id="h-05">Was Sie vorher wissen wollen.</h2>
+      </div>
+      <div class="faq-list" id="faq">
+        <details open><summary>Was ist vlori?</summary><p>vlori ist ein unabhängiges SAP-Projektnetzwerk für den DACH-Raum. Statt einer klassischen Projektbörse mit Vermittler bringt vlori SAP-Freelancer und Unternehmen direkt zusammen: Ein Match Score mit Begründung zeigt beiden Seiten vorab, was passt und was fehlt. Es gibt keine Vermittlungsprovision.</p></details>
+        <details><summary>Was kostet vlori?</summary><p>Alle Kernfunktionen sind kostenlos: Profil, Projekte veröffentlichen, Match Score, Nachrichten und Community. Es gibt keine Vermittlungsprovision. Optionale Zusatzpakete folgen später.</p></details>
+        <details><summary>Wie wird der Match Score berechnet?</summary><p>Die Matching Engine gewichtet mehr als 15 Kriterien, darunter SAP-Module, S/4HANA-Erfahrung, Projekterfahrung, Branche, Zertifizierungen, Sprachen, Standort und Remote-Anteil, Verfügbarkeit und Tagessatz. Der Score wird nach festen Regeln berechnet. Zu jedem Ergebnis sehen Sie, welche Anforderungen erfüllt sind und welche fehlen.</p></details>
+        <details><summary>Für wen ist vlori gedacht?</summary><p>Für selbstständige SAP-Beraterinnen und -Berater, Entwickler, Architekten und Projektleiter, vom Einstieg bis zur Programmleitung. Und für Unternehmen, Beratungshäuser und Personalberatungen, die SAP-Expertise suchen.</p></details>
+        <details><summary>Was ist das KI-Fachinterview?</summary><p>Ein rund 15-minütiges Interview zu Ihren Schwerpunktmodulen. Die KI stellt Fragen passend zu Ihrem Profil, hakt bei vagen Antworten nach und bewertet Fachtiefe und Kommunikation. Ab 70 Punkten erhält Ihr Profil das Abzeichen „Interview-geprüft“, und das Ergebnis fließt in den Match Score ein. Sie haben drei Versuche.</p></details>
+        <details><summary>Was passiert mit meinen Interview-Antworten?</summary><p>Sprachaufnahmen werden nur in Text umgewandelt und nicht gespeichert. Gespeichert werden Ihre Antworten als Text und die Auswertung. Unternehmen sehen nur Gesamtpunktzahl, Einstufung und Zusammenfassung. vlori nutzt Ihre Antworten nicht zum Training von KI-Modellen.</p></details>
+        <details><summary>Wie werden Profile und Unternehmen verifiziert?</summary><p>Bei Expertenprofilen prüft die Redaktion Identität und Zertifikate, bei Unternehmen die Handelsregisterdaten. Verifizierte Profile erhalten ein sichtbares Abzeichen.</p></details>
+        <details><summary>Gehört vlori zur SAP SE?</summary><p>Nein. vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, gesponsert oder offiziell unterstützt. SAP-Produktnamen dienen nur der Beschreibung fachlicher Spezialisierungen.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="end" aria-labelledby="h-end">
+    <div class="wrap">
+      <span data-flower="1" data-size="76" aria-hidden="true"></span>
+      <h2 id="h-end">Finden Sie heraus, was passt.</h2>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen</a>
+        <a class="btn btn-line" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+      </div>
+      <p class="cta-note">Kostenlos. Keine Provision an vlori.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>© 2026 vlori. Unabhängig von der SAP SE.</span>
+    <nav aria-label="Rechtliches">
+      <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/impressum">Impressum</a>
+      <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/datenschutz">Datenschutz</a>
+      <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/agb">AGB</a>
+      <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/regeln">Community-Regeln</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://DOMAIN/#organization", "name": "vlori", "url": "https://DOMAIN/", "description": "Unabhängiges SAP-Projektnetzwerk für den DACH-Raum, das SAP-Freelancer und Unternehmen direkt zusammenbringt, mit Match Score und ohne Vermittlungsprovision.", "areaServed": ["DE", "AT", "CH"]}, {"@type": "WebSite", "@id": "https://DOMAIN/#website", "url": "https://DOMAIN/", "name": "vlori", "inLanguage": "de", "publisher": {"@id": "https://DOMAIN/#organization"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Was ist vlori?", "acceptedAnswer": {"@type": "Answer", "text": "vlori ist ein unabhängiges SAP-Projektnetzwerk für den DACH-Raum. Statt einer klassischen Projektbörse mit Vermittler bringt vlori SAP-Freelancer und Unternehmen direkt zusammen: Ein Match Score mit Begründung zeigt beiden Seiten vorab, was passt und was fehlt. Es gibt keine Vermittlungsprovision."}}, {"@type": "Question", "name": "Was kostet vlori?", "acceptedAnswer": {"@type": "Answer", "text": "Alle Kernfunktionen sind kostenlos: Profil, Projekte veröffentlichen, Match Score, Nachrichten und Community. Es gibt keine Vermittlungsprovision. Optionale Zusatzpakete folgen später."}}, {"@type": "Question", "name": "Wie wird der Match Score berechnet?", "acceptedAnswer": {"@type": "Answer", "text": "Die Matching Engine gewichtet mehr als 15 Kriterien, darunter SAP-Module, S/4HANA-Erfahrung, Projekterfahrung, Branche, Zertifizierungen, Sprachen, Standort und Remote-Anteil, Verfügbarkeit und Tagessatz. Der Score wird nach festen Regeln berechnet. Zu jedem Ergebnis sehen Sie, welche Anforderungen erfüllt sind und welche fehlen."}}, {"@type": "Question", "name": "Für wen ist vlori gedacht?", "acceptedAnswer": {"@type": "Answer", "text": "Für selbstständige SAP-Beraterinnen und -Berater, Entwickler, Architekten und Projektleiter, vom Einstieg bis zur Programmleitung. Und für Unternehmen, Beratungshäuser und Personalberatungen, die SAP-Expertise suchen."}}, {"@type": "Question", "name": "Was ist das KI-Fachinterview?", "acceptedAnswer": {"@type": "Answer", "text": "Ein rund 15-minütiges Interview zu Ihren Schwerpunktmodulen. Die KI stellt Fragen passend zu Ihrem Profil, hakt bei vagen Antworten nach und bewertet Fachtiefe und Kommunikation. Ab 70 Punkten erhält Ihr Profil das Abzeichen „Interview-geprüft“, und das Ergebnis fließt in den Match Score ein. Sie haben drei Versuche."}}, {"@type": "Question", "name": "Was passiert mit meinen Interview-Antworten?", "acceptedAnswer": {"@type": "Answer", "text": "Sprachaufnahmen werden nur in Text umgewandelt und nicht gespeichert. Gespeichert werden Ihre Antworten als Text und die Auswertung. Unternehmen sehen nur Gesamtpunktzahl, Einstufung und Zusammenfassung. vlori nutzt Ihre Antworten nicht zum Training von KI-Modellen."}}, {"@type": "Question", "name": "Wie werden Profile und Unternehmen verifiziert?", "acceptedAnswer": {"@type": "Answer", "text": "Bei Expertenprofilen prüft die Redaktion Identität und Zertifikate, bei Unternehmen die Handelsregisterdaten. Verifizierte Profile erhalten ein sichtbares Abzeichen."}}, {"@type": "Question", "name": "Gehört vlori zur SAP SE?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, gesponsert oder offiziell unterstützt. SAP-Produktnamen dienen nur der Beschreibung fachlicher Spezialisierungen."}}]}</script>
+
+<script>
+(function () {
+  "use strict";
+  // Adresse der Plattform. Vor dem Start auf die eigene Domain umstellen.
+  var APP_URL = "https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app";
+
+  /* ---------- Kornblume ---------- */
+  var PETAL = "M0 0 C -15 -16, -15 -44, 0 -58 C 15 -44, 15 -16, 0 0 Z";
+  var PETAL_IN = "M0 0 C -10 -12, -10 -30, 0 -40 C 10 -30, 10 -12, 0 0 Z";
+  var uid = 0;
+  function flowerSvg(open) {
+    uid += 1;
+    var o = "", i, a;
+    for (i = 0; i < 8; i++) { a = 45 * i; o += '<path class="petal" data-a="' + a + '" data-k="o" d="' + PETAL + '" fill="url(#fo' + uid + ')" opacity="0.92"/>'; }
+    for (i = 0; i < 8; i++) { a = 45 * i + 22.5; o += '<path class="petal" data-a="' + a + '" data-k="i" d="' + PETAL_IN + '" fill="url(#fi' + uid + ')"/>'; }
+    var svg = '<svg viewBox="-64 -64 128 128" role="presentation" focusable="false"><defs>' +
+      '<linearGradient id="fo' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1f4fbf"/><stop offset="1" stop-color="#8eacea"/></linearGradient>' +
+      '<linearGradient id="fi' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#141922"/><stop offset="1" stop-color="#1f4fbf"/></linearGradient>' +
+      '</defs>' + o + '<circle r="9" fill="#e3a83b"/><circle r="3" cx="-3" cy="-2" fill="#f3cf86"/></svg>';
+    var box = document.createElement("div");
+    box.innerHTML = svg;
+    var el = box.firstChild;
+    setBloom(el, open);
+    return el;
+  }
+  function setBloom(svg, open) {
+    open = Math.max(0, Math.min(1, open));
+    svg.querySelectorAll(".petal").forEach(function (p) {
+      var a = parseFloat(p.getAttribute("data-a"));
+      var s = p.getAttribute("data-k") === "o" ? 0.35 + 0.65 * open : 0.3 + 0.7 * open;
+      p.style.transform = "rotate(" + (a * open) + "deg) scale(" + s + ")";
+    });
+  }
+  document.querySelectorAll("[data-flower]").forEach(function (host) {
+    var svg = flowerSvg(parseFloat(host.getAttribute("data-flower")));
+    var size = host.getAttribute("data-size");
+    if (size) { svg.setAttribute("width", size); svg.setAttribute("height", size); }
+    host.appendChild(svg);
+  });
+  var dialFlower = document.querySelector("#dial-flower svg");
+
+  /* ---------- Beispieldaten (erfunden, als Beispiel gekennzeichnet) ---------- */
+  var PROJECTS = [
+    { title: "S/4HANA Finance Conversion (Brownfield)", modules: ["FI", "CO"], s4: true, years: 8, level: "senior", remote: 30, city: "Mannheim", region: "BW", rate: 1150 },
+    { title: "EWM-Rollout Distributionszentrum", modules: ["EWM", "MM"], s4: true, years: 5, level: "senior", remote: 40, city: "Dortmund", region: "NRW", rate: 1050 },
+    { title: "Fiori- und RAP-Entwicklung Vertriebsportal", modules: ["ABAP", "Fiori", "SD"], s4: true, years: 4, level: "professional", remote: 100, city: "Hamburg", region: "HH", rate: 950 },
+    { title: "MM/SD Template-Rollout", modules: ["MM", "SD"], s4: true, years: 6, level: "senior", remote: 60, city: "Köln", region: "NRW", rate: 1100 },
+    { title: "SuccessFactors Employee Central Einführung", modules: ["SuccessFactors"], s4: false, years: 5, level: "senior", remote: 80, city: "München", region: "BY", rate: 1000 },
+    { title: "BW/4HANA und SAC Reporting", modules: ["BW", "SAC"], s4: false, years: 4, level: "professional", remote: 90, city: "Frankfurt", region: "HE", rate: 980 },
+    { title: "CO-PA Neuaufbau mit PS-Anbindung", modules: ["CO", "PS"], s4: true, years: 10, level: "expert", remote: 80, city: "Frankfurt", region: "HE", rate: 1250 },
+    { title: "FI-Rollout Shared Service Center", modules: ["FI", "SD", "MM"], s4: true, years: 6, level: "senior", remote: 60, city: "Düsseldorf", region: "NRW", rate: 1050 },
+    { title: "PP/QM Einführung Werk Süd", modules: ["PP", "QM"], s4: true, years: 6, level: "senior", remote: 30, city: "Stuttgart", region: "BW", rate: 1080 }
+  ];
+  var EXPERTS = [
+    { title: "Experte A · FI/CO Senior", modules: ["FI", "CO"], s4: true, years: 12, level: "senior", remote: 70, city: "Köln", region: "NRW", rate: 1100 },
+    { title: "Expertin B · EWM/MM Senior", modules: ["EWM", "MM", "WM"], s4: true, years: 9, level: "senior", remote: 60, city: "Essen", region: "NRW", rate: 1100 },
+    { title: "Experte C · ABAP/Fiori Professional", modules: ["ABAP", "Fiori", "BTP"], s4: true, years: 6, level: "professional", remote: 100, city: "Berlin", region: "BE", rate: 900 },
+    { title: "Expertin D · MM/SD Expert", modules: ["MM", "SD"], s4: true, years: 14, level: "expert", remote: 50, city: "Stuttgart", region: "BW", rate: 1200 },
+    { title: "Experte E · SuccessFactors Senior", modules: ["SuccessFactors", "HCM"], s4: false, years: 7, level: "senior", remote: 80, city: "München", region: "BY", rate: 980 },
+    { title: "Expertin F · FI/CO/PS Professional", modules: ["FI", "CO", "PS"], s4: true, years: 4, level: "professional", remote: 80, city: "Hamburg", region: "HH", rate: 850 },
+    { title: "Experte G · EWM Professional", modules: ["EWM"], s4: true, years: 4, level: "professional", remote: 80, city: "Düsseldorf", region: "NRW", rate: 880 }
+  ];
+
+  /* ---------- Satz lesen ---------- */
+  var MODULES = ["SuccessFactors", "Integration", "Security", "Ariba", "Fiori", "Basis", "ABAP", "PI/PO", "EWM", "HCM", "BTP", "SAC", "IBP", "GRC", "CPI", "FI", "CO", "MM", "SD", "PP", "WM", "QM", "PM", "PS", "TM", "BW"];
+  var REGIONS = [
+    ["köln", "Köln", "NRW"], ["düsseldorf", "Düsseldorf", "NRW"], ["dortmund", "Dortmund", "NRW"], ["essen", "Essen", "NRW"], ["nrw", "NRW", "NRW"], ["nordrhein-westfalen", "NRW", "NRW"],
+    ["münchen", "München", "BY"], ["bayern", "Bayern", "BY"], ["hamburg", "Hamburg", "HH"], ["berlin", "Berlin", "BE"],
+    ["frankfurt", "Frankfurt", "HE"], ["hessen", "Hessen", "HE"], ["stuttgart", "Stuttgart", "BW"], ["mannheim", "Mannheim", "BW"], ["baden-württemberg", "Baden-Württemberg", "BW"],
+    ["wien", "Wien", "AT-W"], ["graz", "Graz", "AT-ST"], ["linz", "Linz", "AT-OÖ"], ["salzburg", "Salzburg", "AT-S"], ["österreich", "Österreich", "AT"],
+    ["zürich", "Zürich", "CH-ZH"], ["basel", "Basel", "CH-BS"], ["bern", "Bern", "CH-BE"], ["zug", "Zug", "CH-ZG"], ["schweiz", "Schweiz", "CH"]
+  ];
+  var LEVELS = { junior: 1, professional: 2, senior: 3, expert: 4 };
+  var LEVEL_NAME = { junior: "Junior", professional: "Professional", senior: "Senior", expert: "Expert" };
+
+  var SHORT2 = ["FI", "CO", "MM", "SD", "PP", "WM", "QM", "PM", "PS", "TM", "BW"];
+  var SHORT3 = ["EWM", "HCM", "BTP", "SAC", "IBP", "GRC", "CPI"];
+  var LONG = ["SuccessFactors", "Integration", "Security", "Ariba", "Fiori", "Basis", "ABAP"];
+  var L = "A-Za-zÄÖÜäöüß0-9";
+  function word(w, flags) { return new RegExp("(^|[^" + L + "])" + w + "(?![" + L + "])", flags || ""); }
+
+  function parse(text) {
+    var t = " " + text.replace(/fico/gi, "FI/CO") + " ";
+    var found = {};
+    // Zweibuchstabige Codes nur groß geschrieben, damit "Co." oder "pm" nicht zählen.
+    SHORT2.forEach(function (m) { if (new RegExp("(^|[^" + L + "])" + m + "(?![" + L + ":])").test(t)) found[m] = 1; });
+    // Kleinschreibung nur in Verbindungen wie fi/co oder mm/sd.
+    (t.match(/[A-Za-z]{2,3}(?:\/[A-Za-z]{2,3})+/g) || []).forEach(function (combo) {
+      combo.split("/").forEach(function (part) { var u = part.toUpperCase(); if (SHORT2.indexOf(u) !== -1 || SHORT3.indexOf(u) !== -1) found[u] = 1; });
+    });
+    // Kleingeschriebene Kürzel ("sap mm berater") nur, wenn der Satz erkennbar von SAP-Arbeit handelt.
+    if (/(^|[^a-zäöüß])(sap|berater\w*|consultant|entwickler\w*|modul\w*|freelancer\w*|experte?\w*)(?![a-zäöüß])/i.test(t)) {
+      SHORT2.forEach(function (m) {
+        if (new RegExp("(^|[^" + L + "])" + m + "(?![" + L + ":.\\-])", "i").test(t) && !(m === "PM" && /\d\s*pm/i.test(t))) found[m] = 1;
+      });
+    }
+    SHORT3.forEach(function (m) { if (word(m, "i").test(t)) found[m] = 1; });
+    if (/pi\s*\/\s*po/i.test(t)) found["PI/PO"] = 1;
+    if (/(^|[^A-Za-z])EC(?![A-Za-z])|employee\s+central/i.test(t)) found.SuccessFactors = 1;
+    if (/(^|[^a-zäöüß])(finance|finanz\w*|rechnungswesen|controlling)(?![a-zäöüß])/i.test(t) && !found.FI && !found.CO) { found.FI = 1; found.CO = 1; }
+    if (/(^|[^a-zäöüß])(logistik|supply\s+chain)(?![a-zäöüß])/i.test(t) && !found.MM && !found.SD && !found.EWM) { found.MM = 1; found.SD = 1; }
+    LONG.forEach(function (m) {
+      if (m === "Basis") { if (/(^|[^A-Za-zÄÖÜäöüß0-9])Basis(?![A-Za-zäöüß0-9])/.test(t) && !/auf\s+Basis/i.test(t)) found[m] = 1; }
+      else if (word(m, "i").test(t)) found[m] = 1;
+    });
+    var mods = MODULES.filter(function (m) { return found[m]; });
+    var out = { modules: mods, s4: null, years: null, level: null, remote: null, city: null, region: null, rate: null };
+    if (/s\s*\/?\s*4\s*hana|s\/4/i.test(t)) out.s4 = !/(kein|keine|ohne|nicht)\s+(\S+\s+)?s\s*\/?\s*4/i.test(t);
+    var y = t.match(/(\d{1,2})\s*\+?\s*(?:Jahre?|J\.|years?|yrs)(?![a-zäöüß])/i); if (y) out.years = Math.min(50, parseInt(y[1], 10));
+    var lv = t.match(/(^|[^a-zäöüß])(junior|professional|senior|expert|architekt(?:in)?)(?![a-zäöüß])/i);
+    if (lv) { var l = lv[2].toLowerCase(); out.level = l.indexOf("architekt") === 0 ? "expert" : l; }
+    var r = t.match(/(\d{1,3})\s*%\s*(remote|home)/i);
+    if (r) out.remote = Math.min(100, parseInt(r[1], 10));
+    else if (/remote|homeoffice/i.test(t)) out.remote = 100;
+    var rate = t.match(/(\d{1,2}\.?\d{3}|\d{3})(?:,-+|,00)?\s*(€|eur|chf)/i);
+    if (rate) {
+      var v = parseInt(rate[1].replace(".", ""), 10);
+      if (/chf/i.test(rate[2])) out.chf = v; else out.rate = v;
+    }
+    out.role = (t.match(/(^|[^a-zäöüß])(projektleit\w*|architekt\w*|programm\s*manager\w*|pmo)(?![a-zäöüß])/i) || [])[2] || null;
+    for (var i = 0; i < REGIONS.length; i++) {
+      if (word(REGIONS[i][0], "i").test(t)) { out.city = REGIONS[i][1]; out.region = REGIONS[i][2]; break; }
+    }
+    var asProfile = /(^|[^a-zäöüß])(ich|freelancer|freiberuf\w*|verfügbar ab|suche\s+(ein\s+|neues\s+)?projekt\w*)(?![a-zäöüß])/i.test(t);
+    var asProject = /(wir\s+suchen|gesucht|suchen\s+eine|sucht\s+eine|für\s+unser|unser\s+projekt|wir\s+brauchen|benötigen|looking\s+for|we\s+need|hiring)/i.test(t);
+    // Ein Satz, der mit "Suche …" beginnt (aber nicht "Suche Projekt"), ist ein Gesuch.
+    var opensWithSearch = /^\s*suche\s+(?!(ein\s+|neues\s+)?projekt)/i.test(t);
+    out.looksLikeProject = opensWithSearch || (asProject && !asProfile);
+    return out;
+  }
+
+  /* ---------- Rechnen: Gewichte wie in der vlori-Match-Engine ---------- */
+  function match(project, profile) {
+    var rows = [];
+    function add(label, weight, ratio, detail) { rows.push({ label: label, weight: weight, ratio: ratio, detail: detail }); }
+    var have = profile.modules.map(function (m) { return m.toLowerCase(); });
+    var hit = project.modules.filter(function (m) { return have.indexOf(m.toLowerCase()) !== -1; });
+    var miss = project.modules.filter(function (m) { return have.indexOf(m.toLowerCase()) === -1; });
+    add("SAP-Module", 30, project.modules.length ? hit.length / project.modules.length : null,
+      miss.length ? hit.length + " von " + project.modules.length + " abgedeckt, fehlt: " + miss.join(", ") : project.modules.join(", ") + " abgedeckt");
+
+    if (project.s4) add("S/4HANA-Erfahrung", 8, profile.s4 === null ? null : profile.s4 ? 1 : 0,
+      profile.s4 === null ? "Nicht angegeben" : profile.s4 ? "Vorhanden" : "Gefordert, nicht vorhanden");
+
+    if (project.years !== null) add("Projekterfahrung", 8, profile.years === null ? null : Math.min(1, profile.years / project.years),
+      profile.years === null ? "Nicht angegeben" : profile.years + " Jahre, gefordert " + project.years + "+");
+
+    if (project.level && profile.level) {
+      var d = LEVELS[profile.level] - LEVELS[project.level];
+      add("Senioritätslevel", 7, d >= 2 ? 0.3 : d >= 0 ? 1 : d === -1 ? 0.5 : 0,
+        d >= 2 ? "Deutlich über dem geforderten Level" : d >= 0 ? LEVEL_NAME[profile.level] + " passt" : "Unter dem geforderten Level " + LEVEL_NAME[project.level]);
+    } else if (project.level) add("Senioritätslevel", 7, null, "Nicht angegeben");
+
+    var sameRegion = !!(project.region && profile.region && project.region === profile.region);
+    if (project.remote !== null && profile.remote !== null) {
+      var gap = profile.remote - project.remote;
+      var ratio = project.remote >= 80 || sameRegion ? 1 : gap > 30 ? 0.5 : 1;
+      add("Standort und Remote", 6, ratio,
+        project.remote >= 80 ? project.remote + "\u00a0% remote, Standort kaum relevant" : sameRegion ? "Gleiche Region, " + project.remote + "\u00a0% remote" : gap > 30 ? "Projekt bietet " + project.remote + "\u00a0% remote, gewünscht " + profile.remote + "\u00a0%" : project.remote + "\u00a0% remote passt zum Wunsch");
+    } else if (sameRegion) add("Standort und Remote", 6, 1, "Gleiche Region");
+    else add("Standort und Remote", 6, null, "Nicht angegeben");
+
+    if (project.rate !== null && profile.rate !== null) {
+      var over = profile.rate / project.rate;
+      add("Tagessatz", 5, over <= 1 ? 1 : over <= 1.1 ? 0.5 : 0, profile.rate.toLocaleString("de-DE") + "\u00a0€ bei Budget bis " + project.rate.toLocaleString("de-DE") + "\u00a0€");
+    } else add("Tagessatz", 5, null, (profile.chf || project.chf) ? "In CHF angegeben, die Beispiele rechnen in Euro" : "Nicht angegeben");
+
+    var total = 0, points = 0, used = 0;
+    rows.forEach(function (r) { if (r.ratio !== null) { total += r.weight; points += r.weight * r.ratio; used += 1; } });
+    var score = total ? Math.round(points / total * 100) : 0;
+    if (project.modules.length && hit.length === 0) score = Math.min(score, 45);
+    return { score: score, rows: rows, used: used, hit: hit.length };
+  }
+
+  /* ---------- Anzeigen ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var ICON = {
+    ok: '<svg class="st st-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="erfüllt"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>',
+    part: '<svg class="st st-part" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="teilweise erfüllt"><circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3.5"/><path d="M8.5 12h7"/></svg>',
+    miss: '<svg class="st st-miss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="fehlt"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
+    na: '<svg class="st st-na" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="nicht angegeben"><circle cx="12" cy="12" r="9"/></svg>'
+  };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function grade(n) { return n >= 90 ? "Exzellenter Match" : n >= 80 ? "Sehr guter Match" : n >= 65 ? "Guter Match" : n >= 50 ? "Teilweiser Match" : "Geringer Match"; }
+  function meta(x) { return x.city + " · " + x.remote + "\u00a0% remote · " + (x.rate ? x.rate.toLocaleString("de-DE") + "\u00a0€" : ""); }
+
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var shown = 0, raf = 0;
+  var CIRC = 2 * Math.PI * 51;
+  $("bar").style.strokeDasharray = CIRC;
+  $("bar").style.strokeDashoffset = CIRC;
+  function showScore(n) {
+    $("bar").style.strokeDashoffset = CIRC * (1 - n / 100);
+    $("bar").style.stroke = n >= 65 ? "#1f4fbf" : n >= 50 ? "#a86412" : "#b42d2d";
+    setBloom(dialFlower, n / 100);
+    cancelAnimationFrame(raf);
+    if (reduce) { shown = n; $("score").textContent = n; return; }
+    var from = shown, start = performance.now();
+    (function tick(now) {
+      var k = Math.min(1, (now - start) / 600);
+      shown = Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3)));
+      $("score").textContent = shown;
+      if (k < 1) raf = requestAnimationFrame(tick);
+    })(start);
+  }
+
+  function showThin() {
+    cancelAnimationFrame(raf); shown = 0;
+    $("score").textContent = "–";
+    $("bar").style.strokeDashoffset = CIRC;
+    setBloom(dialFlower, 0.15);
+  }
+
+  var forced = null; // null = automatisch, sonst "profil" | "projekt"
+  var REG = "https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=";
+  function run(text, quiet) {
+    var p = parse(text);
+    var hint = $("ask-hint");
+    if (!p.modules.length && (p.role || p.s4 !== null)) {
+      $("out").classList.remove("stale");
+      ask.setAttribute("aria-invalid", "false");
+      hint.textContent = "Erkannt werden Module, Erfahrung, Level, Remote-Anteil, Ort und Tagessatz."; hint.className = "hint";
+      var rt = ['<li class="side">Ohne Modul</li>'];
+      if (p.role) rt.push("<li>" + esc(p.role.charAt(0).toUpperCase() + p.role.slice(1)) + "</li>");
+      if (p.s4 !== null) rt.push("<li>" + (p.s4 ? "S/4HANA" : "ohne S/4HANA") + "</li>");
+      if (p.years !== null) rt.push("<li>" + p.years + " Jahre</li>");
+      if (p.city) rt.push("<li>" + esc(p.city) + "</li>");
+      $("read").innerHTML = rt.join("");
+      $("best").hidden = true; $("more").hidden = true; $("none").hidden = false;
+      $("none").textContent = "Rollen wie Projektleitung oder Architektur haben in dieser Vorschau kein Beispiel. Nennen Sie zusätzlich ein Modul, zum Beispiel FI oder MM, dann rechnet die Vorschau.";
+      $("peek-n").textContent = "–"; $("peek-t").textContent = "Kein Beispiel ohne Modul";
+      $("live").textContent = $("none").textContent;
+      return true;
+    }
+    if (!p.modules.length) {
+      $("out").classList.add("stale");
+      ask.setAttribute("aria-invalid", quiet ? "false" : "true");
+      if (!quiet) { hint.textContent = "Bitte nennen Sie mindestens ein SAP-Modul, zum Beispiel FI, EWM oder ABAP."; hint.className = "hint err"; }
+      else { hint.textContent = "Noch kein SAP-Modul erkannt. Das Ergebnis rechts gehört zum vorigen Satz."; hint.className = "hint"; }
+      return false;
+    }
+    $("out").classList.remove("stale");
+    ask.setAttribute("aria-invalid", "false");
+    hint.textContent = "Erkannt werden Module, Erfahrung, Level, Remote-Anteil, Ort und Tagessatz.";
+    hint.className = "hint";
+    var asProject = forced ? forced === "projekt" : p.looksLikeProject;
+    var list = (asProject ? EXPERTS : PROJECTS).map(function (other) {
+      var m = asProject ? match(p, other) : match(other, p);
+      return { item: other, score: m.score, rows: m.rows, used: m.used, hit: m.hit };
+    }).sort(function (a, b) { return b.score - a.score || b.used - a.used; });
+
+    $("out-title").textContent = asProject ? "Passende Experten" : "Passende Projekte";
+    $("flip-text").textContent = asProject ? "Gelesen als Projekt." : "Gelesen als Profil.";
+    $("flip").textContent = asProject ? "Als Profil lesen" : "Als Projekt lesen";
+    $("next").textContent = asProject ? "Dieses Projekt veröffentlichen" : "Mit diesem Profil registrieren";
+    $("next").href = REG + (asProject ? "unternehmen" : "berater");
+
+    var tags = ['<li class="side">' + (asProject ? "Projekt" : "Profil") + "</li>"];
+    p.modules.forEach(function (m) { tags.push("<li>" + esc(m) + "</li>"); });
+    if (p.s4 !== null) tags.push("<li>" + (p.s4 ? "S/4HANA" : "ohne S/4HANA") + "</li>");
+    if (p.years !== null) tags.push("<li>" + p.years + (asProject ? "+ Jahre" : " Jahre") + "</li>");
+    if (p.level) tags.push("<li>" + LEVEL_NAME[p.level] + "</li>");
+    if (p.remote !== null) tags.push("<li>" + p.remote + "\u00a0% remote</li>");
+    if (p.city) tags.push("<li>" + esc(p.city) + "</li>");
+    if (p.rate !== null) tags.push("<li>" + (asProject ? "bis " : "") + p.rate.toLocaleString("de-DE") + "\u00a0€</li>");
+    if (p.chf) tags.push("<li>" + p.chf.toLocaleString("de-DE") + "\u00a0CHF</li>");
+    $("read").innerHTML = tags.join("");
+
+    var best = list[0];
+    if (!best.hit) {
+      // Kein Beispiel deckt eines der Module ab: lieber ehrlich leer als ein falscher Treffer.
+      $("best").hidden = true; $("more").hidden = true;
+      $("none").hidden = false;
+      $("none").textContent = "Für " + p.modules.join(", ") + " liegt in dieser Vorschau kein " + (asProject ? "Beispielprofil" : "Beispielprojekt") + " vor. Auf der Plattform wird gegen alle echten " + (asProject ? "Profile" : "offenen Projekte") + " gerechnet.";
+      $("peek-n").textContent = "–"; $("peek-t").textContent = "Kein Beispiel für " + p.modules.join(", ");
+      $("live").textContent = $("none").textContent;
+      return true;
+    }
+    $("best").hidden = false; $("more").hidden = false; $("none").hidden = true;
+    $("best-title").textContent = best.item.title;
+    $("best-meta").textContent = meta(best.item);
+    var thin = best.used < 3;
+    $("grade").textContent = thin ? "Vorläufig" : grade(best.score);
+    $("basis").textContent = thin ? "Noch kein Score: nur " + best.used + " von " + best.rows.length + " Kriterien angegeben. Ergänzen Sie Erfahrung, Level oder Tagessatz." : "Berechnet aus " + best.used + " von " + best.rows.length + " Kriterien";
+    $("rows").innerHTML = best.rows.map(function (r) {
+      var k = r.ratio === null ? "na" : r.ratio >= 0.999 ? "ok" : r.ratio > 0 ? "part" : "miss";
+      return "<li>" + ICON[k] + "<div><b>" + esc(r.label) + '</b><span class="d">' + esc(r.detail) + '</span></div><span class="w">' + (r.ratio === null ? "zählt nicht" : r.ratio >= 0.999 ? r.weight + " Pkt." : (Math.round(r.weight * r.ratio * 10) / 10).toLocaleString("de-DE") + " von " + r.weight + " Pkt.") + "</span></li>";
+    }).join("");
+    $("more").innerHTML = list.slice(1, 3).filter(function (x) { return x.hit; }).map(function (x) {
+      return '<li><span class="n">' + (x.used < 3 ? "–" : x.score + "\u00a0%") + '</span><span class="t">' + esc(x.item.title) + "<small>" + esc(meta(x.item)) + "</small></span></li>";
+    }).join("");
+    $("peek-n").textContent = thin ? "–" : best.score + "\u00a0%";
+    $("peek-t").textContent = best.item.title;
+    $("live").textContent = thin
+      ? "Bester Treffer: " + best.item.title + ". Noch kein Score, nur " + best.used + " von " + best.rows.length + " Kriterien angegeben."
+      : "Bester Treffer: " + best.item.title + ", " + best.score + " Prozent Match, berechnet aus " + best.used + " von " + best.rows.length + " Kriterien.";
+    $("best").classList.toggle("thin", thin);
+    if (thin) showThin(); else showScore(best.score);
+    return true;
+  }
+
+  var ask = $("ask");
+  function fit() { ask.style.height = "auto"; ask.style.height = (ask.scrollHeight + 2) + "px"; }
+  ask.addEventListener("input", fit);
+  ask.addEventListener("focus", function once() { ask.select(); ask.removeEventListener("focus", once); });
+  window.addEventListener("resize", fit);
+  ask.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); clearTimeout(timer); forced = null; run(ask.value, false); }
+  });
+  $("ask-form").addEventListener("submit", function (e) { e.preventDefault(); forced = null; run(ask.value, false); });
+  var timer = 0;
+  ask.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { forced = null; run(ask.value, true); }, 350); });
+  $("flip").addEventListener("click", function () {
+    var now = $("flip-text").textContent.indexOf("Projekt") !== -1 ? "projekt" : "profil";
+    forced = now === "projekt" ? "profil" : "projekt";
+    run(ask.value, false);
+  });
+  document.querySelectorAll("[data-ex]").forEach(function (b) {
+    b.addEventListener("click", function () { ask.value = b.getAttribute("data-ex"); fit(); forced = null; run(ask.value, false); });
+  });
+
+  // Startzustand: ein ausgefülltes Beispiel, damit die Seite ohne Eingabe vollständig ist.
+  ask.value = "SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln, 1.100 €";
+  run(ask.value, true);
+  fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+
+
+})();
+</script>

@@ -1,0 +1,7 @@
+{
+  "searchAgentDigest": {
+    "enabled": true,
+    "schedule": "0 7 * * *",
+    "timezone": "Europe/Berlin"
+  }
+}

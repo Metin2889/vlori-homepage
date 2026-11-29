@@ -1,0 +1,11 @@
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity var(--animation-duration-slow) ease,
+    transform var(--animation-duration-slow) ease;
+}
+.reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: none;
+}

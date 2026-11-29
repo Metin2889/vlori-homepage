@@ -1,0 +1,100 @@
+.flower {
+  display: block;
+  overflow: visible;
+}
+.petal {
+  fill: var(--petal-outer);
+  stroke: color-mix(in srgb, var(--card) 70%, transparent);
+  stroke-width: 1;
+  transform-origin: 0 0;
+  transform-box: view-box;
+  transition: transform var(--animation-duration-slow) ease;
+}
+.petalInner {
+  fill: var(--petal-inner);
+}
+.center {
+  fill: var(--bloom-center);
+  stroke: color-mix(in srgb, var(--bloom-center) 60%, #000);
+  stroke-width: 1;
+}
+.pollen {
+  fill: #fff4d6;
+  opacity: 0.85;
+}
+.stem path {
+  fill: none;
+  stroke: var(--bloom-stem);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.stem .leaf {
+  fill: var(--bloom-stem);
+  stroke: none;
+  opacity: 0.85;
+}
+.mono .petal,
+.mono .petalInner {
+  fill: currentColor;
+  stroke: transparent;
+}
+.mono .petalInner {
+  opacity: 0.55;
+}
+.mono .center {
+  fill: var(--bloom-center);
+  stroke: none;
+}
+
+/* Unfolding animation: bud (all petals pointing up, small) → full bloom */
+.animate .petal {
+  animation: unfold 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--delay, 0ms) + var(--i) * 70ms);
+}
+.animate .center {
+  animation: pop 700ms ease both;
+  animation-delay: calc(var(--delay, 0ms) + 500ms);
+  transform-origin: 0 0;
+  transform-box: view-box;
+}
+.animate .stem path {
+  stroke-dasharray: 120;
+  animation: grow 900ms ease both;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes unfold {
+  from {
+    transform: rotate(0deg) scale(0.3);
+    opacity: 0.4;
+  }
+  to {
+    transform: rotate(var(--a)) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.2);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes grow {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.animate .petal {
+  transform: rotate(var(--a)) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate .petal,
+  .animate .center,
+  .animate .stem path {
+    animation: none;
+  }
+}

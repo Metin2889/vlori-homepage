@@ -43,3 +43,13 @@ Alle Links und die Suche zeigen auf `https://app.vlori.de` (die Floot-App). Bei 
 ## Rechtlicher Hinweis
 
 vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, gesponsert oder offiziell unterstützt. SAP-Produktnamen dienen nur der Beschreibung fachlicher Spezialisierungen. Es wurden keine SAP-Logos oder -Grafiken verwendet.
+
+## Weitere Inhalte (seit 29.11.2026)
+
+| Pfad | Inhalt |
+|------|--------|
+| `app/` | Vollständiger App-Code der vlori-Plattform aus Floot inkl. `schema.sql` (siehe [`app/README.md`](app/README.md)) |
+| `startseite/index.html` | Neue eigenständige Startseite ohne Floot/Framer: eine Datei, Hero-Eingabefeld („Satz rein → Match Score mit Begründung“), offengelegte Score-Rechnung, Wege für Freelancer und Unternehmen, FAQ mit JSON-LD |
+| `media/` | Promofilm (18 s, 1:1 und 9:16, ohne Ton) und Screenshots der neuen Startseite |
+
+Offene Punkte für `startseite/index.html` vor dem Livegang: Platzhalter `DOMAIN` und die Floot-Sandbox-Links ersetzen, Google Fonts selbst hosten (DSGVO), `og:image` anlegen.

@@ -1,0 +1,4 @@
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wide { grid-column: 1 / -1; }
+.label { font-size: 0.82rem; font-weight: 600; color: var(--secondary); }
+.hint { font-size: 0.76rem; color: var(--muted-foreground); }

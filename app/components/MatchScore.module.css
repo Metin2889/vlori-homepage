@@ -1,0 +1,61 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.track {
+  stroke: var(--border);
+}
+.bar {
+  transition: stroke-dashoffset var(--animation-duration-slow) ease;
+}
+.high .bar {
+  stroke: var(--primary);
+}
+.mid .bar {
+  stroke: #6b8fd9;
+}
+.low .bar {
+  stroke: var(--border-strong);
+}
+.value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-content: center;
+  font-family: var(--font-family-monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.num {
+  font-weight: 500;
+}
+.pct {
+  color: var(--muted-foreground);
+  font-size: 0.7em;
+  margin-left: 1px;
+}
+.lbl {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-family-base);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  margin-top: 2px;
+}
+.sm .num {
+  font-size: 0.78rem;
+}
+.md .num {
+  font-size: 1rem;
+}
+.lg .num {
+  font-size: 1.75rem;
+}

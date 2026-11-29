@@ -1,0 +1,16 @@
+.btn {
+  color: var(--muted-foreground);
+}
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: var(--spacing-2) 0 var(--spacing-4);
+}
+.reason {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.9rem;
+  cursor: pointer;
+}

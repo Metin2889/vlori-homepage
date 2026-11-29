@@ -1,0 +1,25 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-deep);
+}
+.word {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-family-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bloom-center);
+  margin-left: 2px;
+}
+.inverted {
+  color: #ffffff;
+}

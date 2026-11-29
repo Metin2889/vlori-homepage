@@ -1,0 +1,131 @@
+.card {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  transition: border-color var(--animation-duration-fast), box-shadow var(--animation-duration-fast);
+}
+.card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+}
+.type {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--primary);
+}
+.frage {
+  color: var(--warning);
+}
+.news {
+  color: var(--secondary);
+}
+.kooperation {
+  color: var(--success);
+}
+.module {
+  font-family: var(--font-family-monospace);
+  font-size: 0.72rem;
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--accent-foreground);
+}
+.time {
+  margin-left: auto;
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+}
+.title {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+.link {
+  color: var(--foreground);
+  text-decoration: none;
+}
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.link:hover {
+  color: var(--primary);
+}
+.excerpt {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--border);
+}
+.author {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+.author > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.author strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.headline {
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--secondary);
+  flex-shrink: 0;
+}
+.stats {
+  display: flex;
+  gap: var(--spacing-3);
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
