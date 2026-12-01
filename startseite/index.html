@@ -177,7 +177,37 @@ section.s { padding-block: 80px; }
 .dial .bar { stroke: var(--accent); transition: stroke-dashoffset 900ms var(--ease-out), stroke 300ms var(--ease-std); }
 .dial .flower { position: absolute; inset: 21px; }
 .dial .flower svg { width: 100%; height: 100%; display: block; }
-.petal { transform-origin: 0 0; transition: transform 900ms var(--ease-out); }
+/* Kornblume: Blütenblätter federn gestaffelt auf (leichtes Überschwingen nur hier, bei der Marke) */
+:root { --spring: cubic-bezier(0.34, 1.28, 0.64, 1); }
+.petal, .heart { transform-origin: 0 0; transition: transform 950ms var(--spring); }
+.linked .petal, .linked .heart { transition: none; }
+.brand svg { transition: transform 650ms var(--spring); }
+.brand:hover svg { transform: rotate(22.5deg); }
+.brand:active svg { transform: rotate(22.5deg) scale(0.9); transition-duration: 120ms; }
+
+/* Szene: von der Knospe zur Blüte (an die Scrollstrecke gekoppelt) */
+.bloom-scene { position: relative; }
+.bloom-track { padding-block: 80px; }
+.bloom-sticky { display: grid; gap: 32px; justify-items: center; text-align: center; }
+.bloom-flower { position: relative; width: min(64vw, 300px); aspect-ratio: 1; }
+.bloom-flower::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(142, 172, 234, 0.45), rgba(142, 172, 234, 0)); opacity: var(--glow, 1); transform: scale(var(--glow-s, 1)); }
+.bloom-flower svg { position: relative; width: 100%; height: 100%; display: block; overflow: visible; }
+.phases { margin: 0; padding: 0; list-style: none; display: grid; gap: 28px; max-width: 30em; }
+.phase .n { display: block; font-size: 14px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.phase h3 { margin-top: 4px; font-size: 32px; letter-spacing: -0.025em; }
+.phase p { margin: 6px 0 0; font-size: 17px; color: var(--fg-2); }
+.dots { display: none; gap: 8px; justify-content: center; margin: 0; padding: 0; list-style: none; }
+.dots li { width: 6px; height: 6px; border-radius: 50%; background: #c7c7cc; transition: transform 300ms var(--ease-out), background-color 300ms var(--ease-std); }
+.dots li.on { background: var(--accent); transform: scale(1.35); }
+.js-motion .bloom-track { height: 300vh; padding: 0; }
+.js-motion .bloom-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; align-content: center; gap: 28px; }
+.js-motion .phases { display: grid; grid-template-areas: "x"; gap: 0; min-height: 7.5em; }
+.js-motion .phase { grid-area: x; opacity: 0; transform: translateY(14px); transition: opacity 260ms var(--ease-in), transform 260ms var(--ease-in); pointer-events: none; }
+.js-motion .phase.on { opacity: 1; transform: none; transition: opacity 450ms var(--ease-out) 80ms, transform 450ms var(--ease-out) 80ms; pointer-events: auto; }
+.js-motion .dots { display: flex; }
+.panel .mini { position: absolute; top: 20px; right: 20px; width: 56px; height: 56px; }
+.panel .mini svg { width: 100%; height: 100%; display: block; }
+.panel { position: sticky; }
 .scoreline { display: flex; align-items: baseline; gap: 6px; }
 .score { font-size: 48px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .score-unit { font-size: 15px; font-weight: 600; color: var(--fg-2); }
@@ -306,6 +336,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
 .js-motion .reveal.in { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
+  .brand:hover svg { transform: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
   .js-motion .reveal { opacity: 1; transform: none; }
   .js-motion .step { opacity: 1; }
@@ -358,6 +389,10 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
   .way { padding: 44px 40px; }
   .trust { grid-template-columns: repeat(4, 1fr); }
   .end { padding-block: 160px; }
+  .bloom-flower { width: min(42vw, 440px); }
+  .phase h3 { font-size: 48px; }
+  .phase p { font-size: 21px; }
+  .panel .mini { top: 34px; right: 34px; width: 84px; height: 84px; }
   .footer .wrap { flex-direction: row; justify-content: space-between; align-items: center; }
 }
 </style>
@@ -445,7 +480,23 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     </div>
   </section>
 
-  <section class="s alt" aria-labelledby="h-01">
+  <section class="bloom-scene alt" id="bluete" aria-labelledby="h-bloom">
+    <div class="bloom-track" id="bloom-track">
+      <div class="bloom-sticky wrap">
+        <h2 id="h-bloom" class="sr">So funktioniert vlori in vier Schritten</h2>
+        <div class="bloom-flower" id="scene-flower" aria-hidden="true"></div>
+        <ol class="phases" id="phases">
+          <li class="phase"><span class="n">1</span><h3>Ein Satz.</h3><p>Sie beschreiben Ihr Profil oder Ihr Projekt in eigenen Worten.</p></li>
+          <li class="phase"><span class="n">2</span><h3>Eine Rechnung.</h3><p>Der Match Score rechnet nach festen Gewichten, nicht nach Gefühl.</p></li>
+          <li class="phase"><span class="n">3</span><h3>Eine Begründung.</h3><p>Beide Seiten sehen, was passt und was fehlt.</p></li>
+          <li class="phase"><span class="n">4</span><h3>Ein Gespräch.</h3><p>Dann reden Sie direkt miteinander. Ohne Vermittler, ohne Provision.</p></li>
+        </ol>
+        <ol class="dots" id="dots" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" aria-labelledby="h-01">
     <div class="wrap">
       <div class="center reveal">
         <p class="kicker">Direkt statt über Vermittler</p>
@@ -484,6 +535,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       </div>
       <div class="story">
         <div class="panel" aria-hidden="true">
+          <div class="mini" id="mini-flower"></div>
           <span class="label">Gewichtspunkte, aufaddiert</span>
           <div class="big"><b id="sum">77</b><span>Punkte</span></div>
           <p class="now" id="now">Die sieben stärksten Kriterien</p>
@@ -620,20 +672,32 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     var svg = '<svg viewBox="-64 -64 128 128" role="presentation" focusable="false"><defs>' +
       '<linearGradient id="fo' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1f4fbf"/><stop offset="1" stop-color="#8eacea"/></linearGradient>' +
       '<linearGradient id="fi' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#141922"/><stop offset="1" stop-color="#1f4fbf"/></linearGradient>' +
-      '</defs>' + o + '<circle r="9" fill="#e3a83b"/><circle r="3" cx="-3" cy="-2" fill="#f3cf86"/></svg>';
+      '</defs>' + o + '<g class="heart"><circle r="9" fill="#e3a83b"/><circle r="3" cx="-3" cy="-2" fill="#f3cf86"/></g></svg>';
     var box = document.createElement("div");
     box.innerHTML = svg;
     var el = box.firstChild;
     setBloom(el, open);
     return el;
   }
-  function setBloom(svg, open) {
+  function setBloom(svg, open, linked) {
     open = Math.max(0, Math.min(1, open));
+    var prev = parseFloat(svg.getAttribute("data-open") || "0");
+    var closing = open < prev;
+    svg.setAttribute("data-open", open);
+    svg.classList.toggle("linked", !!linked);
+    var n = 0;
     svg.querySelectorAll(".petal").forEach(function (p) {
       var a = parseFloat(p.getAttribute("data-a"));
-      var s = p.getAttribute("data-k") === "o" ? 0.35 + 0.65 * open : 0.3 + 0.7 * open;
+      var outer = p.getAttribute("data-k") === "o";
+      var s = outer ? 0.35 + 0.65 * open : 0.3 + 0.7 * open;
+      // Aufblühen: erst außen, dann innen, je 30 ms versetzt. Schließen: schneller, ohne Versatz.
+      p.style.transitionDelay = linked || closing ? "0ms" : ((outer ? 0 : 160) + (n % 8) * 30) + "ms";
+      p.style.transitionDuration = closing ? "600ms" : "";
       p.style.transform = "rotate(" + (a * open) + "deg) scale(" + s + ")";
+      n += 1;
     });
+    var h = svg.querySelector(".heart");
+    if (h) { h.style.transitionDelay = linked || closing ? "0ms" : "260ms"; h.style.transform = "scale(" + (0.55 + 0.45 * open) + ")"; }
   }
   document.querySelectorAll("[data-flower]").forEach(function (host) {
     var svg = flowerSvg(parseFloat(host.getAttribute("data-flower")));
@@ -642,6 +706,9 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     host.appendChild(svg);
   });
   var dialFlower = document.querySelector("#dial-flower svg");
+  function addFlower(id, open) { var host = document.getElementById(id), svg = flowerSvg(open); host.appendChild(svg); return svg; }
+  var sceneSvg = addFlower("scene-flower", 1);
+  var miniSvg = addFlower("mini-flower", 1);
 
   /* ---------- Beispieldaten (erfunden, als Beispiel gekennzeichnet) ---------- */
   var PROJECTS = [
@@ -1003,9 +1070,10 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       steps.forEach(function (s, j) { s.classList.toggle("on", j <= i); if (j <= i) cum += weights[j]; });
       nowEl.textContent = i >= 0 ? "+ " + weights[i] + " · " + steps[i].querySelector("h3").textContent : "Die sieben stärksten Kriterien";
       meter.style.transform = "scaleX(" + (cum / totalW) + ")";
+      setBloom(miniSvg, Math.max(0.05, cum / totalW));
       setSum(cum);
     }
-    sumEl.textContent = "0"; meter.style.transform = "scaleX(0)";
+    sumEl.textContent = "0"; meter.style.transform = "scaleX(0)"; setBloom(miniSvg, 0.05, true);
     var stepIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         var i = steps.indexOf(e.target);
@@ -1015,6 +1083,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     }, { rootMargin: "-45% 0px -45% 0px" });
     steps.forEach(function (s) { stepIO.observe(s); });
 
+    // (weitere Blüten-Bewegung siehe unten)
     // Abschluss: die Kornblume öffnet sich einmal, wenn sie ins Bild kommt
     if (endSvg) {
       setBloom(endSvg, 0.12);
@@ -1028,5 +1097,41 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
 
 
 
+
+  /* ---------- Kornblume in Bewegung ---------- */
+  var brandSvg = document.querySelector(".brand svg");
+  if (!reduce && hasIO) {
+    // Logo: blüht beim Laden einmal auf
+    setBloom(brandSvg, 0, true);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { setBloom(brandSvg, 1); }); });
+
+    // Knospe -> Blüte, an die Scrollstrecke gekoppelt (nur transform/opacity)
+    var track = $("bloom-track"), phases = Array.prototype.slice.call(document.querySelectorAll(".phase")), dots = Array.prototype.slice.call(document.querySelectorAll("#dots li"));
+    var host = $("scene-flower"), phase = -1, ticking = false, sceneOn = false;
+    function scene() {
+      ticking = false;
+      var r = track.getBoundingClientRect(), vh = window.innerHeight;
+      var p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh)));
+      var x = Math.min(1, p / 0.9);
+      var open = x * x * (3 - 2 * x); // Knospe bleibt erst geschlossen, öffnet sich in der Mitte, kommt weich zur Ruhe
+      setBloom(sceneSvg, 0.1 + 0.9 * open, true);
+      sceneSvg.style.transform = "rotate(" + (p * 60 - 20) + "deg) scale(" + (0.86 + 0.14 * open) + ")";
+      host.style.setProperty("--glow", (0.15 + 0.85 * open).toFixed(3));
+      host.style.setProperty("--glow-s", (0.7 + 0.3 * open).toFixed(3));
+      var k = Math.min(3, Math.floor(p * 4 * 0.999));
+      if (k !== phase) {
+        phase = k;
+        phases.forEach(function (el, j) { el.classList.toggle("on", j === k); });
+        dots.forEach(function (el, j) { el.classList.toggle("on", j <= k); });
+      }
+    }
+    function onSceneScroll() { if (sceneOn && !ticking) { ticking = true; requestAnimationFrame(scene); } }
+    new IntersectionObserver(function (e) { sceneOn = e[0].isIntersecting; if (sceneOn) onSceneScroll(); }).observe(track);
+    window.addEventListener("scroll", onSceneScroll, { passive: true });
+    window.addEventListener("resize", onSceneScroll);
+    sceneOn = true; scene();
+  } else {
+    document.querySelectorAll(".phase").forEach(function (el) { el.classList.add("on"); });
+  }
 })();
 </script>
