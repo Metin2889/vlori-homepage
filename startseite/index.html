@@ -10,319 +10,364 @@
 <meta property="og:title" content="SAP-Projektnetzwerk für Freelancer und Unternehmen | vlori">
 <meta property="og:description" content="SAP-Projekte für Freelancer, SAP-Berater für Unternehmen: vlori zeigt per Match Score vorab, was passt. Direkter Kontakt, keine Vermittlungsprovision.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap">
+<meta name="theme-color" content="#ffffff">
 <style>
-/* Layout-Idee: Kontobuch. Haarlinien ordnen, Zahlen stehen in Mono, eine Signalfarbe.
-   Der Hero ist eine Werkbank: links ein Satz, rechts die Rechnung dazu. Bewusst nur hell (Markenvorgabe). */
+/* vlori im ruhigen Apple-Stil: Systemschrift (keine externen Webfonts, DSGVO-freundlich),
+   Weiß und #f5f5f7 im Wechsel, eine Akzentfarbe (Kobalt), große Radien, viel Luft.
+   Bewegung nur über transform/opacity, alles aus bei prefers-reduced-motion. Bewusst nur hell (Markenvorgabe). */
 :root {
-  --bg: #f7f8fa;
-  --card: #ffffff;
-  --ink: #141922;
-  --fg: #1c2128;
-  --muted: #5b6573;
-  --line: #dde2e9;
-  --line-strong: #c6cdd7;
-  --control: #8a94a3;
-  --primary: #1f4fbf;
-  --primary-dark: #173d96;
-  --primary-soft: #e8eefb;
-  --bloom-light: #8eacea;
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-alt: #f5f5f7;
+  --fg: #1d1d1f;
+  --fg-2: #6e6e73;
+  --line: #d2d2d7;
+  --control: #86868b;
+  --accent: #1f4fbf;
+  --accent-hover: #1a44a6;
+  --accent-soft: #e9eefb;
+  --accent-on-dark: #8eacea;
   --amber: #e3a83b;
-  --ok: #1f7a52;
-  --warn: #a86412;
-  --bad: #b42d2d;
-  --on-ink: #ffffff;
-  --on-ink-muted: #b8c0cc;
-  --on-ink-line: #2f3745;
-  --display: "Newsreader", Georgia, "Times New Roman", serif;
-  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --max: 1200px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ok: #1d7a4f;
+  --warn: #a35f0d;
+  --bad: #c4302b;
+  --dark: #000000;
+  --dark-2: #1d1d1f;
+  --dark-3: #2c2c2e;
+  --on-dark: #f5f5f7;
+  --on-dark-2: #a1a1a6;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --max: 1080px;
+  --wide: 1200px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-std: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  --shadow-up: 0 10px 36px rgba(0, 0, 0, 0.1);
 }
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--sans);
-  font-size: 1rem;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font); font-size: 17px; line-height: 1.47; letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "ss01", "cv11";
 }
-a { color: inherit; }
-.wrap {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-.skip {
-  position: absolute; left: -9999px; top: 0;
-  background: var(--ink); color: var(--on-ink); padding: 12px 16px; z-index: 50;
-}
-.skip:focus { left: 8px; top: 8px; }
-:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
-.ink :focus-visible { outline-color: var(--amber); }
-
-/* ---------- Kopf ---------- */
-.top { border-bottom: 1px solid var(--line); background: var(--card); }
-.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
-.brand b { font-family: var(--display); font-weight: 500; font-size: 1.6rem; letter-spacing: -0.02em; color: var(--ink); }
-.brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: -6px; align-self: flex-end; margin-bottom: 9px; }
-.nav { display: none; gap: 28px; font-size: 0.94rem; }
-.nav a { text-decoration: none; color: var(--muted); padding: 10px 0; }
-.nav a:hover { color: var(--ink); }
-.top-cta { display: flex; align-items: center; gap: 20px; }
-.top-cta .btn { display: none; }
-.btn.btn-sm { min-height: 44px; padding: 0 16px; font-size: 0.94rem; }
-.login { font-size: 0.94rem; font-weight: 500; text-decoration: none; color: var(--primary); padding: 10px 0; white-space: nowrap; }
-
-/* ---------- Buttons ---------- */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 52px; padding: 0 22px; border-radius: 8px; border: 1px solid transparent;
-  font: 500 1rem var(--sans); text-decoration: none; cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease, transform 160ms var(--ease);
-}
-.btn:active { transform: translateY(1px); }
-.btn-primary { background: var(--primary); color: var(--on-ink); }
-.btn-primary:hover { background: var(--primary-dark); }
-.btn-line { background: var(--card); color: var(--ink); border-color: var(--control); }
-.btn-ink { background: var(--ink); color: var(--on-ink); }
-.btn-ink:hover { background: #2a313b; }
-.thin .score-unit { display: none; }
-.thin .score { color: var(--muted, #5b6472); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.wrap { max-width: var(--max); margin: 0 auto; padding-left: max(22px, env(safe-area-inset-left, 0px)); padding-right: max(22px, env(safe-area-inset-right, 0px)); }
+.wide { max-width: var(--wide); }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.btn-line:hover { border-color: var(--ink); }
-.btn svg { flex-shrink: 0; }
+.skip { position: absolute; left: -9999px; top: 0; z-index: 60; background: var(--fg); color: #fff; padding: 12px 16px; border-radius: 12px; }
+.skip:focus { left: 12px; top: 12px; }
+:focus { outline: none; }
+:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.35); border-radius: 12px; }
+.dark :focus-visible { box-shadow: 0 0 0 4px rgba(142, 172, 234, 0.55); }
 
-/* ---------- Hero ---------- */
-.hero { background: var(--card); border-bottom: 1px solid var(--line); }
-.hero .wrap { padding-block: 44px 40px; }
-.eyebrow {
-  display: block; margin: 0 0 20px; line-height: 1.5; font: 400 0.78rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
-}
-h1 {
-  margin: 0; font-family: var(--display); font-weight: 500; color: var(--ink);
-  font-size: clamp(2.7rem, 9.4vw, 6.25rem); line-height: 0.98; letter-spacing: -0.03em; text-wrap: balance;
-}
-h1 em { font-style: italic; color: var(--primary); }
-.lead { margin: 24px 0 0; max-width: 56ch; font-size: 1.14rem; line-height: 1.55; color: var(--fg); }
-.cta { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
-.cta-note { margin: 14px 0 0; font-size: 0.88rem; color: var(--muted); }
+/* ---------- Navigation: schmal, Milchglas ab 10 px Scroll ---------- */
+.top { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, 0); transition: background-color 200ms var(--ease-std), box-shadow 200ms var(--ease-std); }
+.top.scrolled { background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08); }
+.top .wrap { max-width: var(--wide); display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+.brand:hover { text-decoration: none; }
+.brand b { font: 500 1.35rem/1 var(--serif); letter-spacing: -0.02em; }
+.brand i { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); margin-left: -6px; align-self: flex-end; margin-bottom: 6px; }
+.nav { display: none; gap: 30px; font-size: 13px; letter-spacing: 0; }
+.nav a { color: var(--fg); opacity: 0.8; padding: 14px 0; transition: opacity 160ms var(--ease-std); }
+.nav a:hover { opacity: 1; text-decoration: none; }
+.top-cta { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+.top-cta .login { padding: 12px 2px; }
+.top.on-dark.scrolled { background: rgba(22, 22, 23, 0.8); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08); }
+.top.on-dark .brand, .top.on-dark .nav a { color: var(--on-dark); }
+.top.on-dark .login { color: var(--accent-on-dark); }
+.top .brand, .top .nav a, .top .login { transition: color 200ms var(--ease-std), opacity 160ms var(--ease-std); }
 
-/* Werkbank */
-.bench {
-  margin-top: 44px; display: grid; gap: 0;
-  border: 1px solid var(--line-strong); border-radius: 16px; background: var(--card); overflow: hidden;
-  box-shadow: 0 24px 60px -24px rgba(20, 25, 34, 0.22);
+/* ---------- Buttons: Pill, 44 px, Press 0.97 ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 22px; border-radius: 980px; border: 0;
+  font: 400 17px/1 var(--font); letter-spacing: -0.01em; cursor: pointer; white-space: nowrap;
+  transition: background-color 160ms var(--ease-std), color 160ms var(--ease-std), transform 380ms var(--ease-out);
 }
-.bench-in { padding: 20px; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; }
-.bench-out { padding: 20px; min-width: 0; }
-.label { display: block; margin: 0; font: 400 0.8125rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.bench-in label.label { margin-bottom: 10px; }
-.ask {
-  display: block; width: 100%; min-height: 84px; resize: vertical; padding: 14px 16px;
-  border: 1px solid var(--control); border-radius: 10px; background: var(--card);
-  font: 400 1.06rem/1.45 var(--sans); color: var(--ink);
-}
-.ask::placeholder { color: var(--muted); }
-.ask:focus { border-color: var(--primary); }
-.ask-row { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-.hint { margin: 0; font-size: 0.86rem; color: var(--muted); min-height: 1.4em; }
-.hint.err { color: var(--bad); }
-.examples { margin: 16px 0 0; padding: 0 0 4px; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-.examples li { flex: none; }
-.examples::before { content: "Ausprobieren:"; flex-basis: 100%; font: 400 0.8125rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.examples button {
-  min-height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: 999px; white-space: nowrap;
-  background: var(--card); font: 400 0.9rem var(--sans); color: var(--fg); cursor: pointer; transition: border-color 140ms ease, color 140ms ease;
-}
-.examples button:hover { border-color: var(--primary); color: var(--primary); }
-#ask-go { white-space: nowrap; flex-shrink: 0; }
+.btn:hover { text-decoration: none; }
+.btn:active { transform: scale(0.97); transition-duration: 100ms; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-soft { background: var(--accent-soft); color: var(--accent); }
+.btn-soft:hover { background: #dce5f9; }
+.btn-dark { background: var(--fg); color: #fff; }
+.btn-dark:hover { background: #3a3a3c; }
+.btn-sm { min-height: 32px; padding: 0 14px; font-size: 13px; position: relative; }
+.btn-sm::after { content: ""; position: absolute; inset: -6px -2px; }
+.link-more { font-size: 17px; }
+.link-more::after { content: " ›"; }
 
-.out-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.tag-demo { font: 400 0.8125rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; }
-.read { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
-.read li { font: 400 0.8rem var(--mono); padding: 4px 9px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-dark); }
-.read li.side { background: var(--ink); color: var(--on-ink); }
-.flip { margin: 10px 0 0; font-size: 0.86rem; color: var(--muted); }
-.flip button { font: inherit; color: var(--primary); background: none; border: 0; padding: 12px 0; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-
-.best { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
-.best-top { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
-.dial { position: relative; width: 112px; height: 112px; }
-.dial svg.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
-.dial .track { stroke: var(--line); }
-.dial .bar { stroke: var(--primary); transition: stroke-dashoffset 700ms var(--ease), stroke 300ms ease; }
-.dial .flower { position: absolute; inset: 22px; }
-.dial .flower svg { width: 100%; height: 100%; display: block; }
-.petal { transform-origin: 0 0; transition: transform 700ms var(--ease); }
-.scoreline { display: flex; align-items: baseline; gap: 6px; }
-.score { font: 500 2.6rem/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
-.score-unit { font: 400 0.84rem var(--mono); color: var(--muted); }
-.basis { margin: 2px 0 0; font: 400 0.8125rem var(--mono); color: var(--muted); }
-.none { margin: 18px 0 0; padding: 16px; border: 1px dashed var(--control); border-radius: 10px; color: var(--fg); font-size: 0.95rem; }
-.btn-next { margin-top: 18px; width: 100%; }
-#out.stale .best, #out.stale .more, #out.stale .read, #out.stale .btn-next { opacity: 0.4; }
-.peek { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 12px 14px; min-height: 60px; border: 1px solid var(--line-strong); border-radius: 12px; text-decoration: none; background: var(--bg); }
-.peek-n { font: 500 1.5rem var(--mono); color: var(--primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.peek-t { min-width: 0; font-size: 0.92rem; color: var(--ink); line-height: 1.3; }
-.peek-t b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.peek-t small { font: 400 0.8125rem var(--mono); color: var(--muted); }
-.grade { margin: 4px 0 0; font-size: 0.86rem; font-weight: 500; color: var(--primary-dark); }
-.best-title { margin: 16px 0 0; font: 600 1.08rem/1.3 var(--sans); color: var(--ink); }
-.best .meta { margin: 4px 0 0; font: 400 0.84rem var(--mono); color: var(--muted); }
-.rows { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.rows li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.93rem; }
-.rows b { font-weight: 500; color: var(--ink); }
-.rows span.d { display: block; color: var(--muted); font-size: 0.86rem; }
-.rows .w { font: 400 0.8125rem var(--mono); color: var(--muted); white-space: nowrap; padding-top: 2px; }
-.st { width: 18px; height: 18px; margin-top: 2px; }
-.st-ok { color: var(--ok); } .st-part { color: var(--warn); } .st-miss { color: var(--bad); } .st-na { color: var(--control); }
-.more { margin: 16px 0 0; padding: 0; list-style: none; }
-.more li { display: grid; grid-template-columns: 3.2rem 1fr; gap: 12px; align-items: baseline; padding: 8px 0; font-size: 0.92rem; }
-.more .n { font: 500 0.95rem var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
-.more .t { color: var(--fg); }
-.more .t small { display: block; font-size: 0.82rem; color: var(--muted); }
-.foot { margin: 14px 0 0; font-size: 0.82rem; color: var(--muted); }
+/* ---------- Typografie ---------- */
+.eyebrow { display: block; margin: 0 0 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg-2); }
+h1 { margin: 0; font-weight: 700; font-size: 44px; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+h1 .l { display: block; }
+h1 .l2 { color: var(--accent); }
+h2 { margin: 0; font-weight: 700; font-size: 34px; line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+h3 { margin: 0; font-weight: 600; font-size: 24px; line-height: 1.17; letter-spacing: -0.02em; }
+.kicker { margin: 0 0 8px; font-size: 17px; font-weight: 600; color: var(--accent); }
+.sub { margin: 14px auto 0; max-width: 34em; font-size: 19px; line-height: 1.42; color: var(--fg-2); }
+.center { text-align: center; }
+.small { font-size: 14px; color: var(--fg-2); }
 
 /* ---------- Abschnitte ---------- */
-section.s { padding-block: 72px; }
-.s-card { background: var(--card); border-block: 1px solid var(--line); }
-.idx { margin: 0 0 14px; font: 400 0.8125rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); }
-h2 { margin: 0; font-family: var(--display); font-weight: 500; color: var(--ink); font-size: clamp(2rem, 5.4vw, 3.4rem); line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; max-width: 22ch; }
-.sub { margin: 18px 0 0; max-width: 58ch; font-size: 1.06rem; color: var(--muted); }
+section.s { padding-block: 80px; }
+.alt { background: var(--bg-alt); }
+.dark { background: var(--dark); color: var(--on-dark); }
+.dark .sub { color: var(--on-dark-2); }
+.dark .kicker { color: var(--accent-on-dark); }
 
-/* 01 Vergleich */
-.cmp { margin-top: 36px; border-top: 1px solid var(--line-strong); }
-.cmp-row { display: grid; gap: 6px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-.cmp-head { display: none; }
-.cmp-topic { font: 400 0.8125rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.cmp-old { color: var(--muted); }
-.cmp-new { color: var(--ink); font-weight: 500; }
-.cmp-old::before { content: "Üblich: "; font: 400 0.76rem var(--mono); color: var(--muted); }
-.cmp-new::before { content: "vlori: "; font: 400 0.76rem var(--mono); color: var(--primary); }
+/* ---------- Hero ---------- */
+.hero { padding-block: 48px 72px; text-align: center; overflow: hidden; }
+.hero h1 { margin-inline: auto; max-width: 14em; }
+.hero .sub { margin-top: 16px; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 14px; margin-top: 28px; }
+.note { margin: 16px 0 0; font-size: 14px; color: var(--fg-2); }
 
-/* 02 Rechnung */
-.ink { background: var(--ink); color: var(--on-ink); }
-.ink .idx { color: var(--bloom-light); }
-.ink h2 { color: var(--on-ink); }
-.ink .sub { color: var(--on-ink-muted); }
-.calc { display: grid; gap: 40px; margin-top: 8px; }
-.caps { margin: 32px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--on-ink-line); }
-.caps li { display: grid; grid-template-columns: 5.2rem 1fr; gap: 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--on-ink-line); color: var(--on-ink-muted); }
-.caps b { font: 500 1.6rem var(--mono); color: var(--amber); }
-.ledger { border: 1px solid var(--on-ink-line); border-radius: 16px; padding: 22px; }
-.ledger .label { color: var(--on-ink-muted); margin-bottom: 8px; }
-.ledger ul { margin: 0; padding: 0; list-style: none; }
-.ledger li { display: grid; grid-template-columns: minmax(0, 9.5rem) 1fr 2.2rem; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--on-ink-line); font-size: 0.94rem; }
-.ledger .bar { height: 6px; border-radius: 999px; background: var(--on-ink-line); overflow: hidden; }
-.ledger .bar i { display: block; height: 100%; border-radius: inherit; background: var(--bloom-light); }
-.ledger .pts { font: 500 0.95rem var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
-.ledger p { margin: 14px 0 0; font-size: 0.84rem; color: var(--on-ink-muted); }
+/* Produktbühne: der Rechner ist das Hero-Visual */
+.stage { margin: 48px auto 0; max-width: var(--wide); text-align: left; }
+.bench { display: grid; gap: 12px; padding: 12px; border-radius: 28px; background: var(--bg-alt); }
+.bench-in { padding: 20px 18px 18px; min-width: 0; }
+.bench-out { padding: 22px 20px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); min-width: 0; }
+.label { display: block; margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--fg-2); }
+.bench-in label.label { margin-bottom: 8px; }
+.ask {
+  display: block; width: 100%; min-height: 96px; resize: none; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: 14px; background: #fff;
+  font: 400 19px/1.4 var(--font); letter-spacing: -0.01em; color: var(--fg);
+  transition: border-color 160ms var(--ease-std), box-shadow 160ms var(--ease-std);
+}
+.ask::placeholder { color: var(--control); }
+.ask:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.18); }
+.ask[aria-invalid="true"] { border-color: var(--bad); }
+.ask-row { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; }
+.hint { margin: 0; font-size: 14px; color: var(--fg-2); min-height: 1.4em; }
+.hint.err { color: var(--bad); }
+.examples { margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.examples::before { content: "Ausprobieren"; flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--fg-2); }
+.examples button {
+  min-height: 36px; padding: 0 14px; border: 0; border-radius: 980px; white-space: nowrap;
+  background: #fff; box-shadow: inset 0 0 0 1px var(--line); font: 400 14px var(--font); color: var(--fg); cursor: pointer;
+  transition: box-shadow 160ms var(--ease-std), color 160ms var(--ease-std), transform 380ms var(--ease-out);
+}
+.examples button::after { content: ""; display: block; height: 0; }
+.examples button:hover { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.examples button:active { transform: scale(0.97); transition-duration: 100ms; }
 
-/* 03 Wege */
-.ways { display: grid; gap: 16px; margin-top: 36px; }
-.way { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: flex-start; }
-.way .label { margin-bottom: 8px; }
-.way h3 { margin: 0; font: 500 1.7rem/1.15 var(--display); color: var(--ink); letter-spacing: -0.01em; }
-.way ol { margin: 20px 0 0; padding: 0; list-style: none; width: 100%; border-top: 1px solid var(--line); counter-reset: st; }
-.way ol li { counter-increment: st; display: grid; grid-template-columns: 2.4rem 1fr; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.way ol li::before { content: counter(st, decimal-leading-zero); font: 400 0.86rem var(--mono); color: var(--primary); padding-top: 2px; }
-.way h4 { margin: 0; font: 600 1rem var(--sans); color: var(--ink); }
-.way ol p { margin: 4px 0 0; font-size: 0.94rem; color: var(--muted); }
-.qa { margin: 18px 0 22px; font-size: 0.94rem; color: var(--fg); }
-.qa b { color: var(--ink); }
-.way .btn { margin-top: auto; width: 100%; }
+.out-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tag-demo { font-size: 12px; font-weight: 600; color: var(--fg-2); background: var(--bg-alt); border-radius: 980px; padding: 4px 10px; }
+.read { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.read li { font-size: 13px; padding: 4px 10px; border-radius: 980px; background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums; animation: chip 380ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.read li.side { background: var(--fg); color: #fff; }
+@keyframes chip { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.flip { margin: 6px 0 0; font-size: 14px; color: var(--fg-2); }
+.flip button { font: inherit; color: var(--accent); background: none; border: 0; padding: 12px 0; min-height: 44px; cursor: pointer; }
+.flip button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* 04 Vertrauen */
-.trust { margin: 36px 0 0; padding: 0; list-style: none; display: grid; border-top: 1px solid var(--line); }
-.trust li { padding: 20px 0; border-bottom: 1px solid var(--line); }
-.trust h3 { margin: 0; font: 600 1rem var(--sans); color: var(--ink); }
-.trust p { margin: 4px 0 0; font-size: 0.94rem; color: var(--muted); max-width: 48ch; }
-.indep { margin: 24px 0 0; max-width: 64ch; font-size: 0.88rem; color: var(--muted); }
+.best { margin-top: 10px; }
+.best-top { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.dial { position: relative; width: 104px; height: 104px; }
+.dial svg.ring { position: absolute; inset: 0; transform: rotate(-90deg); width: 100%; height: 100%; }
+.dial .track { stroke: #ececf0; }
+.dial .bar { stroke: var(--accent); transition: stroke-dashoffset 900ms var(--ease-out), stroke 300ms var(--ease-std); }
+.dial .flower { position: absolute; inset: 21px; }
+.dial .flower svg { width: 100%; height: 100%; display: block; }
+.petal { transform-origin: 0 0; transition: transform 900ms var(--ease-out); }
+.scoreline { display: flex; align-items: baseline; gap: 6px; }
+.score { font-size: 48px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.score-unit { font-size: 15px; font-weight: 600; color: var(--fg-2); }
+.thin .score-unit { display: none; }
+.thin .score { color: var(--control); }
+.grade { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: var(--accent); }
+.basis { margin: 2px 0 0; font-size: 13px; color: var(--fg-2); }
+.best-title { margin: 18px 0 0; font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.best .meta { margin: 2px 0 0; font-size: 14px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.rows { margin: 14px 0 0; padding: 0; list-style: none; }
+.rows li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 11px 0; border-top: 1px solid #ececf0; font-size: 15px; animation: chip 420ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.rows b { font-weight: 600; }
+.rows span.d { display: block; color: var(--fg-2); font-size: 14px; }
+.rows .w { font-size: 13px; color: var(--fg-2); white-space: nowrap; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.st { width: 20px; height: 20px; margin-top: 1px; }
+.st-ok { color: var(--ok); } .st-part { color: var(--warn); } .st-miss { color: var(--bad); } .st-na { color: #c7c7cc; }
+.none { margin: 16px 0 0; padding: 18px; border-radius: 14px; background: var(--bg-alt); color: var(--fg); font-size: 15px; }
+.more { margin: 12px 0 0; padding: 0; list-style: none; }
+.more li { display: grid; grid-template-columns: 3.4rem 1fr; gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid #ececf0; font-size: 15px; }
+.more .n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.more .t small { display: block; font-size: 13px; color: var(--fg-2); }
+.btn-next { margin-top: 18px; width: 100%; }
+.foot { margin: 14px 0 0; font-size: 12px; line-height: 1.4; color: var(--fg-2); }
+#out { transition: opacity 240ms var(--ease-std); }
+#out.stale .best, #out.stale .more, #out.stale .read, #out.stale .btn-next { opacity: 0.4; transition: opacity 240ms var(--ease-std); }
 
-/* 05 Fragen */
-.faq { display: grid; gap: 32px; }
-.faq-list { border-top: 1px solid var(--line-strong); min-width: 0; }
+/* ---------- 1 Vergleich ---------- */
+.compare { display: grid; gap: 16px; margin-top: 48px; }
+.col { border-radius: 28px; padding: 30px 26px; }
+.col-old { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.col-new { background: #fff; box-shadow: var(--shadow); }
+.col h3 { font-size: 21px; }
+.col-old h3 { color: var(--fg-2); }
+.col ul { margin: 18px 0 0; padding: 0; list-style: none; }
+.col li { display: grid; grid-template-columns: 24px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid #e5e5ea; }
+.col li svg { width: 22px; height: 22px; margin-top: 1px; }
+.col-old li { color: var(--fg-2); }
+.col-old li svg { color: #aeaeb2; }
+.col-new li svg { color: var(--accent); }
+.col .topic { display: block; font-size: 13px; font-weight: 600; color: var(--fg-2); }
+.col-new li span:not(.topic) { font-weight: 500; }
+
+/* ---------- 2 Rechnung: Sticky-Szene ---------- */
+.story { display: grid; gap: 0; margin-top: 56px; }
+.panel {
+  position: sticky; top: 64px; z-index: 2; align-self: start;
+  border-radius: 28px; background: var(--dark-2); padding: 22px 22px 20px;
+}
+.panel .label { color: var(--on-dark-2); }
+.big { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.big b { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.big span { font-size: 15px; font-weight: 600; color: var(--on-dark-2); }
+.now { margin: 10px 0 0; font-size: 17px; font-weight: 600; min-height: 1.5em; }
+.meter { margin-top: 14px; height: 6px; border-radius: 980px; background: var(--dark-3); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent-on-dark); transform-origin: 0 50%; transform: scaleX(1); transition: transform 700ms var(--ease-out); }
+.steps { margin: 0; padding: 8px 0 0; list-style: none; }
+.step { padding: 28px 4px; border-bottom: 1px solid var(--dark-3); opacity: 1; transition: opacity 300ms var(--ease-std); }
+.js-motion .step { opacity: 0.35; }
+.js-motion .step.on { opacity: 1; }
+.step .pts { font-size: 15px; font-weight: 600; color: var(--accent-on-dark); font-variant-numeric: tabular-nums; }
+.step h3 { margin-top: 4px; font-size: 28px; }
+.step p { margin: 8px 0 0; font-size: 17px; color: var(--on-dark-2); max-width: 30em; }
+
+.bento { display: grid; gap: 12px; margin-top: 56px; }
+.tile { border-radius: 28px; padding: 30px 26px; background: var(--dark-2); }
+.tile b { display: block; font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.tile b.amber { color: var(--amber); }
+.tile p { margin: 12px 0 0; font-size: 17px; color: var(--on-dark-2); }
+
+/* ---------- 3 Wege ---------- */
+.ways { display: grid; gap: 16px; margin-top: 48px; }
+.way { background: var(--bg-alt); border-radius: 28px; padding: 32px 26px; display: flex; flex-direction: column; align-items: flex-start; transition: transform 200ms var(--ease-std), box-shadow 200ms var(--ease-std); }
+.way:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
+.way .label { color: var(--accent); margin-bottom: 6px; }
+.way h3 { font-size: 28px; }
+.way ol { margin: 24px 0 0; padding: 0; list-style: none; width: 100%; counter-reset: st; }
+.way ol li { counter-increment: st; display: grid; grid-template-columns: 2.2rem 1fr; gap: 10px; padding: 16px 0; border-top: 1px solid #e0e0e5; }
+.way ol li::before { content: counter(st); font-size: 24px; font-weight: 700; line-height: 1.1; color: #c7c7cc; letter-spacing: -0.02em; }
+.way h4 { margin: 0; font-size: 17px; font-weight: 600; }
+.way ol p { margin: 4px 0 0; font-size: 15px; color: var(--fg-2); }
+.qa { margin: 18px 0 24px; font-size: 15px; color: var(--fg-2); }
+.qa b { color: var(--fg); font-weight: 600; }
+.way .btn { margin-top: auto; }
+
+/* ---------- 4 Vertrauen ---------- */
+.trust { margin: 48px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.trust li { background: #fff; border-radius: 24px; padding: 28px 26px; box-shadow: var(--shadow); transition: transform 200ms var(--ease-std), box-shadow 200ms var(--ease-std); }
+.trust li:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
+.trust svg { width: 30px; height: 30px; color: var(--accent); }
+.trust h3 { margin-top: 14px; font-size: 21px; }
+.trust p { margin: 6px 0 0; font-size: 15px; color: var(--fg-2); }
+.indep { margin: 28px auto 0; max-width: 40em; font-size: 13px; color: var(--fg-2); text-align: center; }
+
+/* ---------- 5 Fragen ---------- */
+.faq-list { max-width: 760px; margin: 40px auto 0; border-top: 1px solid var(--line); }
 details { border-bottom: 1px solid var(--line); }
-summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 18px 0; min-height: 56px; font: 500 1.04rem var(--sans); color: var(--ink); }
+summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 20px 0; min-height: 60px; font-size: 19px; font-weight: 600; letter-spacing: -0.015em; }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; font: 400 1.4rem var(--mono); color: var(--primary); flex-shrink: 0; transition: transform 200ms var(--ease); }
-details[open] summary::after { transform: rotate(45deg); }
-details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
+summary:hover { color: var(--accent); }
+summary::after { content: ""; flex-shrink: 0; width: 12px; height: 12px; border-right: 2px solid var(--fg-2); border-bottom: 2px solid var(--fg-2); transform: translateY(-3px) rotate(45deg); transition: transform 300ms var(--ease-out); }
+details[open] summary::after { transform: translateY(3px) rotate(-135deg); }
+details p { margin: 0 0 22px; max-width: 40em; color: var(--fg-2); }
+details[open] p { animation: chip 420ms var(--ease-out) both; }
 
-/* Abschluss */
-.end { padding-block: 88px; background: var(--primary-soft); border-top: 1px solid var(--line); text-align: center; }
-.end .wrap { display: flex; flex-direction: column; align-items: center; }
-.end svg { width: 76px; height: 76px; }
-.end h2 { max-width: 16ch; margin-top: 20px; }
-.end .cta { width: 100%; max-width: 34rem; }
-.footer { padding-block: 32px; font-size: 0.86rem; color: var(--muted); }
-.footer .wrap { display: flex; flex-direction: column; gap: 14px; }
-.footer nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
-.footer a { color: var(--muted); padding: 12px 0; display: inline-block; }
+/* ---------- Abschluss & Fuß ---------- */
+.end { padding-block: 96px; text-align: center; }
+.end .flower-big { display: inline-block; width: 88px; height: 88px; }
+.end h2 { margin-top: 18px; }
+.footer { background: var(--bg-alt); border-top: 1px solid var(--line); padding-block: 22px 28px; font-size: 12px; color: var(--fg-2); }
+.footer .wrap { max-width: var(--wide); display: flex; flex-direction: column; gap: 6px; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.footer a { color: var(--fg-2); padding: 12px 0; display: inline-block; }
+.footer a:hover { color: var(--fg); }
 
-/* Eingangsbewegung: Ruhezustand ist sichtbar */
-@keyframes up { from { opacity: 0.001; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.rise { animation: up 600ms var(--ease) both; }
-.rise.d1 { animation-delay: 80ms; } .rise.d2 { animation-delay: 160ms; } .rise.d3 { animation-delay: 240ms; }
+/* ---------- Bewegung ---------- */
+/* Hero-Reveal: Wortgruppen gestaffelt, Bühne skaliert 1.04 -> 1 */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+.hero .l, .hero .eyebrow, .hero .sub, .hero .cta, .hero .note { animation: rise 700ms var(--ease-out) both; }
+.hero .eyebrow { animation-delay: 0ms; }
+.hero .l1 { animation-delay: 60ms; } .hero .l2 { animation-delay: 100ms; }
+.hero .sub { animation-delay: 180ms; } .hero .cta { animation-delay: 240ms; } .hero .note { animation-delay: 280ms; }
+.stage { animation: settle 1000ms var(--ease-out) 320ms both; }
+/* Einblenden beim Scrollen: nur Überschriftengruppen und Kachelgruppen, einmalig */
+.js-motion .reveal { opacity: 0; transform: translateY(24px); transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); transition-delay: calc(var(--i, 0) * 50ms); }
+.js-motion .reveal.in { opacity: 1; transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .rise { animation: none; }
-  .petal, .dial .bar, .btn, summary::after { transition: none; }
-  .bench-out { animation: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  .js-motion .reveal { opacity: 1; transform: none; }
+  .js-motion .step { opacity: 1; }
+  .way:hover, .trust li:hover { transform: none; }
 }
 
+/* ---------- Breakpoints ---------- */
 @media (min-width: 640px) {
-  .cta { flex-direction: row; flex-wrap: wrap; }
   .ask-row { flex-direction: row; align-items: center; justify-content: space-between; }
   .ask-row .btn { order: 2; }
-  .cmp-row { grid-template-columns: 9rem 1fr 1fr; gap: 24px; }
-  .cmp-head { display: grid; font: 400 0.76rem var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 12px 0; }
-  .cmp-head .v { color: var(--primary); }
-  .cmp-old::before, .cmp-new::before { content: none; }
-  .trust { grid-template-columns: 1fr 1fr; column-gap: 48px; }
-  .way .btn { width: auto; }
-  .end .cta { justify-content: center; }
-  .footer .wrap { flex-direction: row; justify-content: space-between; align-items: center; }
+  .compare, .ways, .trust { grid-template-columns: 1fr 1fr; }
+  .bento { grid-template-columns: 1fr 1fr; }
+  .bento .tile:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 639px) {
-  .examples { flex-wrap: nowrap; overflow-x: auto; }
+  .examples { flex-wrap: nowrap; overflow-x: auto; margin-inline: -18px; padding-inline: 18px; scrollbar-width: none; }
+  .examples::-webkit-scrollbar { display: none; }
   .examples::before { flex: none; align-self: center; }
+  .cta .btn { flex: 1 1 100%; }
+  .panel { top: 60px; padding: 16px 18px 16px; border-radius: 22px; box-shadow: 0 -16px 0 0 var(--dark); }
+  .big b { font-size: 48px; }
+  .step { padding: 22px 2px; }
 }
 @media (min-width: 960px) {
-  .peek { display: none; }
+  body { font-size: 17px; }
   .nav { display: flex; }
-  .top-cta .btn { display: inline-flex; }
-  .hero .wrap { padding-block: 52px 56px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); column-gap: 56px; align-items: start; grid-template-rows: repeat(6, auto) 1fr; }
-  .hero .wrap > * { grid-column: 1; }
-  h1 { font-size: clamp(3.2rem, 5vw, 4.6rem); }
-  .lead { margin-top: 20px; }
-  .bench { display: contents; }
-  .bench-in { margin-top: 28px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; }
-  .bench-out {
-    grid-column: 2; grid-row: 1 / span 7; padding: 26px 28px;
-    border: 1px solid var(--line-strong); border-radius: 16px; background: var(--card);
-    box-shadow: 0 24px 60px -24px rgba(20, 25, 34, 0.22);
-    animation: up 600ms var(--ease) 200ms both;
-  }
-  section.s { padding-block: 112px; }
-  .calc { grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
-  .ways { grid-template-columns: 1fr 1fr; gap: 24px; }
-  .way { padding: 36px; }
-  .faq { grid-template-columns: 0.8fr 1.2fr; gap: 64px; }
+  h1 { font-size: 80px; letter-spacing: -0.035em; }
+  h2 { font-size: 56px; }
+  .eyebrow, .kicker { font-size: 21px; }
+  .sub { font-size: 21px; }
+  section.s { padding-block: 140px; }
+  .hero { padding-block: 88px 120px; }
+  .stage { margin-top: 72px; }
+  .bench { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); padding: 14px; gap: 14px; border-radius: 32px; }
+  .bench-in { padding: 28px 26px; align-self: start; }
+  .bench-out { padding: 30px 30px 26px; border-radius: 22px; }
+  .dial { width: 120px; height: 120px; }
+  .dial .flower { inset: 24px; }
+  .score { font-size: 56px; }
+  .col { padding: 40px 38px; }
+  .story { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 64px; }
+  .panel { top: 120px; padding: 36px 34px; }
+  .big b { font-size: 96px; }
+  .step { min-height: 38vh; padding: 0; display: flex; flex-direction: column; justify-content: center; border-bottom: 0; }
+  .step h3 { font-size: 40px; letter-spacing: -0.025em; }
+  .bento { grid-template-columns: 1.3fr 1fr 1fr; }
+  .bento .tile:first-child { grid-column: auto; }
+  .tile { padding: 40px 34px; }
+  .tile b { font-size: 72px; }
+  .way { padding: 44px 40px; }
+  .trust { grid-template-columns: repeat(4, 1fr); }
+  .end { padding-block: 160px; }
+  .footer .wrap { flex-direction: row; justify-content: space-between; align-items: center; }
 }
 </style>
 
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 
-<header class="top">
+<header class="top" id="top">
   <div class="wrap">
     <a class="brand" href="/" aria-label="vlori Startseite">
-      <span data-flower="1" data-size="30" aria-hidden="true"></span>
+      <span data-flower="1" data-size="24" aria-hidden="true"></span>
       <b>vlori</b><i aria-hidden="true"></i>
     </a>
     <nav class="nav" aria-label="Seitenabschnitte">
@@ -338,117 +383,140 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
 <main id="inhalt">
   <section class="hero" aria-labelledby="h1">
     <div class="wrap">
-      <h1 id="h1" class="rise d1"><span class="eyebrow">SAP-Projektnetzwerk für Freelancer und Unternehmen · DACH · ohne Provision<span class="sr">. </span></span>Erst wissen, ob es passt. <em>Dann reden.</em></h1>
-      <p class="lead rise d2">vlori ist ein unabhängiges SAP-Projektnetzwerk für Deutschland, Österreich und die Schweiz. Es bringt SAP-Freelancer und Unternehmen direkt zusammen. Ein Match Score zeigt beiden Seiten vorab, was passt und was fehlt.</p>
-      <div class="cta rise d2">
-        <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="btn btn-line" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+      <h1 id="h1"><span class="eyebrow">SAP-Projektnetzwerk für Freelancer und Unternehmen<span class="sr">. </span></span><span class="l l1">Erst wissen, ob es passt.</span> <span class="l l2">Dann reden.</span></h1>
+      <p class="sub">Ein Match Score zeigt SAP-Freelancern und Unternehmen vorab, was passt und was fehlt.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen</a>
+        <a class="btn btn-soft" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
       </div>
-      <p class="cta-note rise d2">Kostenlos. Keine Provision an vlori. Kein Verkaufsgespräch vorab.</p>
+      <p class="note">Unabhängig · Deutschland, Österreich, Schweiz · Kostenlos · Keine Provision an vlori</p>
+    </div>
 
-      <a class="peek rise d2" href="#rechner"><span class="peek-n" id="peek-n">95 %</span><span class="peek-t"><b id="peek-t">Beispiel</b><small>Beispielrechnung ansehen</small></span></a>
-
-      <div class="bench rise d3" id="rechner">
-        <div class="bench-in">
-          <form id="ask-form" novalidate>
-            <label class="label" for="ask">Ihr Profil oder Ihr Projekt in einem Satz</label>
-            <textarea class="ask" id="ask" name="ask" rows="2" aria-describedby="ask-hint" placeholder="z. B. SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln"></textarea>
-            <div class="ask-row">
-              <button class="btn btn-ink" type="submit" id="ask-go">Passung zeigen</button>
-              <p class="hint" id="ask-hint" role="status">Erkannt werden Module, Erfahrung, Level, Remote-Anteil, Ort und Tagessatz.</p>
-              <noscript><p class="hint">Die Beispielrechnung braucht JavaScript. Wie gerechnet wird, steht unten unter „Ein Match Score, der seine Rechnung offenlegt“.</p><style>.bench-out,.peek{display:none!important}</style></noscript>
+    <div class="wrap wide">
+      <div class="stage" id="rechner">
+        <div class="bench">
+          <div class="bench-in">
+            <form id="ask-form" novalidate>
+              <label class="label" for="ask">Ihr Profil oder Ihr Projekt in einem Satz</label>
+              <textarea class="ask" id="ask" name="ask" rows="2" aria-describedby="ask-hint" placeholder="z. B. SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln"></textarea>
+              <div class="ask-row">
+                <button class="btn btn-dark" type="submit" id="ask-go">Passung zeigen</button>
+                <p class="hint" id="ask-hint" role="status">Erkannt werden Module, Erfahrung, Level, Remote-Anteil, Ort und Tagessatz.</p>
+              </div>
+              <noscript><p class="hint">Die Beispielrechnung braucht JavaScript. Wie gerechnet wird, steht weiter unten unter „Der Score zeigt seine Rechnung“.</p><style>.bench-out{display:none!important}</style></noscript>
+            </form>
+            <ul class="examples" aria-label="Beispielsätze zum Ausprobieren">
+              <li><button type="button" data-ex="SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln, 1.100 €">FI/CO Senior aus Köln</button></li>
+              <li><button type="button" data-ex="Wir suchen einen EWM-Berater für NRW, Senior, 5 Jahre Erfahrung, S/4HANA, 60 % remote, bis 1.050 €">EWM-Projekt in NRW</button></li>
+              <li><button type="button" data-ex="ABAP-Entwickler mit Fiori und BTP, 6 Jahre, S/4HANA, 100 % remote, 900 €">ABAP-Entwickler, remote</button></li>
+            </ul>
+          </div>
+          <div class="bench-out" id="out" data-nosnippet>
+            <p class="sr" id="live" role="status"></p>
+            <div class="out-head">
+              <p class="label" id="out-title">Passende Projekte</p>
+              <span class="tag-demo">Beispieldaten</span>
             </div>
-          </form>
-          <ul class="examples" aria-label="Beispielsätze zum Ausprobieren">
-            <li><button type="button" data-ex="SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln, 1.100 €">FI/CO Senior aus Köln</button></li>
-            <li><button type="button" data-ex="Wir suchen einen EWM-Berater für NRW, Senior, 5 Jahre Erfahrung, S/4HANA, 60 % remote, bis 1.050 €">EWM-Projekt in NRW</button></li>
-            <li><button type="button" data-ex="ABAP-Entwickler mit Fiori und BTP, 6 Jahre, S/4HANA, 100 % remote, 900 €">ABAP-Entwickler, remote</button></li>
+            <ul class="read" id="read" aria-label="Aus Ihrem Satz erkannt"></ul>
+            <p class="flip"><span id="flip-text"></span> <button type="button" id="flip">Als Projekt lesen</button></p>
+            <p class="none" id="none" hidden></p>
+            <div class="best" id="best">
+              <div class="best-top">
+                <div class="dial" aria-hidden="true">
+                  <svg class="ring" viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="51" fill="none" stroke-width="6"/><circle class="bar" id="bar" cx="56" cy="56" r="51" fill="none" stroke-width="6" stroke-linecap="round"/></svg>
+                  <div class="flower" data-flower="0" id="dial-flower"></div>
+                </div>
+                <div>
+                  <div class="scoreline" aria-hidden="true"><span class="score" id="score">0</span><span class="score-unit">% Match</span></div>
+                  <p class="grade" id="grade"></p>
+                  <p class="basis" id="basis"></p>
+                </div>
+              </div>
+              <p class="best-title" id="best-title"></p>
+              <p class="meta" id="best-meta"></p>
+              <ul class="rows" id="rows"></ul>
+            </div>
+            <ul class="more" id="more" aria-label="Weitere Treffer"></ul>
+            <a class="btn btn-primary btn-next" id="next" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Mit diesem Profil registrieren</a>
+            <p class="foot">Die Treffer sind erfundene Beispiele. Gerechnet wird mit den Gewichten der vlori-Match-Engine. Was Sie nicht angeben, zählt nicht mit.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s alt" aria-labelledby="h-01">
+    <div class="wrap">
+      <div class="center reveal">
+        <p class="kicker">Direkt statt über Vermittler</p>
+        <h2 id="h-01">SAP-Projekte, direkt besetzt.</h2>
+        <p class="sub">Wer heute ein SAP-Projekt besetzt, schickt Lebensläufe hin und her und erfährt die Konditionen spät. vlori dreht die Reihenfolge um.</p>
+      </div>
+      <div class="compare">
+        <div class="col col-old reveal" style="--i:0">
+          <h3>Der übliche Weg</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg><span><span class="topic">Passung</span>Lebensläufe per E-Mail, Einschätzung nach Gefühl</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg><span><span class="topic">Kontakt</span>Läuft über einen Vermittler</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg><span><span class="topic">Kosten</span>Aufschlag auf den Tagessatz</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg><span><span class="topic">Fachtiefe</span>Selbstauskunft im Lebenslauf</span></li>
           </ul>
         </div>
-        <div class="bench-out" id="out" data-nosnippet>
-          <p class="sr" id="live" role="status"></p>
-          <div class="out-head">
-            <p class="label" id="out-title">Passende Projekte</p>
-            <span class="tag-demo">Beispieldaten</span>
-          </div>
-          <ul class="read" id="read" aria-label="Aus Ihrem Satz erkannt"></ul>
-          <p class="flip"><span id="flip-text"></span> <button type="button" id="flip">Als Projekt lesen</button></p>
-          <p class="none" id="none" hidden></p>
-          <div class="best" id="best">
-            <div class="best-top">
-              <div class="dial" aria-hidden="true">
-                <svg class="ring" width="112" height="112" viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="51" fill="none" stroke-width="6"/><circle class="bar" id="bar" cx="56" cy="56" r="51" fill="none" stroke-width="6" stroke-linecap="round"/></svg>
-                <div class="flower" data-flower="0" id="dial-flower"></div>
-              </div>
-              <div>
-                <div class="scoreline" aria-hidden="true"><span class="score" id="score">0</span><span class="score-unit">% Match</span></div>
-                <p class="grade" id="grade"></p>
-                <p class="basis" id="basis"></p>
-              </div>
-            </div>
-            <p class="best-title" id="best-title"></p>
-            <p class="meta" id="best-meta"></p>
-            <ul class="rows" id="rows"></ul>
-          </div>
-          <ul class="more" id="more" aria-label="Weitere Treffer"></ul>
-          <a class="btn btn-primary btn-next" id="next" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Mit diesem Profil registrieren</a>
-          <p class="foot">Die Treffer sind erfundene Beispiele. Gerechnet wird mit den Gewichten der vlori-Match-Engine. Was Sie nicht angeben, zählt nicht mit.</p>
+        <div class="col col-new reveal" style="--i:1">
+          <h3>Mit vlori</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg><span><span class="topic">Passung</span>Match Score mit Begründung je Anforderung, für beide Seiten gleich</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg><span><span class="topic">Kontakt</span>Direkt zwischen Experte und Unternehmen</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg><span><span class="topic">Kosten</span>Keine Provision, Kernfunktionen kostenlos</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg><span><span class="topic">Fachtiefe</span>Verifizierte Profile, auf Wunsch mit KI-Fachinterview</span></li>
+          </ul>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="s" aria-labelledby="h-01">
+  <section class="s dark" id="rechnung" aria-labelledby="h-02">
     <div class="wrap">
-      <p class="idx">[01] Direkt</p>
-      <h2 id="h-01">SAP-Projekte besetzen: der übliche Weg und der direkte.</h2>
-      <p class="sub">Wer heute ein SAP-Projekt besetzt, schickt Lebensläufe hin und her und erfährt die Konditionen spät. vlori dreht die Reihenfolge um.</p>
-      <div class="cmp" role="table" aria-label="Vergleich zwischen dem üblichen Weg und vlori">
-        <div class="cmp-row cmp-head" role="row"><span role="columnheader"></span><span role="columnheader">Üblich</span><span role="columnheader" class="v">vlori</span></div>
-        <div class="cmp-row" role="row"><span class="cmp-topic" role="rowheader">Passung</span><span class="cmp-old" role="cell">Lebensläufe per E-Mail, Einschätzung anhand des Lebenslaufs</span><span class="cmp-new" role="cell">Match Score mit Begründung je Anforderung, für beide Seiten gleich</span></div>
-        <div class="cmp-row" role="row"><span class="cmp-topic" role="rowheader">Kontakt</span><span class="cmp-old" role="cell">Läuft über einen Vermittler</span><span class="cmp-new" role="cell">Direkt zwischen Experte und Unternehmen</span></div>
-        <div class="cmp-row" role="row"><span class="cmp-topic" role="rowheader">Kosten</span><span class="cmp-old" role="cell">Aufschlag auf den Tagessatz</span><span class="cmp-new" role="cell">Keine Provision, Kernfunktionen kostenlos</span></div>
-        <div class="cmp-row" role="row"><span class="cmp-topic" role="rowheader">Fachtiefe</span><span class="cmp-old" role="cell">Selbstauskunft im Lebenslauf</span><span class="cmp-new" role="cell">Verifizierte Profile, auf Wunsch mit KI-Fachinterview</span></div>
+      <div class="center reveal">
+        <p class="kicker">Match Score</p>
+        <h2 id="h-02">Der Score zeigt seine Rechnung.</h2>
+        <p class="sub">Feste Regeln, mehr als 15 Kriterien. Experte und Unternehmen sehen dieselbe Zahl und dieselbe Begründung.</p>
       </div>
-    </div>
-  </section>
-
-  <section class="s ink" id="rechnung" aria-labelledby="h-02">
-    <div class="wrap calc">
-      <div>
-        <p class="idx">[02] Match Score</p>
-        <h2 id="h-02">Ein Match Score, der seine Rechnung offenlegt.</h2>
-        <p class="sub">Der Score wird nach festen Regeln aus mehr als 15 Kriterien berechnet. Experte und Unternehmen sehen dieselbe Zahl und dieselbe Begründung.</p>
-        <ul class="caps">
-          <li><b>45 %</b><span>Obergrenze, wenn kein einziges gefordertes Modul abgedeckt ist.</span></li>
-          <li><b>69 %</b><span>Obergrenze, wenn die Vertragsart nicht passt.</span></li>
-        </ul>
+      <div class="story">
+        <div class="panel" aria-hidden="true">
+          <span class="label">Gewichtspunkte, aufaddiert</span>
+          <div class="big"><b id="sum">77</b><span>Punkte</span></div>
+          <p class="now" id="now">Die sieben stärksten Kriterien</p>
+          <div class="meter"><i id="meter"></i></div>
+        </div>
+        <ol class="steps" aria-label="Die sieben stärksten Kriterien mit ihren Gewichtspunkten">
+          <li class="step" data-w="30"><span class="pts">30 Punkte</span><h3>SAP-Module</h3><p>Wie viele der geforderten Module das Profil abdeckt. Das schwerste Kriterium.</p></li>
+          <li class="step" data-w="12"><span class="pts">12 Punkte</span><h3>Technologien</h3><p>Geforderte Technologien wie Fiori, BTP oder Integration.</p></li>
+          <li class="step" data-w="8"><span class="pts">8 Punkte</span><h3>S/4HANA-Erfahrung</h3><p>Zählt, wenn das Projekt S/4HANA verlangt.</p></li>
+          <li class="step" data-w="8"><span class="pts">8 Punkte</span><h3>Projekterfahrung</h3><p>Jahre im Verhältnis zur geforderten Mindesterfahrung.</p></li>
+          <li class="step" data-w="7"><span class="pts">7 Punkte</span><h3>Senioritätslevel</h3><p>Passt das Level? Deutlich darüber zählt weniger als genau passend.</p></li>
+          <li class="step" data-w="6"><span class="pts">6 Punkte</span><h3>Branche</h3><p>Erfahrung in der Branche des Projekts.</p></li>
+          <li class="step" data-w="6"><span class="pts">6 Punkte</span><h3>Standort und Remote</h3><p>Region und Remote-Anteil im Abgleich.</p></li>
+        </ol>
       </div>
-      <div class="ledger">
-        <span class="label">Die sieben stärksten Kriterien, in Gewichtspunkten</span>
-        <ul id="weights">
-          <li><span>SAP-Module</span><span class="bar" aria-hidden="true"><i style="width:100.0%"></i></span><span class="pts">30</span></li>
-          <li><span>Technologien</span><span class="bar" aria-hidden="true"><i style="width:40.0%"></i></span><span class="pts">12</span></li>
-          <li><span>S/4HANA-Erfahrung</span><span class="bar" aria-hidden="true"><i style="width:26.67%"></i></span><span class="pts">8</span></li>
-          <li><span>Projekterfahrung</span><span class="bar" aria-hidden="true"><i style="width:26.67%"></i></span><span class="pts">8</span></li>
-          <li><span>Senioritätslevel</span><span class="bar" aria-hidden="true"><i style="width:23.33%"></i></span><span class="pts">7</span></li>
-          <li><span>Branche</span><span class="bar" aria-hidden="true"><i style="width:20.0%"></i></span><span class="pts">6</span></li>
-          <li><span>Standort und Remote</span><span class="bar" aria-hidden="true"><i style="width:20.0%"></i></span><span class="pts">6</span></li>
-        </ul>
-        <p>Dazu kommen unter anderem Zertifikate, Sprachen, Verfügbarkeit und Tagessatz.</p>
+      <div class="bento">
+        <div class="tile reveal" style="--i:0"><b data-count="15" data-suffix="+">15+</b><p>Kriterien insgesamt. Dazu kommen unter anderem Zertifikate, Sprachen, Verfügbarkeit und Tagessatz.</p></div>
+        <div class="tile reveal" style="--i:1"><b class="amber" data-count="45" data-suffix="&#8239;%">45&#8239;%</b><p>Höchstwert, wenn kein gefordertes Modul abgedeckt ist.</p></div>
+        <div class="tile reveal" style="--i:2"><b class="amber" data-count="69" data-suffix="&#8239;%">69&#8239;%</b><p>Höchstwert, wenn die Vertragsart nicht passt.</p></div>
       </div>
     </div>
   </section>
 
   <section class="s" id="wege" aria-labelledby="h-03">
     <div class="wrap">
-      <p class="idx">[03] Zwei Seiten</p>
-      <h2 id="h-03">SAP-Freelancer und Unternehmen: je drei Schritte bis zum Gespräch.</h2>
+      <div class="center reveal">
+        <p class="kicker">Für SAP-Freelancer und Unternehmen</p>
+        <h2 id="h-03">Zwei Seiten. Je drei Schritte.</h2>
+      </div>
       <div class="ways">
-        <article class="way" id="experten">
+        <article class="way reveal" id="experten" style="--i:0">
           <span class="label">Für SAP-Freelancer und Berater</span>
-          <h3>Vom Lebenslauf zur passenden Projektanfrage</h3>
+          <h3>Vom Lebenslauf zur passenden Projektanfrage.</h3>
           <ol>
             <li><div><h4>Profil anlegen</h4><p>Lebenslauf hochladen. Die KI erkennt Module, Technologien, Branchen und Referenzen und füllt Ihr Profil aus.</p></div></li>
             <li><div><h4>Expertise belegen</h4><p>Auf Wunsch: ein rund 15-minütiges KI-Fachinterview zu Ihren Modulen. Ab 70 Punkten trägt Ihr Profil das Abzeichen „Interview-geprüft“.</p></div></li>
@@ -457,40 +525,41 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
           <p class="qa"><b>Kostet mich das etwas?</b> Nein. Es gibt keine Vermittlungsprovision, und die Kernfunktionen sind kostenlos.</p>
           <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen</a>
         </article>
-        <article class="way" id="unternehmen">
+        <article class="way reveal" id="unternehmen" style="--i:1">
           <span class="label">Für Unternehmen</span>
-          <h3>Vom Bedarf zur Rangliste passender SAP-Berater</h3>
+          <h3>Vom Bedarf zur Rangliste passender SAP-Berater.</h3>
           <ol>
             <li><div><h4>Projekt beschreiben</h4><p>„SAP CO Berater, NRW, 80 % remote, ab Januar“ genügt. Der Projektassistent ergänzt Anforderungen und einen Tagessatz-Rahmen.</p></div></li>
             <li><div><h4>Rangliste erhalten</h4><p>Alle passenden Profile, sortiert nach Match Score, mit erfüllten und fehlenden Anforderungen je Profil.</p></div></li>
             <li><div><h4>Direkt ansprechen</h4><p>Sie schreiben die Experten selbst an. vlori steht nicht dazwischen und nimmt keine Provision.</p></div></li>
           </ol>
           <p class="qa"><b>Muss ich erst eine Demo buchen?</b> Nein. Sie registrieren sich und veröffentlichen Ihr Projekt selbst.</p>
-          <a class="btn btn-line" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+          <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
         </article>
       </div>
     </div>
   </section>
 
-  <section class="s s-card" aria-labelledby="h-04">
+  <section class="s alt" aria-labelledby="h-04">
     <div class="wrap">
-      <p class="idx">[04] Vertrauen</p>
-      <h2 id="h-04">Verifizierte SAP-Experten, geprüfte Unternehmen.</h2>
+      <div class="center reveal">
+        <p class="kicker">Vertrauen</p>
+        <h2 id="h-04">Geprüft. Auf beiden Seiten.</h2>
+      </div>
       <ul class="trust">
-        <li><h3>Verifizierte Profile</h3><p>Die Redaktion prüft Identität und Zertifikate. Geprüfte Profile tragen ein sichtbares Abzeichen.</p></li>
-        <li><h3>Geprüfte Unternehmen</h3><p>Unternehmen werden über ihre Handelsregisterdaten verifiziert.</p></li>
-        <li><h3>Sparsam mit Daten</h3><p>Es wird nur erhoben, was für das Matching nötig ist, mit klaren Einwilligungen.</p></li>
-        <li><h3>Klare Regeln</h3><p>Community-Regeln, Meldefunktion und Moderation gegen Spam.</p></li>
+        <li class="reveal" style="--i:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg><h3>Verifizierte Profile</h3><p>Die Redaktion prüft Identität und Zertifikate. Geprüfte Profile tragen ein sichtbares Abzeichen.</p></li>
+        <li class="reveal" style="--i:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 9h5a1 1 0 0 1 1 1v11M3 21h18M8 8h2M8 12h2M8 16h2"/></svg><h3>Geprüfte Unternehmen</h3><p>Unternehmen werden über ihre Handelsregisterdaten verifiziert.</p></li>
+        <li class="reveal" style="--i:2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><h3>Sparsam mit Daten</h3><p>Es wird nur erhoben, was für das Matching nötig ist, mit klaren Einwilligungen.</p></li>
+        <li class="reveal" style="--i:3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><h3>Klare Regeln</h3><p>Community-Regeln, Meldefunktion und Moderation gegen Spam.</p></li>
       </ul>
       <p class="indep">vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, gesponsert oder offiziell unterstützt. SAP-Produktnamen dienen nur der Beschreibung fachlicher Spezialisierungen.</p>
     </div>
   </section>
 
   <section class="s" id="fragen" aria-labelledby="h-05">
-    <div class="wrap faq">
-      <div>
-        <p class="idx">[05] Fragen</p>
-        <h2 id="h-05">Was Sie vorher wissen wollen.</h2>
+    <div class="wrap">
+      <div class="center reveal">
+        <h2 id="h-05">Häufige Fragen.</h2>
       </div>
       <div class="faq-list" id="faq">
         <details open><summary>Was ist vlori?</summary><p>vlori ist ein unabhängiges SAP-Projektnetzwerk für den DACH-Raum. Statt einer klassischen Projektbörse mit Vermittler bringt vlori SAP-Freelancer und Unternehmen direkt zusammen: Ein Match Score mit Begründung zeigt beiden Seiten vorab, was passt und was fehlt. Es gibt keine Vermittlungsprovision.</p></details>
@@ -505,15 +574,15 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
     </div>
   </section>
 
-  <section class="end" aria-labelledby="h-end">
+  <section class="end alt" aria-labelledby="h-end">
     <div class="wrap">
-      <span data-flower="1" data-size="76" aria-hidden="true"></span>
+      <span class="flower-big" data-flower="1" data-size="88" id="end-flower" aria-hidden="true"></span>
       <h2 id="h-end">Finden Sie heraus, was passt.</h2>
+      <p class="sub">Kostenlos. Keine Provision an vlori.</p>
       <div class="cta">
         <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen</a>
-        <a class="btn btn-line" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+        <a class="btn btn-soft" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
       </div>
-      <p class="cta-note">Kostenlos. Keine Provision an vlori.</p>
     </div>
   </section>
 </main>
@@ -715,6 +784,12 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
     miss: '<svg class="st st-miss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="fehlt"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
     na: '<svg class="st st-na" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="nicht angegeben"><circle cx="12" cy="12" r="9"/></svg>'
   };
+  function setList(el, html) {
+    if (el.getAttribute("data-html") === html) return;
+    el.setAttribute("data-html", html);
+    el.innerHTML = html;
+    el.querySelectorAll("li").forEach(function (li, i) { li.style.setProperty("--i", i); });
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function grade(n) { return n >= 90 ? "Exzellenter Match" : n >= 80 ? "Sehr guter Match" : n >= 65 ? "Guter Match" : n >= 50 ? "Teilweiser Match" : "Geringer Match"; }
   function meta(x) { return x.city + " · " + x.remote + "\u00a0% remote · " + (x.rate ? x.rate.toLocaleString("de-DE") + "\u00a0€" : ""); }
@@ -726,7 +801,7 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
   $("bar").style.strokeDashoffset = CIRC;
   function showScore(n) {
     $("bar").style.strokeDashoffset = CIRC * (1 - n / 100);
-    $("bar").style.stroke = n >= 65 ? "#1f4fbf" : n >= 50 ? "#a86412" : "#b42d2d";
+    $("bar").style.stroke = n >= 65 ? "#1f4fbf" : n >= 50 ? "#a35f0d" : "#c4302b";
     setBloom(dialFlower, n / 100);
     cancelAnimationFrame(raf);
     if (reduce) { shown = n; $("score").textContent = n; return; }
@@ -760,10 +835,9 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
       if (p.s4 !== null) rt.push("<li>" + (p.s4 ? "S/4HANA" : "ohne S/4HANA") + "</li>");
       if (p.years !== null) rt.push("<li>" + p.years + " Jahre</li>");
       if (p.city) rt.push("<li>" + esc(p.city) + "</li>");
-      $("read").innerHTML = rt.join("");
+      setList($("read"), rt.join(""));
       $("best").hidden = true; $("more").hidden = true; $("none").hidden = false;
       $("none").textContent = "Rollen wie Projektleitung oder Architektur haben in dieser Vorschau kein Beispiel. Nennen Sie zusätzlich ein Modul, zum Beispiel FI oder MM, dann rechnet die Vorschau.";
-      $("peek-n").textContent = "–"; $("peek-t").textContent = "Kein Beispiel ohne Modul";
       $("live").textContent = $("none").textContent;
       return true;
     }
@@ -799,7 +873,7 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
     if (p.city) tags.push("<li>" + esc(p.city) + "</li>");
     if (p.rate !== null) tags.push("<li>" + (asProject ? "bis " : "") + p.rate.toLocaleString("de-DE") + "\u00a0€</li>");
     if (p.chf) tags.push("<li>" + p.chf.toLocaleString("de-DE") + "\u00a0CHF</li>");
-    $("read").innerHTML = tags.join("");
+    setList($("read"), tags.join(""));
 
     var best = list[0];
     if (!best.hit) {
@@ -807,7 +881,6 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
       $("best").hidden = true; $("more").hidden = true;
       $("none").hidden = false;
       $("none").textContent = "Für " + p.modules.join(", ") + " liegt in dieser Vorschau kein " + (asProject ? "Beispielprofil" : "Beispielprojekt") + " vor. Auf der Plattform wird gegen alle echten " + (asProject ? "Profile" : "offenen Projekte") + " gerechnet.";
-      $("peek-n").textContent = "–"; $("peek-t").textContent = "Kein Beispiel für " + p.modules.join(", ");
       $("live").textContent = $("none").textContent;
       return true;
     }
@@ -817,15 +890,13 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
     var thin = best.used < 3;
     $("grade").textContent = thin ? "Vorläufig" : grade(best.score);
     $("basis").textContent = thin ? "Noch kein Score: nur " + best.used + " von " + best.rows.length + " Kriterien angegeben. Ergänzen Sie Erfahrung, Level oder Tagessatz." : "Berechnet aus " + best.used + " von " + best.rows.length + " Kriterien";
-    $("rows").innerHTML = best.rows.map(function (r) {
+    setList($("rows"), best.rows.map(function (r) {
       var k = r.ratio === null ? "na" : r.ratio >= 0.999 ? "ok" : r.ratio > 0 ? "part" : "miss";
       return "<li>" + ICON[k] + "<div><b>" + esc(r.label) + '</b><span class="d">' + esc(r.detail) + '</span></div><span class="w">' + (r.ratio === null ? "zählt nicht" : r.ratio >= 0.999 ? r.weight + " Pkt." : (Math.round(r.weight * r.ratio * 10) / 10).toLocaleString("de-DE") + " von " + r.weight + " Pkt.") + "</span></li>";
-    }).join("");
+    }).join(""));
     $("more").innerHTML = list.slice(1, 3).filter(function (x) { return x.hit; }).map(function (x) {
       return '<li><span class="n">' + (x.used < 3 ? "–" : x.score + "\u00a0%") + '</span><span class="t">' + esc(x.item.title) + "<small>" + esc(meta(x.item)) + "</small></span></li>";
     }).join("");
-    $("peek-n").textContent = thin ? "–" : best.score + "\u00a0%";
-    $("peek-t").textContent = best.item.title;
     $("live").textContent = thin
       ? "Bester Treffer: " + best.item.title + ". Noch kein Score, nur " + best.used + " von " + best.rows.length + " Kriterien angegeben."
       : "Bester Treffer: " + best.item.title + ", " + best.score + " Prozent Match, berechnet aus " + best.used + " von " + best.rows.length + " Kriterien.";
@@ -859,6 +930,101 @@ details p { margin: 0 0 20px; max-width: 64ch; color: var(--fg); }
   run(ask.value, true);
   fit();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+  /* ---------- Bewegung (apple-motion): nur transform/opacity, einmalig, bei Reduced Motion aus ---------- */
+  var root = document.documentElement;
+  var nav = $("top");
+  var darkSec = $("rechnung");
+  function onScroll() {
+    nav.classList.toggle("scrolled", window.scrollY > 10);
+    var r = darkSec.getBoundingClientRect();
+    nav.classList.toggle("on-dark", r.top < 52 && r.bottom > 26);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  var endSvg = document.querySelector("#end-flower svg");
+  var hasIO = "IntersectionObserver" in window;
+  if (!reduce && hasIO) {
+    root.classList.add("js-motion");
+
+    // Einblenden beim Scrollen, Schwelle ca. 20 % sichtbar
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add("in");
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.2 });
+    document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+
+    // Zahlen hochzählen: 1000 ms, ease-out, einmalig
+    function countUp(el, to, suffix, dur) {
+      var start = performance.now();
+      (function tick(now) {
+        var k = Math.min(1, (now - start) / dur);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + suffix;
+        if (k < 1) requestAnimationFrame(tick);
+      })(start);
+    }
+    var countIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        countUp(el, parseInt(el.getAttribute("data-count"), 10), el.getAttribute("data-suffix") || "", 1000);
+        countIO.unobserve(el);
+      });
+    }, { threshold: 0.6 });
+    document.querySelectorAll("[data-count]").forEach(function (el) {
+      el.textContent = "0" + (el.getAttribute("data-suffix") || "");
+      countIO.observe(el);
+    });
+
+    // Sticky-Szene: jedes Kriterium in der Bildmitte addiert seine Gewichtspunkte
+    var steps = Array.prototype.slice.call(document.querySelectorAll(".step"));
+    var weights = steps.map(function (s) { return parseInt(s.getAttribute("data-w"), 10); });
+    var totalW = weights.reduce(function (a, b) { return a + b; }, 0);
+    var sumEl = $("sum"), nowEl = $("now"), meter = $("meter");
+    var sumShown = 0, sumRaf = 0, active = -1;
+    function setSum(to) {
+      cancelAnimationFrame(sumRaf);
+      var from = sumShown, start = performance.now();
+      (function tick(now) {
+        var k = Math.min(1, (now - start) / 600);
+        sumShown = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        sumEl.textContent = sumShown;
+        if (k < 1) sumRaf = requestAnimationFrame(tick);
+      })(start);
+    }
+    function activate(i) {
+      if (i === active) return;
+      active = i;
+      var cum = 0;
+      steps.forEach(function (s, j) { s.classList.toggle("on", j <= i); if (j <= i) cum += weights[j]; });
+      nowEl.textContent = i >= 0 ? "+ " + weights[i] + " · " + steps[i].querySelector("h3").textContent : "Die sieben stärksten Kriterien";
+      meter.style.transform = "scaleX(" + (cum / totalW) + ")";
+      setSum(cum);
+    }
+    sumEl.textContent = "0"; meter.style.transform = "scaleX(0)";
+    var stepIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var i = steps.indexOf(e.target);
+        if (e.isIntersecting) activate(i);
+        else if (e.boundingClientRect.top > 0 && i <= active) activate(i - 1); // zurückscrollen
+      });
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    steps.forEach(function (s) { stepIO.observe(s); });
+
+    // Abschluss: die Kornblume öffnet sich einmal, wenn sie ins Bild kommt
+    if (endSvg) {
+      setBloom(endSvg, 0.12);
+      var endIO = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) { setBloom(endSvg, 1); endIO.disconnect(); }
+      }, { threshold: 0.6 });
+      endIO.observe(endSvg);
+    }
+  }
+
 
 
 

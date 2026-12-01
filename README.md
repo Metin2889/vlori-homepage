@@ -54,4 +54,6 @@ vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, g
 | `startseite/index.html` | Neue eigenständige Startseite ohne Floot/Framer: eine Datei, Hero-Eingabefeld („Satz rein → Match Score mit Begründung“), offengelegte Score-Rechnung, Wege für Freelancer und Unternehmen, FAQ mit JSON-LD |
 | `media/` | Promofilm (18 s, 1:1 und 9:16, ohne Ton) und Screenshots der neuen Startseite |
 
-Offene Punkte für `startseite/index.html` vor dem Livegang: Platzhalter `DOMAIN` und die Floot-Sandbox-Links ersetzen, Google Fonts selbst hosten (DSGVO), `og:image` anlegen.
+**Stand 02.12.2026:** Die Startseite ist im ruhigen Apple-Stil überarbeitet: Systemschrift statt Webfonts (keine Verbindung zu Google mehr), Weiß und Hellgrau im Wechsel, Kobalt als einzige Akzentfarbe, Pill-Buttons, Bento-Kacheln, Milchglas-Navigation, eine Scroll-Szene, in der sich die Gewichtspunkte des Match Scores aufaddieren, und Bewegung nur über transform/opacity mit vollständigem Reduced-Motion-Fallback.
+
+Offene Punkte für `startseite/index.html` vor dem Livegang: Platzhalter `DOMAIN` und die Floot-Sandbox-Links ersetzen, `og:image` anlegen.
