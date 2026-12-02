@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suchauftrag für SAP-Stellen | vlori</title>
+<meta name="description" content="vlori Suchauftrag: drei geprüfte Kandidaten für Ihre SAP-Stelle in Festanstellung, mit Match Score und Begründung. Honorar nur bei Einstellung.">
+<link rel="canonical" href="https://DOMAIN/suchauftrag">
+<meta property="og:type" content="website"><meta property="og:site_name" content="vlori"><meta property="og:locale" content="de_DE">
+<meta property="og:title" content="vlori Suchauftrag für SAP-Stellen in Festanstellung">
+<meta property="og:description" content="Drei geprüfte Kandidaten mit Match Score und Begründung. Sie zahlen nur, wenn Sie einstellen.">
+<meta name="theme-color" content="#ffffff">
+<style>
+/* vlori im ruhigen Apple-Stil: Systemschrift (keine externen Webfonts, DSGVO-freundlich),
+   Weiß und #f5f5f7 im Wechsel, eine Akzentfarbe (Kobalt), große Radien, viel Luft.
+   Bewegung nur über transform/opacity, alles aus bei prefers-reduced-motion. Bewusst nur hell (Markenvorgabe). */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-alt: #f5f5f7;
+  --fg: #1d1d1f;
+  --fg-2: #6e6e73;
+  --line: #d2d2d7;
+  --control: #86868b;
+  --accent: #1f4fbf;
+  --accent-hover: #1a44a6;
+  --accent-soft: #e9eefb;
+  --accent-on-dark: #8eacea;
+  --amber: #e3a83b;
+  --ok: #1d7a4f;
+  --warn: #a35f0d;
+  --bad: #c4302b;
+  --dark: #000000;
+  --dark-2: #1d1d1f;
+  --dark-3: #2c2c2e;
+  --on-dark: #f5f5f7;
+  --on-dark-2: #a1a1a6;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --max: 1080px;
+  --wide: 1200px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-std: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  --shadow-up: 0 10px 36px rgba(0, 0, 0, 0.1);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font); font-size: 17px; line-height: 1.47; letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "ss01", "cv11";
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.wrap { max-width: var(--max); margin: 0 auto; padding-left: max(22px, env(safe-area-inset-left, 0px)); padding-right: max(22px, env(safe-area-inset-right, 0px)); }
+.wide { max-width: var(--wide); }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -9999px; top: 0; z-index: 60; background: var(--fg); color: #fff; padding: 12px 16px; border-radius: 12px; }
+.skip:focus { left: 12px; top: 12px; }
+:focus { outline: none; }
+:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.35); border-radius: 12px; }
+.dark :focus-visible { box-shadow: 0 0 0 4px rgba(142, 172, 234, 0.55); }
+
+/* ---------- Navigation: schmal, Milchglas ab 10 px Scroll ---------- */
+.top { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, 0); transition: background-color 200ms var(--ease-std), box-shadow 200ms var(--ease-std); }
+.top.scrolled { background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08); }
+.top .wrap { max-width: var(--wide); display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+.brand:hover { text-decoration: none; }
+.brand b { font: 500 1.35rem/1 var(--serif); letter-spacing: -0.02em; }
+.brand i { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); margin-left: -6px; align-self: flex-end; margin-bottom: 6px; }
+.nav { display: none; gap: 30px; font-size: 13px; letter-spacing: 0; }
+.nav a { color: var(--fg); opacity: 0.8; padding: 14px 0; transition: opacity 160ms var(--ease-std); }
+.nav a:hover { opacity: 1; text-decoration: none; }
+.top-cta { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+.top-cta .login { padding: 12px 2px; }
+.top.on-dark.scrolled { background: rgba(22, 22, 23, 0.8); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08); }
+.top.on-dark .brand, .top.on-dark .nav a { color: var(--on-dark); }
+.top.on-dark .login { color: var(--accent-on-dark); }
+.top .brand, .top .nav a, .top .login { transition: color 200ms var(--ease-std), opacity 160ms var(--ease-std); }
+
+/* ---------- Buttons: Pill, 44 px, Press 0.97 ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 22px; border-radius: 980px; border: 0;
+  font: 400 17px/1 var(--font); letter-spacing: -0.01em; cursor: pointer; white-space: nowrap;
+  transition: background-color 160ms var(--ease-std), color 160ms var(--ease-std), transform 380ms var(--ease-out);
+}
+.btn:hover { text-decoration: none; }
+.btn:active { transform: scale(0.97); transition-duration: 100ms; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-soft { background: var(--accent-soft); color: var(--accent); }
+.btn-soft:hover { background: #dce5f9; }
+.btn-dark { background: var(--fg); color: #fff; }
+.btn-dark:hover { background: #3a3a3c; }
+.btn-sm { min-height: 32px; padding: 0 14px; font-size: 13px; position: relative; }
+.btn-sm::after { content: ""; position: absolute; inset: -6px -2px; }
+.link-more { font-size: 17px; }
+.link-more::after { content: " ›"; }
+
+/* ---------- Typografie ---------- */
+.eyebrow { display: block; margin: 0 0 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg-2); }
+h1 { margin: 0; font-weight: 700; font-size: 44px; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+h1 .l { display: block; }
+h1 .l2 { color: var(--accent); }
+h2 { margin: 0; font-weight: 700; font-size: 34px; line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+h3 { margin: 0; font-weight: 600; font-size: 24px; line-height: 1.17; letter-spacing: -0.02em; }
+.kicker { margin: 0 0 8px; font-size: 17px; font-weight: 600; color: var(--accent); }
+.sub { margin: 14px auto 0; max-width: 34em; font-size: 19px; line-height: 1.42; color: var(--fg-2); }
+.center { text-align: center; }
+.small { font-size: 14px; color: var(--fg-2); }
+
+/* ---------- Abschnitte ---------- */
+section.s { padding-block: 80px; }
+.alt { background: var(--bg-alt); }
+.dark { background: var(--dark); color: var(--on-dark); }
+.dark .sub { color: var(--on-dark-2); }
+.dark .kicker { color: var(--accent-on-dark); }
+
+/* ---------- Hero ---------- */
+.hero { padding-block: 48px 72px; text-align: center; overflow: hidden; }
+.hero h1 { margin-inline: auto; max-width: 14em; }
+.hero .sub { margin-top: 16px; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 14px; margin-top: 28px; }
+.note { margin: 16px 0 0; font-size: 14px; color: var(--fg-2); }
+
+/* Produktbühne: der Rechner ist das Hero-Visual */
+.stage { margin: 48px auto 0; max-width: var(--wide); text-align: left; }
+.bench { display: grid; gap: 12px; padding: 12px; border-radius: 28px; background: var(--bg-alt); }
+.bench-in { padding: 20px 18px 18px; min-width: 0; }
+.bench-out { padding: 22px 20px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); min-width: 0; }
+.label { display: block; margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--fg-2); }
+.bench-in label.label { margin-bottom: 8px; }
+.ask {
+  display: block; width: 100%; min-height: 96px; resize: none; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: 14px; background: #fff;
+  font: 400 19px/1.4 var(--font); letter-spacing: -0.01em; color: var(--fg);
+  transition: border-color 160ms var(--ease-std), box-shadow 160ms var(--ease-std);
+}
+.ask::placeholder { color: var(--control); }
+.ask:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.18); }
+.ask[aria-invalid="true"] { border-color: var(--bad); }
+.ask-row { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; }
+.hint { margin: 0; font-size: 14px; color: var(--fg-2); min-height: 1.4em; }
+.hint.err { color: var(--bad); }
+.examples { margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.examples::before { content: "Ausprobieren"; flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--fg-2); }
+.examples button {
+  min-height: 36px; padding: 0 14px; border: 0; border-radius: 980px; white-space: nowrap;
+  background: #fff; box-shadow: inset 0 0 0 1px var(--line); font: 400 14px var(--font); color: var(--fg); cursor: pointer;
+  transition: box-shadow 160ms var(--ease-std), color 160ms var(--ease-std), transform 380ms var(--ease-out);
+}
+.examples button::after { content: ""; display: block; height: 0; }
+.examples button:hover { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.examples button:active { transform: scale(0.97); transition-duration: 100ms; }
+
+.out-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tag-demo { font-size: 12px; font-weight: 600; color: var(--fg-2); background: var(--bg-alt); border-radius: 980px; padding: 4px 10px; }
+.read { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.read li { font-size: 13px; padding: 4px 10px; border-radius: 980px; background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums; animation: chip 380ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.read li.side { background: var(--fg); color: #fff; }
+@keyframes chip { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.flip { margin: 6px 0 0; font-size: 14px; color: var(--fg-2); }
+.flip button { font: inherit; color: var(--accent); background: none; border: 0; padding: 12px 0; min-height: 44px; cursor: pointer; }
+.flip button:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.best { margin-top: 10px; }
+.best-top { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.dial { position: relative; width: 104px; height: 104px; }
+.dial svg.ring { position: absolute; inset: 0; transform: rotate(-90deg); width: 100%; height: 100%; }
+.dial .track { stroke: #ececf0; }
+.dial .bar { stroke: var(--accent); transition: stroke-dashoffset 900ms var(--ease-out), stroke 300ms var(--ease-std); }
+.dial .flower { position: absolute; inset: 21px; }
+.dial .flower svg { width: 100%; height: 100%; display: block; }
+/* Kornblume: Blütenblätter federn gestaffelt auf (leichtes Überschwingen nur hier, bei der Marke) */
+:root { --spring: cubic-bezier(0.34, 1.28, 0.64, 1); }
+.petal, .heart { transform-origin: 0 0; transition: transform 950ms var(--spring); }
+.linked .petal, .linked .heart { transition: none; }
+.brand svg { transition: transform 650ms var(--spring); }
+.brand:hover svg { transform: rotate(22.5deg); }
+.brand:active svg { transform: rotate(22.5deg) scale(0.9); transition-duration: 120ms; }
+
+/* Szene: von der Knospe zur Blüte (an die Scrollstrecke gekoppelt) */
+.bloom-scene { position: relative; }
+.bloom-track { padding-block: 80px; }
+.bloom-sticky { display: grid; gap: 32px; justify-items: center; text-align: center; }
+.bloom-flower { position: relative; width: min(64vw, 300px); aspect-ratio: 1; }
+.bloom-flower::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(142, 172, 234, 0.45), rgba(142, 172, 234, 0)); opacity: var(--glow, 1); transform: scale(var(--glow-s, 1)); }
+.bloom-flower svg { position: relative; width: 100%; height: 100%; display: block; overflow: visible; }
+.phases { margin: 0; padding: 0; list-style: none; display: grid; gap: 28px; max-width: 30em; }
+.phase .n { display: block; font-size: 14px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.phase h3 { margin-top: 4px; font-size: 32px; letter-spacing: -0.025em; }
+.phase p { margin: 6px 0 0; font-size: 17px; color: var(--fg-2); }
+.dots { display: none; gap: 8px; justify-content: center; margin: 0; padding: 0; list-style: none; }
+.dots li { width: 6px; height: 6px; border-radius: 50%; background: #c7c7cc; transition: transform 300ms var(--ease-out), background-color 300ms var(--ease-std); }
+.dots li.on { background: var(--accent); transform: scale(1.35); }
+.js-motion .bloom-track { height: 300vh; padding: 0; }
+.js-motion .bloom-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; align-content: center; gap: 28px; }
+.js-motion .phases { display: grid; grid-template-areas: "x"; gap: 0; min-height: 7.5em; }
+.js-motion .phase { grid-area: x; opacity: 0; transform: translateY(14px); transition: opacity 260ms var(--ease-in), transform 260ms var(--ease-in); pointer-events: none; }
+.js-motion .phase.on { opacity: 1; transform: none; transition: opacity 450ms var(--ease-out) 80ms, transform 450ms var(--ease-out) 80ms; pointer-events: auto; }
+.js-motion .dots { display: flex; }
+.panel .mini { position: absolute; top: 20px; right: 20px; width: 56px; height: 56px; }
+.panel .mini svg { width: 100%; height: 100%; display: block; }
+.panel { position: sticky; }
+.scoreline { display: flex; align-items: baseline; gap: 6px; }
+.score { font-size: 48px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.score-unit { font-size: 15px; font-weight: 600; color: var(--fg-2); }
+.thin .score-unit { display: none; }
+.thin .score { color: var(--control); }
+.grade { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: var(--accent); }
+.basis { margin: 2px 0 0; font-size: 13px; color: var(--fg-2); }
+.best-title { margin: 18px 0 0; font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.best .meta { margin: 2px 0 0; font-size: 14px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.rows { margin: 14px 0 0; padding: 0; list-style: none; }
+.rows li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 11px 0; border-top: 1px solid #ececf0; font-size: 15px; animation: chip 420ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.rows b { font-weight: 600; }
+.rows span.d { display: block; color: var(--fg-2); font-size: 14px; }
+.rows .w { font-size: 13px; color: var(--fg-2); white-space: nowrap; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.st { width: 20px; height: 20px; margin-top: 1px; }
+.st-ok { color: var(--ok); } .st-part { color: var(--warn); } .st-miss { color: var(--bad); } .st-na { color: #c7c7cc; }
+.none { margin: 16px 0 0; padding: 18px; border-radius: 14px; background: var(--bg-alt); color: var(--fg); font-size: 15px; }
+.more { margin: 12px 0 0; padding: 0; list-style: none; }
+.more li { display: grid; grid-template-columns: 3.4rem 1fr; gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid #ececf0; font-size: 15px; }
+.more .n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.more .t small { display: block; font-size: 13px; color: var(--fg-2); }
+.btn-next { margin-top: 18px; width: 100%; }
+.foot { margin: 14px 0 0; font-size: 12px; line-height: 1.4; color: var(--fg-2); }
+#out { transition: opacity 240ms var(--ease-std); }
+#out.stale .best, #out.stale .more, #out.stale .read, #out.stale .btn-next { opacity: 0.4; transition: opacity 240ms var(--ease-std); }
+
+/* ---------- 1 Vergleich ---------- */
+.compare { display: grid; gap: 16px; margin-top: 48px; }
+.col { border-radius: 28px; padding: 30px 26px; }
+.col-old { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.col-new { background: #fff; box-shadow: var(--shadow); }
+.col h3 { font-size: 21px; }
+.col-old h3 { color: var(--fg-2); }
+.col ul { margin: 18px 0 0; padding: 0; list-style: none; }
+.col li { display: grid; grid-template-columns: 24px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid #e5e5ea; }
+.col li svg { width: 22px; height: 22px; margin-top: 1px; }
+.col-old li { color: var(--fg-2); }
+.col-old li svg { color: #aeaeb2; }
+.col-new li svg { color: var(--accent); }
+.col .topic { display: block; font-size: 13px; font-weight: 600; color: var(--fg-2); }
+.col-new li span:not(.topic) { font-weight: 500; }
+
+/* ---------- 2 Rechnung: Sticky-Szene ---------- */
+.story { display: grid; gap: 0; margin-top: 56px; }
+.panel {
+  position: sticky; top: 64px; z-index: 2; align-self: start;
+  border-radius: 28px; background: var(--dark-2); padding: 22px 22px 20px;
+}
+.panel .label { color: var(--on-dark-2); }
+.big { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.big b { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.big span { font-size: 15px; font-weight: 600; color: var(--on-dark-2); }
+.now { margin: 10px 0 0; font-size: 17px; font-weight: 600; min-height: 1.5em; }
+.meter { margin-top: 14px; height: 6px; border-radius: 980px; background: var(--dark-3); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent-on-dark); transform-origin: 0 50%; transform: scaleX(1); transition: transform 700ms var(--ease-out); }
+.steps { margin: 0; padding: 8px 0 0; list-style: none; }
+.step { padding: 28px 4px; border-bottom: 1px solid var(--dark-3); opacity: 1; transition: opacity 300ms var(--ease-std); }
+.js-motion .step { opacity: 0.35; }
+.js-motion .step.on { opacity: 1; }
+.step .pts { font-size: 15px; font-weight: 600; color: var(--accent-on-dark); font-variant-numeric: tabular-nums; }
+.step h3 { margin-top: 4px; font-size: 28px; }
+.step p { margin: 8px 0 0; font-size: 17px; color: var(--on-dark-2); max-width: 30em; }
+
+.bento { display: grid; gap: 12px; margin-top: 56px; }
+.tile { border-radius: 28px; padding: 30px 26px; background: var(--dark-2); }
+.tile b { display: block; font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.tile b.amber { color: var(--amber); }
+.tile p { margin: 12px 0 0; font-size: 17px; color: var(--on-dark-2); }
+
+/* ---------- 3 Wege ---------- */
+.ways { display: grid; gap: 16px; margin-top: 48px; }
+.way { background: var(--bg-alt); border-radius: 28px; padding: 32px 26px; display: flex; flex-direction: column; align-items: flex-start; transition: transform 200ms var(--ease-std), box-shadow 200ms var(--ease-std); }
+.way:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
+.way .label { color: var(--accent); margin-bottom: 6px; }
+.way h3 { font-size: 28px; }
+.way ol { margin: 24px 0 0; padding: 0; list-style: none; width: 100%; counter-reset: st; }
+.way ol li { counter-increment: st; display: grid; grid-template-columns: 2.2rem 1fr; gap: 10px; padding: 16px 0; border-top: 1px solid #e0e0e5; }
+.way ol li::before { content: counter(st); font-size: 24px; font-weight: 700; line-height: 1.1; color: #c7c7cc; letter-spacing: -0.02em; }
+.way h4 { margin: 0; font-size: 17px; font-weight: 600; }
+.way ol p { margin: 4px 0 0; font-size: 15px; color: var(--fg-2); }
+.qa { margin: 18px 0 24px; font-size: 15px; color: var(--fg-2); }
+.qa b { color: var(--fg); font-weight: 600; }
+.way .btn { margin-top: auto; }
+
+/* ---------- 4 Vertrauen ---------- */
+.trust { margin: 48px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.trust li { background: #fff; border-radius: 24px; padding: 28px 26px; box-shadow: var(--shadow); transition: transform 200ms var(--ease-std), box-shadow 200ms var(--ease-std); }
+.trust li:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
+.trust svg { width: 30px; height: 30px; color: var(--accent); }
+.trust h3 { margin-top: 14px; font-size: 21px; }
+.trust p { margin: 6px 0 0; font-size: 15px; color: var(--fg-2); }
+.indep { margin: 28px auto 0; max-width: 40em; font-size: 13px; color: var(--fg-2); text-align: center; }
+
+/* ---------- 5 Fragen ---------- */
+.faq-list { max-width: 760px; margin: 40px auto 0; border-top: 1px solid var(--line); }
+details { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 20px 0; min-height: 60px; font-size: 19px; font-weight: 600; letter-spacing: -0.015em; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { color: var(--accent); }
+summary::after { content: ""; flex-shrink: 0; width: 12px; height: 12px; border-right: 2px solid var(--fg-2); border-bottom: 2px solid var(--fg-2); transform: translateY(-3px) rotate(45deg); transition: transform 300ms var(--ease-out); }
+details[open] summary::after { transform: translateY(3px) rotate(-135deg); }
+details p { margin: 0 0 22px; max-width: 40em; color: var(--fg-2); }
+details[open] p { animation: chip 420ms var(--ease-out) both; }
+
+/* ---------- Abschluss & Fuß ---------- */
+.end { padding-block: 96px; text-align: center; }
+.end .flower-big { display: inline-block; width: 88px; height: 88px; }
+.end h2 { margin-top: 18px; }
+.footer { background: var(--bg-alt); border-top: 1px solid var(--line); padding-block: 22px 28px; font-size: 12px; color: var(--fg-2); }
+.footer .wrap { max-width: var(--wide); display: flex; flex-direction: column; gap: 6px; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.footer a { color: var(--fg-2); padding: 12px 0; display: inline-block; }
+.footer a:hover { color: var(--fg); }
+
+/* ---------- Bewegung ---------- */
+/* Hero-Reveal: Wortgruppen gestaffelt, Bühne skaliert 1.04 -> 1 */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+.hero .l, .hero .eyebrow, .hero .sub, .hero .cta, .hero .note { animation: rise 700ms var(--ease-out) both; }
+.hero .eyebrow { animation-delay: 0ms; }
+.hero .l1 { animation-delay: 60ms; } .hero .l2 { animation-delay: 100ms; }
+.hero .sub { animation-delay: 180ms; } .hero .cta { animation-delay: 240ms; } .hero .note { animation-delay: 280ms; }
+.stage { animation: settle 1000ms var(--ease-out) 320ms both; }
+/* Einblenden beim Scrollen: nur Überschriftengruppen und Kachelgruppen, einmalig */
+.js-motion .reveal { opacity: 0; transform: translateY(24px); transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); transition-delay: calc(var(--i, 0) * 50ms); }
+.js-motion .reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .brand:hover svg { transform: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  .js-motion .reveal { opacity: 1; transform: none; }
+  .js-motion .step { opacity: 1; }
+  .way:hover, .trust li:hover { transform: none; }
+}
+
+/* ---------- Breakpoints ---------- */
+@media (min-width: 640px) {
+  .ask-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .ask-row .btn { order: 2; }
+  .compare, .ways, .trust { grid-template-columns: 1fr 1fr; }
+  .bento { grid-template-columns: 1fr 1fr; }
+  .bento .tile:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 639px) {
+  .examples { flex-wrap: nowrap; overflow-x: auto; margin-inline: -18px; padding-inline: 18px; scrollbar-width: none; }
+  .examples::-webkit-scrollbar { display: none; }
+  .examples::before { flex: none; align-self: center; }
+  .cta .btn { flex: 1 1 100%; }
+  .panel { top: 60px; padding: 16px 18px 16px; border-radius: 22px; box-shadow: 0 -16px 0 0 var(--dark); }
+  .big b { font-size: 48px; }
+  .step { padding: 22px 2px; }
+}
+@media (min-width: 960px) {
+  body { font-size: 17px; }
+  .nav { display: flex; }
+  h1 { font-size: 80px; letter-spacing: -0.035em; }
+  h2 { font-size: 56px; }
+  .eyebrow, .kicker { font-size: 21px; }
+  .sub { font-size: 21px; }
+  section.s { padding-block: 140px; }
+  .hero { padding-block: 88px 120px; }
+  .stage { margin-top: 72px; }
+  .bench { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); padding: 14px; gap: 14px; border-radius: 32px; }
+  .bench-in { padding: 28px 26px; align-self: start; }
+  .bench-out { padding: 30px 30px 26px; border-radius: 22px; }
+  .dial { width: 120px; height: 120px; }
+  .dial .flower { inset: 24px; }
+  .score { font-size: 56px; }
+  .col { padding: 40px 38px; }
+  .story { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 64px; }
+  .panel { top: 120px; padding: 36px 34px; }
+  .big b { font-size: 96px; }
+  .step { min-height: 38vh; padding: 0; display: flex; flex-direction: column; justify-content: center; border-bottom: 0; }
+  .step h3 { font-size: 40px; letter-spacing: -0.025em; }
+  .bento { grid-template-columns: 1.3fr 1fr 1fr; }
+  .bento .tile:first-child { grid-column: auto; }
+  .tile { padding: 40px 34px; }
+  .tile b { font-size: 72px; }
+  .way { padding: 44px 40px; }
+  .trust { grid-template-columns: repeat(4, 1fr); }
+  .end { padding-block: 160px; }
+  .bloom-flower { width: min(42vw, 440px); }
+  .phase h3 { font-size: 48px; }
+  .phase p { font-size: 21px; }
+  .panel .mini { top: 34px; right: 34px; width: 84px; height: 84px; }
+  .footer .wrap { flex-direction: row; justify-content: space-between; align-items: center; }
+}
+
+/* ---------- Suchauftrag ---------- */
+.shortlist { padding: 22px 18px 18px; border-radius: 28px; background: var(--bg-alt); }
+.sl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 4px 6px 0; }
+.sl-title { margin: 4px 0 0; font-size: 19px; font-weight: 600; letter-spacing: -0.015em; }
+.cands { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.cand { display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: start; background: #fff; border-radius: 20px; padding: 18px; box-shadow: var(--shadow); animation: rise 700ms var(--ease-out) both; animation-delay: calc(520ms + var(--i) * 90ms); transition: transform 200ms var(--ease-std), box-shadow 200ms var(--ease-std); }
+.cand:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
+.c-dial { position: relative; width: 72px; height: 72px; }
+.c-dial svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.c-dial .track { stroke: #ececf0; }
+.c-dial .bar { stroke: var(--accent); stroke-dasharray: 320.4; stroke-dashoffset: 320.4; transition: stroke-dashoffset 1100ms var(--ease-out); }
+.c-dial .flower { position: absolute; inset: 15px; }
+.c-dial .flower svg { width: 100%; height: 100%; display: block; }
+.c-name { margin: 0; font-size: 17px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.c-n { font-size: 14px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.c-meta { margin: 2px 0 0; font-size: 14px; color: var(--fg-2); }
+.c-why { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.c-why li { font-size: 13px; padding: 4px 10px; border-radius: 980px; }
+.c-why .ok { background: #e7f4ec; color: var(--ok); }
+.c-why .part { background: #fbf1e3; color: var(--warn); }
+.c-why .miss { background: #fbe9e8; color: var(--bad); }
+
+.timeline { position: relative; margin: 56px auto 0; padding: 0; list-style: none; max-width: 720px; }
+.timeline::before { content: ""; position: absolute; left: 11px; top: 8px; bottom: 8px; width: 2px; background: #dcdce1; border-radius: 2px; }
+.timeline .t-line { position: absolute; left: 11px; top: 8px; bottom: 8px; width: 2px; background: var(--accent); border-radius: 2px; transform-origin: 50% 0; transform: scaleY(1); }
+.t-step { position: relative; display: grid; grid-template-columns: 24px 1fr; gap: 22px; padding: 0 0 40px; }
+.t-step:last-child { padding-bottom: 0; }
+.t-dot { position: relative; z-index: 1; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #c7c7cc; transition: box-shadow 300ms var(--ease-std), transform 400ms var(--spring); }
+.t-step.done .t-dot { box-shadow: inset 0 0 0 7px var(--accent); transform: scale(1.08); }
+.t-n { font-size: 13px; font-weight: 600; color: var(--fg-2); }
+.t-step h3 { margin-top: 2px; font-size: 24px; }
+.t-step p { margin: 6px 0 0; color: var(--fg-2); }
+
+.terms { display: grid; gap: 12px; margin-top: 48px; }
+.term { border-radius: 24px; padding: 28px 26px; background: var(--bg-alt); }
+.term b { display: block; font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.term-big { background: var(--fg); color: #fff; }
+.term-big p { color: #c7c7cc !important; }
+.term p { margin: 10px 0 0; font-size: 15px; color: var(--fg-2); }
+.compare { margin-top: 16px; }
+
+.req-flower { display: inline-block; width: 64px; height: 64px; margin-bottom: 12px; }
+.req-flower svg { width: 100%; height: 100%; display: block; }
+.req { max-width: 760px; margin: 40px auto 0; background: #fff; border-radius: 28px; padding: 26px 22px; box-shadow: var(--shadow); }
+.f-grid { display: grid; gap: 16px; }
+.field label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.opt { font-weight: 400; color: var(--fg-2); }
+.field input, .field textarea { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: 400 17px/1.35 var(--font); color: var(--fg); transition: border-color 160ms var(--ease-std), box-shadow 160ms var(--ease-std); }
+.field textarea { resize: vertical; min-height: 96px; }
+.field input::placeholder, .field textarea::placeholder { color: var(--control); }
+.field input:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.18); }
+.field [aria-invalid="true"] { border-color: var(--bad); }
+.f-err { margin: 6px 0 0; font-size: 14px; color: var(--bad); min-height: 0; }
+.f-err:empty { display: none; }
+.consent { display: grid; grid-template-columns: 24px 1fr; gap: 10px; margin-top: 20px; font-size: 14px; color: var(--fg-2); cursor: pointer; }
+.consent input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
+.req-row { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+.req-done { margin: 18px 0 0; padding: 16px 18px; border-radius: 14px; background: #e7f4ec; color: var(--ok); font-weight: 500; animation: chip 420ms var(--ease-out) both; }
+
+@media (min-width: 640px) {
+  .f-grid { grid-template-columns: 1fr 1fr; }
+  .wide-f { grid-column: 1 / -1; }
+  .req-row { flex-direction: row; align-items: center; gap: 18px; }
+  .terms { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 960px) {
+  .shortlist { padding: 30px 28px 24px; border-radius: 32px; }
+  .cands { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .cand { grid-template-columns: 1fr; padding: 24px; }
+  .c-dial { width: 88px; height: 88px; }
+  .c-dial .flower { inset: 18px; }
+  .terms { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+  .term b { font-size: 56px; }
+  .req { padding: 40px 40px 34px; }
+  .t-step h3 { font-size: 28px; }
+}
+@media (max-width: 639px) {
+  .sl-head { flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cand:hover { transform: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="vlori Startseite">
+      <span data-flower="1" data-size="24" aria-hidden="true"></span>
+      <b>vlori</b><i aria-hidden="true"></i>
+    </a>
+    <nav class="nav" aria-label="Seitenabschnitte">
+      <a href="#ablauf">Ablauf</a>
+      <a href="#konditionen">Konditionen</a>
+      <a href="#fragen">Fragen</a>
+      <a href="./">Plattform</a>
+    </nav>
+    <div class="top-cta"><a class="btn btn-primary btn-sm" href="#anfrage">Suchauftrag anfragen</a></div>
+  </div>
+</header>
+
+<main id="inhalt">
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap">
+      <h1 id="h1"><span class="eyebrow">vlori Suchauftrag für SAP-Stellen in Festanstellung<span class="sr">. </span></span><span class="l l1">Wir suchen.</span> <span class="l l2">Sie stellen ein.</span></h1>
+      <p class="sub">Drei geprüfte Kandidaten mit Match Score und Begründung. Sie zahlen nur, wenn Sie einstellen.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#anfrage">Suchauftrag anfragen</a>
+        <a class="btn btn-soft" href="#ablauf">So läuft es ab</a>
+      </div>
+      <p class="note">Keine Vorauszahlung · Garantie mit Nachbesetzung · Kandidaten zahlen nie</p>
+    </div>
+
+    <div class="wrap wide">
+      <div class="stage" aria-label="Beispiel einer Shortlist">
+        <div class="shortlist">
+          <div class="sl-head">
+            <div>
+              <p class="label">Shortlist</p>
+              <p class="sl-title">SAP MM/SD Inhouse-Berater (m/w/d), Köln, hybrid</p>
+            </div>
+            <span class="tag-demo">Beispieldaten</span>
+          </div>
+          <ol class="cands">
+            <li class="cand" style="--i:0">
+              <div class="c-dial" data-score="91" aria-hidden="true"><svg class="ring" viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="51" fill="none" stroke-width="7"/><circle class="bar" cx="56" cy="56" r="51" fill="none" stroke-width="7" stroke-linecap="round"/></svg><div class="flower"></div></div>
+              <div class="c-body">
+                <p class="c-name">Kandidat A <span class="c-n">91&#8239;% Match</span></p>
+                <p class="c-meta">Senior · 11 Jahre · S/4HANA · Raum Köln</p>
+                <ul class="c-why"><li class="ok">MM und SD vollständig</li><li class="ok">S/4HANA-Conversion</li><li class="part">Gehaltswunsch am oberen Rand</li></ul>
+              </div>
+            </li>
+            <li class="cand" style="--i:1">
+              <div class="c-dial" data-score="84" aria-hidden="true"><svg class="ring" viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="51" fill="none" stroke-width="7"/><circle class="bar" cx="56" cy="56" r="51" fill="none" stroke-width="7" stroke-linecap="round"/></svg><div class="flower"></div></div>
+              <div class="c-body">
+                <p class="c-name">Kandidatin B <span class="c-n">84&#8239;% Match</span></p>
+                <p class="c-meta">Senior · 8 Jahre · S/4HANA · Düsseldorf</p>
+                <ul class="c-why"><li class="ok">MM vollständig, SD Grundlagen</li><li class="ok">KI-Fachinterview bestanden</li><li class="part">Start erst in 3 Monaten</li></ul>
+              </div>
+            </li>
+            <li class="cand" style="--i:2">
+              <div class="c-dial" data-score="78" aria-hidden="true"><svg class="ring" viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="51" fill="none" stroke-width="7"/><circle class="bar" cx="56" cy="56" r="51" fill="none" stroke-width="7" stroke-linecap="round"/></svg><div class="flower"></div></div>
+              <div class="c-body">
+                <p class="c-name">Kandidat C <span class="c-n">78&#8239;% Match</span></p>
+                <p class="c-meta">Professional · 5 Jahre · ECC und S/4HANA · Bonn</p>
+                <ul class="c-why"><li class="ok">SD vollständig, MM teilweise</li><li class="ok">Branche passt</li><li class="miss">Noch keine Projektleitung</li></ul>
+              </div>
+            </li>
+          </ol>
+          <p class="foot">Erfundenes Beispiel. Echte Shortlists sind anonymisiert, bis der Kandidat einer Vorstellung mit Namen zustimmt.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s alt" id="ablauf" aria-labelledby="h-ablauf">
+    <div class="wrap">
+      <div class="center reveal">
+        <p class="kicker">Ablauf</p>
+        <h2 id="h-ablauf">Fünf Schritte bis zur Zusage.</h2>
+        <p class="sub">Die Plattform übernimmt die Suche. Eine feste Ansprechperson übernimmt die Gespräche.</p>
+      </div>
+      <ol class="timeline" id="timeline">
+        <li class="t-step reveal"><span class="t-dot" aria-hidden="true"></span><div><span class="t-n">Schritt 1</span><h3>Gespräch</h3><p>30 Minuten zu Rolle, Modulen, Team, Gehaltsrahmen und Standort. Daraus entsteht das Anforderungsprofil.</p></div></li>
+        <li class="t-step reveal"><span class="t-dot" aria-hidden="true"></span><div><span class="t-n">Schritt 2</span><h3>Suche</h3><p>Der Match Score läuft über alle Profile, die „offen für Festanstellung“ aktiviert haben. Dazu kommt die gezielte Direktansprache.</p></div></li>
+        <li class="t-step reveal"><span class="t-dot" aria-hidden="true"></span><div><span class="t-n">Schritt 3</span><h3>Vorauswahl</h3><p>Persönliches Gespräch mit jedem Kandidaten. Auf Wunsch zusätzlich das KI-Fachinterview als Nachweis der Fachtiefe.</p></div></li>
+        <li class="t-step reveal"><span class="t-dot" aria-hidden="true"></span><div><span class="t-n">Schritt 4</span><h3>Shortlist</h3><p>Drei Kandidaten mit Match Score und Begründung je Anforderung. Ziel: innerhalb von zehn Werktagen.</p></div></li>
+        <li class="t-step reveal"><span class="t-dot" aria-hidden="true"></span><div><span class="t-n">Schritt 5</span><h3>Einstellung</h3><p>Interviews abstimmen, Angebot begleiten, nach dem Start nachfassen. Erst mit der Einstellung wird das Honorar fällig.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="s" id="konditionen" aria-labelledby="h-kond">
+    <div class="wrap">
+      <div class="center reveal">
+        <p class="kicker">Konditionen</p>
+        <h2 id="h-kond">Klar geregelt. Vorher.</h2>
+      </div>
+      <!-- OFFENE FRAGE an Metin: Honorar und Garantiedauer sind Vorschläge und müssen vor dem Livegang bestätigt werden. -->
+      <div class="terms">
+        <div class="term term-big reveal" style="--i:0"><b>15&#8239;%</b><p>des ersten Bruttojahresgehalts. Fällig erst mit der Einstellung.</p></div>
+        <div class="term reveal" style="--i:1"><b>0&#8239;€</b><p>Vorauszahlung. Keine Retainer, keine Kosten bei Abbruch.</p></div>
+        <div class="term reveal" style="--i:2"><b>3&#8239;Monate</b><p>Garantie. Geht der Kandidat in dieser Zeit, suchen wir kostenlos nach.</p></div>
+        <div class="term reveal" style="--i:3"><b>0&#8239;€</b><p>für Kandidaten. Das Honorar zahlt immer nur der Arbeitgeber.</p></div>
+      </div>
+
+      <div class="compare">
+        <div class="col col-old reveal" style="--i:0">
+          <h3>Klassische Personalberatung</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg><span><span class="topic">Honorar</span>Üblich 20 bis 30&#8239;% des Jahresgehalts</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg><span><span class="topic">Vorauszahlung</span>Bei Retainer-Mandaten üblich</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg><span><span class="topic">Begründung</span>Lebenslauf und persönliche Einschätzung</span></li>
+          </ul>
+        </div>
+        <div class="col col-new reveal" style="--i:1">
+          <h3>vlori Suchauftrag</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg><span><span class="topic">Honorar</span>15&#8239;%, nur bei Einstellung</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg><span><span class="topic">Vorauszahlung</span>Keine</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg><span><span class="topic">Begründung</span>Match Score je Anforderung, auf Wunsch mit KI-Fachinterview</span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="indep">Branchenübliche Honorare laut Marktübersicht von Leonar (2026). Die vlori-Plattform bleibt davon unberührt: kostenlos, ohne Provision, ohne Abzug vom Tagessatz von Freelancern.</p>
+    </div>
+  </section>
+
+  <section class="s alt" id="anfrage" aria-labelledby="h-anfrage">
+    <div class="wrap">
+      <div class="center reveal">
+        <span class="req-flower" id="req-flower" aria-hidden="true"></span>
+        <h2 id="h-anfrage">Suchauftrag anfragen.</h2>
+        <p class="sub">Wir melden uns innerhalb eines Werktags für das erste Gespräch.</p>
+      </div>
+      <form class="req reveal" id="req" novalidate>
+        <div class="f-grid">
+          <div class="field"><label for="f-name">Ihr Name</label><input id="f-name" name="name" autocomplete="name" required><p class="f-err" id="e-name"></p></div>
+          <div class="field"><label for="f-firma">Unternehmen</label><input id="f-firma" name="firma" autocomplete="organization" required><p class="f-err" id="e-firma"></p></div>
+          <div class="field"><label for="f-mail">E-Mail</label><input id="f-mail" name="mail" type="email" autocomplete="email" required><p class="f-err" id="e-mail"></p></div>
+          <div class="field"><label for="f-tel">Telefon <span class="opt">optional</span></label><input id="f-tel" name="tel" type="tel" autocomplete="tel"></div>
+          <div class="field wide-f"><label for="f-rolle">Welche Stelle möchten Sie besetzen?</label><input id="f-rolle" name="rolle" placeholder="z. B. SAP MM/SD Inhouse-Berater, Köln, hybrid" required><p class="f-err" id="e-rolle"></p></div>
+          <div class="field"><label for="f-gehalt">Gehaltsrahmen <span class="opt">optional</span></label><input id="f-gehalt" name="gehalt" placeholder="z. B. 75.000 bis 90.000 €"></div>
+          <div class="field"><label for="f-start">Gewünschter Start <span class="opt">optional</span></label><input id="f-start" name="start" placeholder="z. B. ab April"></div>
+          <div class="field wide-f"><label for="f-msg">Was sollten wir noch wissen? <span class="opt">optional</span></label><textarea id="f-msg" name="msg" rows="3"></textarea></div>
+        </div>
+        <label class="consent"><input type="checkbox" id="f-ok" required> <span>Ich bin einverstanden, dass vlori meine Angaben zur Bearbeitung der Anfrage speichert. Details in der <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/datenschutz">Datenschutzerklärung</a>.</span></label>
+        <p class="f-err" id="e-ok"></p>
+        <div class="req-row">
+          <button class="btn btn-primary" type="submit">Anfrage senden</button>
+          <p class="small">Unverbindlich. Kosten entstehen erst mit einer Einstellung.</p>
+        </div>
+        <p class="req-done" id="req-done" role="status" hidden></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="s" id="fragen" aria-labelledby="h-fragen">
+    <div class="wrap">
+      <div class="center reveal"><h2 id="h-fragen">Häufige Fragen.</h2></div>
+      <div class="faq-list">
+        <details open><summary>Was kostet ein Suchauftrag?</summary><p>15 % des ersten Bruttojahresgehalts der eingestellten Person. Vorher fallen keine Kosten an, auch nicht bei Abbruch der Suche.</p></details>
+        <details><summary>Wann wird das Honorar fällig?</summary><p>Mit der Unterschrift des Arbeitsvertrags. Stellen Sie einen von uns vorgestellten Kandidaten innerhalb von 12 Monaten ein, gilt das ebenfalls als Vermittlung.</p></details>
+        <details><summary>Was passiert, wenn der Kandidat in der Probezeit geht?</summary><p>Verlässt die Person das Unternehmen innerhalb von drei Monaten, suchen wir kostenlos einen Ersatz.</p></details>
+        <details><summary>Woher kommen die Kandidaten?</summary><p>Aus dem vlori-Netzwerk, aber nur von Personen, die in ihrem Profil „offen für Festanstellung“ aktiviert haben, und aus gezielter Direktansprache. Namen geben wir erst weiter, wenn der Kandidat zustimmt.</p></details>
+        <details><summary>Zahlen Kandidaten etwas?</summary><p>Nein. Das Honorar zahlt ausschließlich der Arbeitgeber.</p></details>
+        <details><summary>Wir suchen einen Freelancer für ein Projekt. Ist das hier richtig?</summary><p>Für Projekte nutzen Sie die vlori-Plattform: Projekt kostenlos veröffentlichen, Rangliste nach Match Score ansehen, Experten direkt ansprechen. Ohne Provision.</p></details>
+        <details><summary>Ersetzt der Match Score die Auswahl?</summary><p>Nein. Er macht die Vorauswahl nachvollziehbar. Wen Sie einladen und einstellen, entscheiden Sie.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="end alt" aria-labelledby="h-end">
+    <div class="wrap">
+      <span class="flower-big" data-flower="1" data-size="88" id="end-flower" aria-hidden="true"></span>
+      <h2 id="h-end">Ihre nächste SAP-Stelle, gut besetzt.</h2>
+      <p class="sub">Sie zahlen nur, wenn Sie einstellen.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#anfrage">Suchauftrag anfragen</a>
+        <a class="btn btn-soft" href="./">Zur Plattform</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>© 2026 vlori. Unabhängig von der SAP SE.</span>
+    <nav aria-label="Rechtliches">
+      <a href="./">Plattform</a>
+      <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/impressum">Impressum</a>
+      <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/datenschutz">Datenschutz</a>
+      <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/agb">AGB</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Service","name":"vlori Suchauftrag","serviceType":"Personalvermittlung für SAP-Stellen in Festanstellung","provider":{"@type":"Organization","name":"vlori","url":"https://DOMAIN/"},"areaServed":["DE","AT"],"description":"Drei geprüfte Kandidaten mit Match Score und Begründung. Honorar nur bei Einstellung."},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Was kostet ein Suchauftrag?","acceptedAnswer":{"@type":"Answer","text":"15 % des ersten Bruttojahresgehalts der eingestellten Person. Vorher fallen keine Kosten an, auch nicht bei Abbruch der Suche."}},
+{"@type":"Question","name":"Zahlen Kandidaten etwas?","acceptedAnswer":{"@type":"Answer","text":"Nein. Das Honorar zahlt ausschließlich der Arbeitgeber."}},
+{"@type":"Question","name":"Woher kommen die Kandidaten?","acceptedAnswer":{"@type":"Answer","text":"Aus dem vlori-Netzwerk, nur von Personen, die „offen für Festanstellung“ aktiviert haben, und aus gezielter Direktansprache."}}
+]}]}
+</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var hasIO = "IntersectionObserver" in window;
+  var PETAL = "M0 0 C -15 -16, -15 -44, 0 -58 C 15 -44, 15 -16, 0 0 Z";
+  var PETAL_IN = "M0 0 C -10 -12, -10 -30, 0 -40 C 10 -30, 10 -12, 0 0 Z";
+  var uid = 0;
+  function flowerSvg(open) {
+    uid += 1;
+    var o = "", i, a;
+    for (i = 0; i < 8; i++) { a = 45 * i; o += '<path class="petal" data-a="' + a + '" data-k="o" d="' + PETAL + '" fill="url(#fo' + uid + ')" opacity="0.92"/>'; }
+    for (i = 0; i < 8; i++) { a = 45 * i + 22.5; o += '<path class="petal" data-a="' + a + '" data-k="i" d="' + PETAL_IN + '" fill="url(#fi' + uid + ')"/>'; }
+    var svg = '<svg viewBox="-64 -64 128 128" role="presentation" focusable="false"><defs>' +
+      '<linearGradient id="fo' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1f4fbf"/><stop offset="1" stop-color="#8eacea"/></linearGradient>' +
+      '<linearGradient id="fi' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#141922"/><stop offset="1" stop-color="#1f4fbf"/></linearGradient>' +
+      '</defs>' + o + '<g class="heart"><circle r="9" fill="#e3a83b"/><circle r="3" cx="-3" cy="-2" fill="#f3cf86"/></g></svg>';
+    var box = document.createElement("div");
+    box.innerHTML = svg;
+    var el = box.firstChild;
+    setBloom(el, open);
+    return el;
+  }
+  function setBloom(svg, open, linked) {
+    open = Math.max(0, Math.min(1, open));
+    var prev = parseFloat(svg.getAttribute("data-open") || "0");
+    var closing = open < prev;
+    svg.setAttribute("data-open", open);
+    svg.classList.toggle("linked", !!linked);
+    var n = 0;
+    svg.querySelectorAll(".petal").forEach(function (p) {
+      var a = parseFloat(p.getAttribute("data-a"));
+      var outer = p.getAttribute("data-k") === "o";
+      var s = outer ? 0.35 + 0.65 * open : 0.3 + 0.7 * open;
+      // Aufblühen: erst außen, dann innen, je 30 ms versetzt. Schließen: schneller, ohne Versatz.
+      p.style.transitionDelay = linked || closing ? "0ms" : ((outer ? 0 : 160) + (n % 8) * 30) + "ms";
+      p.style.transitionDuration = closing ? "600ms" : "";
+      p.style.transform = "rotate(" + (a * open) + "deg) scale(" + s + ")";
+      n += 1;
+    });
+    var h = svg.querySelector(".heart");
+    if (h) { h.style.transitionDelay = linked || closing ? "0ms" : "260ms"; h.style.transform = "scale(" + (0.55 + 0.45 * open) + ")"; }
+  }
+  document.querySelectorAll("[data-flower]").forEach(function (host) {
+    var svg = flowerSvg(parseFloat(host.getAttribute("data-flower")));
+    var size = host.getAttribute("data-size");
+    if (size) { svg.setAttribute("width", size); svg.setAttribute("height", size); }
+    host.appendChild(svg);
+  });
+
+  /* Navigation */
+  var nav = $("top");
+  function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 10); }
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  /* Shortlist: Ringe und Blüten öffnen sich gestaffelt nach Score */
+  var dials = Array.prototype.slice.call(document.querySelectorAll(".c-dial"));
+  var CIRC = 2 * Math.PI * 51;
+  dials.forEach(function (d, i) {
+    var score = parseInt(d.getAttribute("data-score"), 10);
+    var svg = flowerSvg(reduce ? score / 100 : 0.08);
+    d.querySelector(".flower").appendChild(svg);
+    var bar = d.querySelector(".bar");
+    if (reduce) { bar.style.strokeDashoffset = CIRC * (1 - score / 100); return; }
+    setTimeout(function () {
+      bar.style.strokeDashoffset = CIRC * (1 - score / 100);
+      setBloom(svg, score / 100);
+    }, 900 + i * 160);
+  });
+
+  var reqSvg = flowerSvg(1); $("req-flower").appendChild(reqSvg);
+  var endSvg = document.querySelector("#end-flower svg");
+
+  if (!reduce && hasIO) {
+    document.documentElement.classList.add("js-motion");
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { threshold: 0.2 });
+    document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+
+    /* Ablauf: Fortschrittslinie folgt der Scrollposition, Punkte füllen sich */
+    var tl = $("timeline"), line = document.createElement("span");
+    line.className = "t-line"; line.setAttribute("aria-hidden", "true"); tl.prepend(line);
+    var steps = Array.prototype.slice.call(tl.querySelectorAll(".t-step")), ticking = false;
+    function track() {
+      ticking = false;
+      var r = tl.getBoundingClientRect(), mid = window.innerHeight * 0.55;
+      var p = Math.max(0, Math.min(1, (mid - r.top) / Math.max(1, r.height)));
+      line.style.transform = "scaleY(" + p.toFixed(4) + ")";
+      steps.forEach(function (s) { s.classList.toggle("done", s.getBoundingClientRect().top + 14 < mid); });
+    }
+    window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(track); } }, { passive: true });
+    track();
+
+    /* Anfrage- und Schlussblüte öffnen sich einmal im Bild */
+    [reqSvg, endSvg].forEach(function (svg) {
+      if (!svg) return;
+      setBloom(svg, 0.1, true);
+      var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { setBloom(svg, 1); o.disconnect(); } }, { threshold: 0.6 });
+      o.observe(svg);
+    });
+    var brand = document.querySelector(".brand svg");
+    setBloom(brand, 0, true);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { setBloom(brand, 1); }); });
+  } else {
+    document.querySelectorAll(".t-step").forEach(function (s) { s.classList.add("done"); });
+  }
+
+  /* Anfrageformular: Prüfung mit freundlichen Hinweisen, Versand per E-Mail-Programm.
+     Vor dem Livegang: CONTACT ersetzen oder an ein echtes Formular-Backend anbinden. */
+  var CONTACT = "kontakt@DOMAIN";
+  var form = $("req");
+  function check(id, errId, ok, msg) {
+    var el = $(id), err = $(errId);
+    el.setAttribute("aria-invalid", ok ? "false" : "true");
+    if (err) err.textContent = ok ? "" : msg;
+    if (!ok) el.setAttribute("aria-describedby", errId); else el.removeAttribute("aria-describedby");
+    return ok;
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = function (id) { return $(id).value.trim(); };
+    var ok = [
+      check("f-name", "e-name", v("f-name").length > 1, "Bitte geben Sie Ihren Namen an."),
+      check("f-firma", "e-firma", v("f-firma").length > 1, "Bitte nennen Sie Ihr Unternehmen."),
+      check("f-mail", "e-mail", /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("f-mail")), "Bitte prüfen Sie die E-Mail-Adresse."),
+      check("f-rolle", "e-rolle", v("f-rolle").length > 4, "Beschreiben Sie die Stelle kurz, zum Beispiel Modul und Ort."),
+      check("f-ok", "e-ok", $("f-ok").checked, "Bitte bestätigen Sie die Einwilligung.")
+    ];
+    var first = ["f-name", "f-firma", "f-mail", "f-rolle", "f-ok"][ok.indexOf(false)];
+    if (first) { $(first).focus(); return; }
+    var body = "Name: " + v("f-name") + "\nUnternehmen: " + v("f-firma") + "\nE-Mail: " + v("f-mail") + "\nTelefon: " + v("f-tel") +
+      "\nStelle: " + v("f-rolle") + "\nGehaltsrahmen: " + v("f-gehalt") + "\nStart: " + v("f-start") + "\n\n" + v("f-msg");
+    window.location.href = "mailto:" + CONTACT + "?subject=" + encodeURIComponent("Suchauftrag: " + v("f-rolle")) + "&body=" + encodeURIComponent(body);
+    var done = $("req-done");
+    done.hidden = false;
+    done.textContent = "Danke. Ihr E-Mail-Programm öffnet sich mit der fertigen Anfrage. Bitte senden Sie sie dort ab.";
+  });
+})();
+</script>
+</body>
+</html>
