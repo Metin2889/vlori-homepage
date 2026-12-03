@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kostenlos registrieren | vlori</title>
+<meta name="description" content="Bei vlori kostenlos registrieren: mit Google, Apple, Microsoft oder E-Mail. Als SAP-Freelancer oder als Unternehmen.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://DOMAIN/registrieren">
+<meta name="theme-color" content="#ffffff">
+<style>
+/* Gleicher Apple-Stil wie Startseite und Suchauftrag: Systemschrift, Weiß/#f5f5f7,
+   eine Akzentfarbe (Kobalt), Pill-Buttons, große Felder. Nur transform/opacity animiert. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --bg-alt: #f5f5f7; --fg: #1d1d1f; --fg-2: #6e6e73; --line: #d2d2d7; --control: #86868b;
+  --accent: #1f4fbf; --accent-hover: #1a44a6; --accent-soft: #e9eefb; --amber: #e3a83b;
+  --ok: #1d7a4f; --bad: #c4302b;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-std: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --spring: cubic-bezier(0.34, 1.28, 0.64, 1);
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg-alt); color: var(--fg);
+  font-family: var(--font); font-size: 17px; line-height: 1.47; letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+:focus { outline: none; }
+:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.35); border-radius: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Kopf */
+.top { height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 0 max(22px, env(safe-area-inset-left, 0px)); max-width: 1200px; width: 100%; margin: 0 auto; }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+.brand:hover { text-decoration: none; }
+.brand b { font: 500 1.35rem/1 var(--serif); letter-spacing: -0.02em; }
+.brand i { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); margin-left: -6px; align-self: flex-end; margin-bottom: 6px; }
+.top .back { font-size: 14px; padding: 12px 0; }
+
+/* Karte */
+main { flex: 1; display: flex; justify-content: center; padding: 16px 16px 56px; }
+.card { width: 100%; max-width: 460px; background: #fff; border-radius: 24px; box-shadow: var(--shadow); padding: 32px 24px 28px; }
+@media (min-width: 600px) { main { padding-top: 40px; } .card { padding: 44px 44px 36px; } }
+.flower { display: flex; justify-content: center; margin-bottom: 14px; }
+h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+@media (min-width: 600px) { h1 { font-size: 36px; } }
+.sub { margin: 10px auto 0; max-width: 30ch; text-align: center; color: var(--fg-2); font-size: 17px; }
+
+/* Umschalter Registrieren / Anmelden */
+.seg { display: grid; grid-template-columns: 1fr 1fr; margin: 26px 0 22px; padding: 3px; border-radius: 12px; background: var(--bg-alt); position: relative; }
+.seg button { position: relative; z-index: 1; min-height: 38px; border: 0; background: none; border-radius: 9px; font: 500 14px/1 var(--font); color: var(--fg-2); cursor: pointer; transition: color 160ms var(--ease-std); }
+.seg button[aria-selected="true"] { color: var(--fg); }
+.seg .thumb { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); transition: transform 380ms var(--spring); }
+.seg[data-mode="login"] .thumb { transform: translateX(100%); }
+
+/* Rolle */
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.role { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 92px; padding: 14px; text-align: left;
+  border: 1px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; font-family: var(--font); color: var(--fg-2);
+  transition: border-color 160ms var(--ease-std), box-shadow 160ms var(--ease-std), transform 120ms var(--ease-std); }
+.role:active { transform: scale(0.98); }
+.role strong { color: var(--fg); font-size: 15px; font-weight: 600; }
+.role span { font-size: 13px; line-height: 1.35; }
+.role[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 79, 191, 0.16); }
+.role[aria-checked="true"] strong { color: var(--accent); }
+
+/* Felder */
+.field { margin-bottom: 14px; }
+.field label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.field input { display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  font: 400 17px/1.35 var(--font); color: var(--fg); transition: border-color 160ms var(--ease-std), box-shadow 160ms var(--ease-std); }
+.field input::placeholder { color: var(--control); }
+.field input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.18); }
+.field input[aria-invalid="true"] { border-color: var(--bad); }
+.hint { margin: 6px 0 0; font-size: 13px; color: var(--fg-2); }
+.f-err { margin: 6px 0 0; font-size: 13px; color: var(--bad); min-height: 0; }
+.f-err:empty { display: none; }
+
+/* Social-Buttons */
+.social { display: flex; flex-direction: column; gap: 10px; }
+.sbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 18px;
+  border-radius: 980px; border: 1px solid var(--line); background: #fff; color: var(--fg); font: 500 17px/1 var(--font); cursor: pointer;
+  transition: background-color 160ms var(--ease-std), border-color 160ms var(--ease-std), transform 100ms var(--ease-std), opacity 160ms; }
+.sbtn:hover { background: #fafafa; border-color: #c7c7cc; }
+.sbtn:active { transform: scale(0.97); }
+.sbtn svg { flex: none; }
+.sbtn.apple { background: #000; border-color: #000; color: #fff; }
+.sbtn.apple:hover { background: #1d1d1f; }
+.sbtn[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; }
+.sbtn .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.or { display: flex; align-items: center; gap: 12px; margin: 22px 0 18px; font-size: 13px; color: var(--fg-2); }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.primary { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; margin-top: 6px; border: 0; border-radius: 980px;
+  background: var(--accent); color: #fff; font: 500 17px/1 var(--font); cursor: pointer; transition: background-color 160ms var(--ease-std), transform 100ms var(--ease-std); }
+.primary:hover { background: var(--accent-hover); }
+.primary:active { transform: scale(0.97); }
+.primary[disabled] { opacity: 0.6; cursor: default; }
+
+.consent { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; font-size: 14px; line-height: 1.45; color: var(--fg-2); cursor: pointer; }
+.consent input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.legal { margin: 16px 0 0; font-size: 12px; line-height: 1.5; color: var(--fg-2); text-align: center; }
+
+.note { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
+.note.info { background: var(--accent-soft); color: #173d93; }
+.note.err { background: #fdecea; color: #9b2620; }
+.note.ok { background: #e7f4ed; color: #155c3b; }
+.note:empty { display: none; }
+
+.switch { margin: 22px 0 0; text-align: center; font-size: 14px; color: var(--fg-2); }
+.switch button { border: 0; background: none; padding: 8px 2px; font: 600 14px var(--font); color: var(--accent); cursor: pointer; }
+
+/* Wechsel der Ansicht: kurzes Einblenden */
+.pane { animation: in 420ms var(--ease-out) both; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+[hidden] { display: none !important; }
+
+/* Erfolg */
+.done { text-align: center; }
+.done p { color: var(--fg-2); }
+.done .primary { margin-top: 18px; text-decoration: none; }
+
+/* Blume */
+.petal, .heart { transform-origin: 0 0; transition: transform 950ms var(--spring); }
+
+.footer { padding: 18px 22px 28px; font-size: 12px; color: var(--fg-2); text-align: center; }
+.footer a { color: var(--fg-2); padding: 10px 8px; display: inline-block; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .sbtn .spin { animation: none; border-right-color: currentColor; opacity: .5; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="vlori Startseite">
+    <span data-flower="1" data-size="24" aria-hidden="true"></span>
+    <b>vlori</b><i aria-hidden="true"></i>
+  </a>
+  <a class="back" href="./">‹ Zur Startseite</a>
+</header>
+
+<main>
+  <div class="card">
+    <div class="flower"><span id="bloom" data-flower="0.15" data-size="64" aria-hidden="true"></span></div>
+
+    <!-- Formular -->
+    <section id="form-pane" class="pane">
+      <h1 id="title">Kostenlos registrieren</h1>
+      <p class="sub" id="subtitle">In einer Minute Teil des SAP-Netzwerks.</p>
+
+      <div class="seg" id="seg" role="tablist" aria-label="Registrieren oder anmelden" data-mode="register">
+        <span class="thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" id="tab-reg" aria-selected="true">Registrieren</button>
+        <button type="button" role="tab" id="tab-log" aria-selected="false">Anmelden</button>
+      </div>
+
+      <p class="note" id="note" role="status" aria-live="polite"></p>
+
+      <div id="reg-only">
+        <div class="roles" role="radiogroup" aria-label="Ich bin">
+          <button type="button" class="role" role="radio" aria-checked="true" data-role="berater">
+            <strong>SAP-Berater/in</strong><span>Freelancer, Entwickler, Architekten</span>
+          </button>
+          <button type="button" class="role" role="radio" aria-checked="false" data-role="unternehmen">
+            <strong>Unternehmen</strong><span>Projektanbieter und Personalberatungen</span>
+          </button>
+        </div>
+        <div class="field" id="firma-field" hidden>
+          <label for="f-firma">Firmenname</label>
+          <input id="f-firma" autocomplete="organization" placeholder="Musterfirma GmbH">
+          <p class="hint" id="firma-hint">Bitte zuerst eintragen, dann geht es mit einem Tipp weiter.</p>
+        </div>
+      </div>
+
+      <div class="social">
+        <button type="button" class="sbtn" data-provider="google">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          <span data-label="Google">Mit Google fortfahren</span>
+        </button>
+        <button type="button" class="sbtn apple" data-provider="apple">
+          <svg width="18" height="20" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.2 10.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9C3.9 4.9 2.3 5.9 1.4 7.5c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1.1-2.8-4.4zM11.7 3.1c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>
+          <span data-label="Apple">Mit Apple fortfahren</span>
+        </button>
+        <button type="button" class="sbtn" data-provider="azure">
+          <svg width="18" height="18" viewBox="0 0 23 23" aria-hidden="true"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M12 1h10v10H12z"/><path fill="#00a4ef" d="M1 12h10v10H1z"/><path fill="#ffb900" d="M12 12h10v10H12z"/></svg>
+          <span data-label="Microsoft">Mit Microsoft fortfahren</span>
+        </button>
+      </div>
+
+      <div class="or" aria-hidden="true">oder mit E-Mail</div>
+
+      <form id="mail-form" novalidate>
+        <div class="field" id="name-field">
+          <label for="f-name" id="name-label">Vor- und Nachname</label>
+          <input id="f-name" autocomplete="name" placeholder="Max Mustermann">
+          <p class="f-err" id="e-name"></p>
+        </div>
+        <div class="field">
+          <label for="f-mail">E-Mail-Adresse</label>
+          <input id="f-mail" type="email" autocomplete="email" inputmode="email" placeholder="name@firma.de">
+          <p class="f-err" id="e-mail"></p>
+        </div>
+        <div class="field">
+          <label for="f-pass">Passwort</label>
+          <input id="f-pass" type="password" autocomplete="new-password" placeholder="Mindestens 8 Zeichen">
+          <p class="f-err" id="e-pass"></p>
+        </div>
+        <label class="consent" id="consent-row">
+          <input type="checkbox" id="f-consent">
+          <span>Ich akzeptiere die <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/agb">AGB</a> und habe die <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/datenschutz">Datenschutzerklärung</a> gelesen.</span>
+        </label>
+        <p class="f-err" id="e-consent"></p>
+        <button class="primary" type="submit" id="submit">Kostenlos registrieren</button>
+      </form>
+
+      <p class="legal" id="legal">Mit Google, Apple oder Microsoft akzeptieren Sie die <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/agb">AGB</a> und die <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/datenschutz">Datenschutzerklärung</a>. vlori erhält nur Name und E-Mail-Adresse.</p>
+    </section>
+
+    <!-- Erfolg -->
+    <section id="done-pane" class="pane done" hidden>
+      <h1 id="done-title">Willkommen bei vlori</h1>
+      <p id="done-text">Ihr Konto ist angelegt.</p>
+      <a class="primary" id="done-next" href="./">Weiter</a>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  © 2026 vlori. Unabhängig von der SAP SE.
+  <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/impressum">Impressum</a>
+  <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/datenschutz">Datenschutz</a>
+</footer>
+
+<!-- Anmeldedienst: Supabase Auth (kostenloser Tarif). Wird nur geladen, wenn unten eingetragen. -->
+<script>
+/* ===== Einrichtung =====
+   1. Kostenloses Projekt bei supabase.com anlegen.
+   2. Project URL und "anon public" Key hier eintragen (beide sind öffentlich, kein Geheimnis).
+   3. In Supabase unter Authentication > Providers Google, Apple und Azure (Microsoft) aktivieren.
+   Solange die Felder leer sind, zeigt die Seite nur einen Hinweis und legt nichts an. */
+var VLORI_AUTH = {
+  supabaseUrl: "",
+  supabaseAnonKey: "",
+  // Wohin es nach der Anmeldung geht (später die eigentliche App).
+  afterLogin: { berater: "./", unternehmen: "./" }
+};
+</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Kornblume (wie auf der Startseite) ---------- */
+  var PETAL = "M0 0 C -15 -16, -15 -44, 0 -58 C 15 -44, 15 -16, 0 0 Z";
+  var PETAL_IN = "M0 0 C -10 -12, -10 -30, 0 -40 C 10 -30, 10 -12, 0 0 Z";
+  var uid = 0;
+  function flowerSvg(open) {
+    uid += 1;
+    var o = "", i, a;
+    for (i = 0; i < 8; i++) { a = 45 * i; o += '<path class="petal" data-a="' + a + '" data-k="o" d="' + PETAL + '" fill="url(#fo' + uid + ')" opacity="0.92"/>'; }
+    for (i = 0; i < 8; i++) { a = 45 * i + 22.5; o += '<path class="petal" data-a="' + a + '" data-k="i" d="' + PETAL_IN + '" fill="url(#fi' + uid + ')"/>'; }
+    var box = document.createElement("div");
+    box.innerHTML = '<svg viewBox="-64 -64 128 128" role="presentation" focusable="false"><defs>' +
+      '<linearGradient id="fo' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1f4fbf"/><stop offset="1" stop-color="#8eacea"/></linearGradient>' +
+      '<linearGradient id="fi' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#141922"/><stop offset="1" stop-color="#1f4fbf"/></linearGradient>' +
+      '</defs>' + o + '<g class="heart"><circle r="9" fill="#e3a83b"/><circle r="3" cx="-3" cy="-2" fill="#f3cf86"/></g></svg>';
+    var el = box.firstChild;
+    setBloom(el, open);
+    return el;
+  }
+  function setBloom(svg, open) {
+    open = Math.max(0, Math.min(1, open));
+    var prev = parseFloat(svg.getAttribute("data-open") || "0");
+    var closing = open < prev, n = 0;
+    svg.setAttribute("data-open", open);
+    svg.querySelectorAll(".petal").forEach(function (p) {
+      var a = parseFloat(p.getAttribute("data-a")), outer = p.getAttribute("data-k") === "o";
+      var s = outer ? 0.35 + 0.65 * open : 0.3 + 0.7 * open;
+      p.style.transitionDelay = closing ? "0ms" : ((outer ? 0 : 160) + (n % 8) * 30) + "ms";
+      p.style.transform = "rotate(" + (a * open) + "deg) scale(" + s + ")";
+      n += 1;
+    });
+    var h = svg.querySelector(".heart");
+    if (h) { h.style.transitionDelay = closing ? "0ms" : "260ms"; h.style.transform = "scale(" + (0.55 + 0.45 * open) + ")"; }
+  }
+  document.querySelectorAll("[data-flower]").forEach(function (host) {
+    var svg = flowerSvg(parseFloat(host.getAttribute("data-flower")));
+    var size = host.getAttribute("data-size");
+    if (size) { svg.setAttribute("width", size); svg.setAttribute("height", size); }
+    host.appendChild(svg);
+  });
+  var bloom = $("bloom").querySelector("svg");
+  function grow(v) { setBloom(bloom, v); }
+  // Beim Laden ein Stück aufblühen; mit jedem Schritt etwas mehr.
+  if (!reduce) setTimeout(function () { grow(0.45); }, 250); else grow(0.45);
+
+  /* ---------- Zustand ---------- */
+  var params = new URLSearchParams(location.search);
+  var state = {
+    mode: params.get("modus") === "login" ? "login" : "register",
+    role: params.get("typ") === "unternehmen" ? "unternehmen" : "berater"
+  };
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  function note(text, kind) { var n = $("note"); n.textContent = text || ""; n.className = "note " + (kind || "info"); }
+  function companyOk() { return state.role !== "unternehmen" || $("f-firma").value.trim().length >= 2; }
+
+  function render() {
+    var reg = state.mode === "register";
+    $("seg").setAttribute("data-mode", state.mode);
+    $("tab-reg").setAttribute("aria-selected", reg); $("tab-log").setAttribute("aria-selected", !reg);
+    $("title").textContent = reg ? "Kostenlos registrieren" : "Willkommen zurück";
+    $("subtitle").textContent = reg ? "In einer Minute Teil des SAP-Netzwerks." : "Melden Sie sich bei vlori an.";
+    $("reg-only").hidden = !reg;
+    $("name-field").hidden = !reg;
+    $("consent-row").hidden = !reg;
+    $("e-consent").textContent = "";
+    $("legal").hidden = !reg;
+    $("submit").textContent = reg ? "Kostenlos registrieren" : "Anmelden";
+    $("f-pass").setAttribute("autocomplete", reg ? "new-password" : "current-password");
+    $("f-pass").setAttribute("placeholder", reg ? "Mindestens 8 Zeichen" : "Ihr Passwort");
+    document.title = (reg ? "Kostenlos registrieren" : "Anmelden") + " | vlori";
+    document.querySelectorAll(".role").forEach(function (b) { b.setAttribute("aria-checked", b.getAttribute("data-role") === state.role); });
+    $("firma-field").hidden = !(reg && state.role === "unternehmen");
+    $("name-label").textContent = state.role === "unternehmen" ? "Ihr Name (Ansprechpartner/in)" : "Vor- und Nachname";
+    var verb = reg ? "registrieren" : "anmelden";
+    var block = reg && !companyOk();
+    document.querySelectorAll(".sbtn").forEach(function (b) {
+      var l = b.querySelector("[data-label]");
+      l.textContent = "Mit " + l.getAttribute("data-label") + " " + verb;
+      b.disabled = block;
+    });
+    $("firma-hint").hidden = !block;
+  }
+
+  $("tab-reg").addEventListener("click", function () { state.mode = "register"; note(""); render(); });
+  $("tab-log").addEventListener("click", function () { state.mode = "login"; note(""); render(); });
+  document.querySelectorAll(".role").forEach(function (b) {
+    b.addEventListener("click", function () { state.role = b.getAttribute("data-role"); render(); if (state.role === "unternehmen") $("f-firma").focus(); });
+  });
+  $("f-firma").addEventListener("input", render);
+
+  /* ---------- Anmeldedienst ---------- */
+  var cfg = window.VLORI_AUTH || {};
+  var ready = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  var sb = null;
+  function loadClient(cb) {
+    if (sb) return cb(sb);
+    var s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+    s.onload = function () { sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey); cb(sb); };
+    s.onerror = function () { note("Die Anmeldung konnte nicht geladen werden. Bitte Seite neu laden.", "err"); };
+    document.head.appendChild(s);
+  }
+  function notReady() {
+    note("Die Anmeldung wird gerade eingerichtet und ist bald freigeschaltet. Es wurde nichts gespeichert.", "info");
+  }
+  function meta() {
+    return { account_type: state.role, company_name: state.role === "unternehmen" ? $("f-firma").value.trim() : null };
+  }
+
+  // Social-Login: Rolle merken, weiterleiten, nach Rückkehr am Konto speichern.
+  document.querySelectorAll(".sbtn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.disabled) return;
+      if (!ready) return notReady();
+      var label = b.querySelector("[data-label]");
+      var old = b.innerHTML;
+      b.innerHTML = '<span class="spin" aria-hidden="true"></span><span>Verbinde …</span>';
+      document.querySelectorAll(".sbtn").forEach(function (x) { x.disabled = true; });
+      if (state.mode === "register") store.set("vlori_signup", JSON.stringify(meta()));
+      loadClient(function (c) {
+        c.auth.signInWithOAuth({
+          provider: b.getAttribute("data-provider"),
+          options: { redirectTo: location.origin + location.pathname + "?fertig=1" }
+        }).then(function (r) {
+          if (r.error) { b.innerHTML = old; render(); note("Das hat nicht geklappt: " + r.error.message, "err"); }
+        });
+      });
+      void label;
+    });
+  });
+
+  // E-Mail-Formular
+  function fieldErr(id, msg) { $("e-" + id).textContent = msg || ""; var i = $("f-" + id); if (i) i.setAttribute("aria-invalid", msg ? "true" : "false"); }
+  $("mail-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var reg = state.mode === "register", ok = true;
+    var name = $("f-name").value.trim(), mail = $("f-mail").value.trim(), pass = $("f-pass").value;
+    fieldErr("name"); fieldErr("mail"); fieldErr("pass"); $("e-consent").textContent = "";
+    if (reg && name.length < 2) { fieldErr("name", "Bitte Ihren Namen eintragen."); ok = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { fieldErr("mail", "Bitte eine gültige E-Mail-Adresse eintragen."); ok = false; }
+    if (reg ? pass.length < 8 : pass.length < 1) { fieldErr("pass", reg ? "Das Passwort braucht mindestens 8 Zeichen." : "Bitte Ihr Passwort eintragen."); ok = false; }
+    if (reg && !companyOk()) { note("Bitte den Firmennamen eintragen.", "err"); ok = false; }
+    if (reg && !$("f-consent").checked) { $("e-consent").textContent = "Bitte AGB und Datenschutzerklärung bestätigen."; ok = false; }
+    if (!ok) return;
+    if (!ready) return notReady();
+    var btn = $("submit"); btn.disabled = true; btn.textContent = reg ? "Konto wird erstellt …" : "Anmeldung …";
+    loadClient(function (c) {
+      var m = meta(); m.display_name = name;
+      var p = reg
+        ? c.auth.signUp({ email: mail, password: pass, options: { data: m, emailRedirectTo: location.origin + location.pathname + "?fertig=1" } })
+        : c.auth.signInWithPassword({ email: mail, password: pass });
+      p.then(function (r) {
+        btn.disabled = false; render();
+        if (r.error) {
+          var msg = /Invalid login/i.test(r.error.message) ? "E-Mail oder Passwort stimmt nicht."
+            : /registered/i.test(r.error.message) ? "Für diese E-Mail gibt es schon ein Konto. Bitte anmelden." : r.error.message;
+          return note(msg, "err");
+        }
+        if (reg && !r.data.session) return success("Fast geschafft", "Wir haben Ihnen eine E-Mail an " + mail + " geschickt. Bitte bestätigen Sie den Link darin.", null);
+        finish(r.data.user);
+      });
+    });
+  });
+
+  function success(title, text, href) {
+    $("form-pane").hidden = true;
+    $("done-pane").hidden = false;
+    $("done-title").textContent = title;
+    $("done-text").textContent = text;
+    $("done-next").hidden = !href;
+    if (href) $("done-next").href = href;
+    grow(1);
+  }
+  function finish(user) {
+    var md = (user && user.user_metadata) || {};
+    var role = md.account_type || state.role;
+    var first = (md.display_name || md.full_name || md.name || "").split(" ")[0];
+    success(first ? "Willkommen, " + first : "Willkommen bei vlori",
+      role === "unternehmen" ? "Ihr Unternehmenskonto ist bereit. Als Nächstes veröffentlichen Sie Ihr erstes SAP-Projekt."
+                             : "Ihr Konto ist bereit. Als Nächstes legen Sie Ihr Expertenprofil an.",
+      (cfg.afterLogin || {})[role] || "./");
+  }
+
+  // Rückkehr von Google, Apple oder Microsoft
+  if (params.get("fertig") === "1" && ready) {
+    loadClient(function (c) {
+      c.auth.getSession().then(function (r) {
+        var session = r.data && r.data.session;
+        if (!session) return note("Die Anmeldung wurde abgebrochen. Bitte erneut versuchen.", "err");
+        var md = session.user.user_metadata || {};
+        var pending = store.get("vlori_signup");
+        if (pending && !md.account_type) {
+          c.auth.updateUser({ data: JSON.parse(pending) }).then(function (u) { store.del("vlori_signup"); finish(u.data.user || session.user); });
+        } else {
+          store.del("vlori_signup");
+          finish(session.user);
+        }
+      });
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

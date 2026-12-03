@@ -412,7 +412,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       <a href="#fragen">Fragen</a>
       <a href="suchauftrag.html">Suchauftrag</a>
     </nav>
-    <div class="top-cta"><a class="login" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/login">Anmelden</a><a class="btn btn-primary btn-sm" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren">Kostenlos starten</a></div>
+    <div class="top-cta"><a class="login" href="./registrieren.html?modus=login">Anmelden</a><a class="btn btn-primary btn-sm" href="./registrieren.html">Kostenlos starten</a></div>
   </div>
 </header>
 
@@ -422,8 +422,8 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       <h1 id="h1"><span class="eyebrow">SAP-Projektnetzwerk für Freelancer und Unternehmen<span class="sr">. </span></span><span class="l l1">Erst wissen, ob es passt.</span> <span class="l l2">Dann reden.</span></h1>
       <p class="sub">Ein Match Score zeigt SAP-Freelancern und Unternehmen vorab, was passt und was fehlt.</p>
       <div class="cta">
-        <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen</a>
-        <a class="btn btn-soft" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+        <a class="btn btn-primary" href="./registrieren.html?typ=berater">Expertenprofil anlegen</a>
+        <a class="btn btn-soft" href="./registrieren.html?typ=unternehmen">Projekt veröffentlichen</a>
       </div>
       <p class="note">Unabhängig · Deutschland, Österreich, Schweiz · Kostenlos · Keine Provision an vlori</p>
     </div>
@@ -473,7 +473,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
               <ul class="rows" id="rows"></ul>
             </div>
             <ul class="more" id="more" aria-label="Weitere Treffer"></ul>
-            <a class="btn btn-primary btn-next" id="next" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Mit diesem Profil registrieren</a>
+            <a class="btn btn-primary btn-next" id="next" href="./registrieren.html?typ=berater">Mit diesem Profil registrieren</a>
             <p class="foot">Die Treffer sind erfundene Beispiele. Gerechnet wird mit den Gewichten der vlori-Match-Engine. Was Sie nicht angeben, zählt nicht mit.</p>
           </div>
         </div>
@@ -576,7 +576,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
             <li><div><h4>Passende Projekte erhalten</h4><p>Zu jedem Projekt sehen Sie Ihren Match Score und was noch fehlt. Unternehmen schreiben Sie direkt an.</p></div></li>
           </ol>
           <p class="qa"><b>Kostet mich das etwas?</b> Nein. Es gibt keine Vermittlungsprovision, und die Kernfunktionen sind kostenlos.</p>
-          <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen</a>
+          <a class="btn btn-primary" href="./registrieren.html?typ=berater">Expertenprofil anlegen</a>
         </article>
         <article class="way reveal" id="unternehmen" style="--i:1">
           <span class="label">Für Unternehmen</span>
@@ -588,7 +588,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
           </ol>
           <p class="qa"><b>Muss ich erst eine Demo buchen?</b> Nein. Sie registrieren sich und veröffentlichen Ihr Projekt selbst.</p>
           <p class="qa">Keine Zeit, selbst zu suchen? Für Festanstellungen gibt es den <a class="link-more" href="suchauftrag.html">vlori Suchauftrag</a></p>
-          <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+          <a class="btn btn-primary" href="./registrieren.html?typ=unternehmen">Projekt veröffentlichen</a>
         </article>
       </div>
     </div>
@@ -635,8 +635,8 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       <h2 id="h-end">Finden Sie heraus, was passt.</h2>
       <p class="sub">Kostenlos. Keine Provision an vlori.</p>
       <div class="cta">
-        <a class="btn btn-primary" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=berater">Expertenprofil anlegen</a>
-        <a class="btn btn-soft" href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=unternehmen">Projekt veröffentlichen</a>
+        <a class="btn btn-primary" href="./registrieren.html?typ=berater">Expertenprofil anlegen</a>
+        <a class="btn btn-soft" href="./registrieren.html?typ=unternehmen">Projekt veröffentlichen</a>
       </div>
     </div>
   </section>
@@ -893,7 +893,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
   }
 
   var forced = null; // null = automatisch, sonst "profil" | "projekt"
-  var REG = "https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/registrieren?typ=";
+  var REG = "./registrieren.html?typ=";
   function run(text, quiet) {
     var p = parse(text);
     var hint = $("ask-hint");
