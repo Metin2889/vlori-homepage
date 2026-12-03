@@ -1,0 +1,130 @@
+-- vlori: Datenbank für Supabase (kostenloser Tarif reicht).
+-- Einmal im Supabase-Dashboard unter "SQL Editor" ausführen.
+-- Zugriffsregeln (RLS): Jede Person sieht und ändert nur, was ihr zusteht.
+
+create extension if not exists pgcrypto;
+
+-- Profile: Berater/in oder Unternehmen. Keine E-Mail-Adressen hier (die stehen nur in auth.users).
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  role text not null check (role in ('berater', 'unternehmen')),
+  name text not null check (char_length(name) between 2 and 120),
+  company text default '',
+  headline text,
+  modules text[] not null default '{}',
+  skills text,
+  rate integer check (rate is null or rate between 0 and 10000),
+  available_from date,
+  remote text check (remote is null or remote in ('remote', 'hybrid', 'vor_ort')),
+  location text,
+  about text check (about is null or char_length(about) <= 2000),
+  visible boolean not null default true,
+  festanstellung boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.projects (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references auth.users (id) on delete cascade,
+  company text not null default '',
+  title text not null check (char_length(title) between 5 and 120),
+  modules text[] not null default '{}',
+  skills text,
+  start date,
+  duration integer check (duration is null or duration between 1 and 60),
+  workload integer check (workload is null or workload between 10 and 100),
+  remote text check (remote is null or remote in ('remote', 'hybrid', 'vor_ort')),
+  location text,
+  rate_max integer check (rate_max is null or rate_max between 0 and 10000),
+  description text check (description is null or char_length(description) <= 4000),
+  status text not null default 'offen' check (status in ('offen', 'besetzt')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists projects_status_idx on public.projects (status, created_at desc);
+
+-- Interessen und Einladungen. E-Mail-Adressen stehen erst drin, wenn die jeweilige Person zustimmt.
+create table if not exists public.interests (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects (id) on delete cascade,
+  consultant_id uuid not null references auth.users (id) on delete cascade,
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  initiator text not null check (initiator in ('berater', 'unternehmen')),
+  status text not null default 'offen' check (status in ('offen', 'angenommen', 'abgelehnt')),
+  message text check (message is null or char_length(message) <= 600),
+  project_title text,
+  company_name text,
+  consultant_name text,
+  consultant_email text,
+  company_email text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (project_id, consultant_id)
+);
+
+alter table public.profiles enable row level security;
+alter table public.projects enable row level security;
+alter table public.interests enable row level security;
+
+-- Profile: angemeldete Nutzer sehen sichtbare Berater und Unternehmen; jede/r pflegt nur das eigene.
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select to authenticated
+  using (id = auth.uid() or visible or role = 'unternehmen');
+drop policy if exists profiles_write on public.profiles;
+create policy profiles_write on public.profiles for insert to authenticated with check (id = auth.uid());
+drop policy if exists profiles_update on public.profiles;
+create policy profiles_update on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+-- Projekte: offene sieht jede angemeldete Person, eigene immer; nur Unternehmen legen an.
+drop policy if exists projects_read on public.projects;
+create policy projects_read on public.projects for select to authenticated
+  using (status = 'offen' or owner = auth.uid()
+         or exists (select 1 from public.interests i where i.project_id = projects.id and i.consultant_id = auth.uid()));
+drop policy if exists projects_insert on public.projects;
+create policy projects_insert on public.projects for insert to authenticated
+  with check (owner = auth.uid() and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'unternehmen'));
+drop policy if exists projects_update on public.projects;
+create policy projects_update on public.projects for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists projects_delete on public.projects;
+create policy projects_delete on public.projects for delete to authenticated using (owner = auth.uid());
+
+-- Interessen: nur die beiden Beteiligten.
+drop policy if exists interests_read on public.interests;
+create policy interests_read on public.interests for select to authenticated
+  using (consultant_id = auth.uid() or owner_id = auth.uid());
+drop policy if exists interests_insert on public.interests;
+create policy interests_insert on public.interests for insert to authenticated
+  with check (
+    exists (select 1 from public.projects p where p.id = project_id and p.owner = owner_id and p.status = 'offen')
+    and (
+      (initiator = 'berater' and consultant_id = auth.uid() and company_email is null)
+      or (initiator = 'unternehmen' and owner_id = auth.uid() and consultant_email is null)
+    )
+  );
+drop policy if exists interests_update on public.interests;
+create policy interests_update on public.interests for update to authenticated
+  using (consultant_id = auth.uid() or owner_id = auth.uid())
+  with check (consultant_id = auth.uid() or owner_id = auth.uid());
+
+-- Schutz: Beim Ändern darf jede Seite nur ihre eigene E-Mail eintragen und nur den Status ändern.
+create or replace function public.interests_guard() returns trigger language plpgsql as $$
+begin
+  if new.project_id <> old.project_id or new.consultant_id <> old.consultant_id or new.owner_id <> old.owner_id
+     or new.initiator <> old.initiator then
+    raise exception 'Nicht erlaubt';
+  end if;
+  if auth.uid() = old.consultant_id and new.company_email is distinct from old.company_email then raise exception 'Nicht erlaubt'; end if;
+  if auth.uid() = old.owner_id and new.consultant_email is distinct from old.consultant_email then raise exception 'Nicht erlaubt'; end if;
+  return new;
+end $$;
+drop trigger if exists interests_guard on public.interests;
+create trigger interests_guard before update on public.interests for each row execute function public.interests_guard();
+
+-- Konto löschen (DSGVO): entfernt alle eigenen Daten und das Login.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_my_account() from public;
+grant execute on function public.delete_my_account() to authenticated;

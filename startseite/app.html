@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>vlori</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f5f5f7">
+<style>
+/* vlori App im ruhigen Apple-Stil, dichter als die Startseite (Business-App):
+   Systemschrift, #f5f5f7-Fläche, weiße Karten, eine Akzentfarbe, Pill-Buttons.
+   Mobil zuerst mit Tab-Leiste unten, ab 900 px Navigation oben. */
+:root {
+  color-scheme: light;
+  --bg: #f5f5f7; --card: #fff; --fg: #1d1d1f; --fg-2: #6e6e73; --line: #d2d2d7; --line-2: #e8e8ed; --control: #86868b;
+  --accent: #1f4fbf; --accent-hover: #1a44a6; --accent-soft: #e9eefb; --amber: #e3a83b; --amber-ink: #8a5a06; --amber-soft: #fbf1dc;
+  --ok: #1d7a4f; --ok-soft: #e7f4ed; --bad: #c4302b; --bad-soft: #fdecea;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-std: cubic-bezier(0.25, 0.1, 0.25, 1); --spring: cubic-bezier(0.34, 1.28, 0.64, 1);
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.06); --r: 20px;
+  --tabbar: 64px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.45; letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 900px) { body { padding-bottom: 0; } }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+:focus { outline: none; }
+:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.35); border-radius: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
+
+/* ---------- Kopf ---------- */
+.top { position: sticky; top: 0; z-index: 30; background: rgba(245, 245, 247, 0.8); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.top .in { max-width: 1080px; margin: 0 auto; height: 52px; display: flex; align-items: center; gap: 20px; padding: 0 max(16px, env(safe-area-inset-left, 0px)); }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); margin-right: auto; }
+.brand:hover { text-decoration: none; }
+.brand b { font: 500 1.3rem/1 var(--serif); letter-spacing: -0.02em; }
+.brand i { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); margin-left: -6px; align-self: flex-end; margin-bottom: 6px; }
+.topnav { display: none; gap: 4px; }
+.topnav a { padding: 8px 12px; border-radius: 980px; font-size: 14px; color: var(--fg); opacity: .75; }
+.topnav a:hover { text-decoration: none; opacity: 1; }
+.topnav a[aria-current="page"] { opacity: 1; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+@media (min-width: 900px) { .topnav { display: flex; } }
+.pill-test { font-size: 12px; padding: 4px 10px; border-radius: 980px; background: var(--amber-soft); color: var(--amber-ink); white-space: nowrap; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent-soft); color: var(--accent); font: 600 13px/1 var(--font); flex: none; }
+.top .avatar-link { display: none; }
+@media (min-width: 900px) { .top .avatar-link { display: inline-flex; } }
+.avatar-link:hover { text-decoration: none; }
+
+/* ---------- Tab-Leiste mobil ---------- */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  height: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: rgba(250, 250, 252, 0.86); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid rgba(0, 0, 0, 0.08); }
+.tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--control); }
+.tabbar a:hover { text-decoration: none; }
+.tabbar a[aria-current="page"] { color: var(--accent); }
+.tabbar svg { width: 24px; height: 24px; }
+@media (min-width: 900px) { .tabbar { display: none; } }
+
+/* ---------- Inhalt ---------- */
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; }
+@media (min-width: 900px) { main { padding: 36px 24px 72px; } }
+.view { animation: in 380ms var(--ease-out) both; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.head h1 { font-size: 28px; line-height: 1.1; font-weight: 700; }
+@media (min-width: 900px) { .head h1 { font-size: 34px; } }
+.head p { margin: 6px 0 0; color: var(--fg-2); }
+.back { display: inline-block; margin-bottom: 10px; font-size: 15px; padding: 6px 0; }
+
+.grid { display: grid; gap: 14px; }
+@media (min-width: 900px) { .grid.two { grid-template-columns: 1.4fr 1fr; align-items: start; } }
+.card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; }
+@media (min-width: 900px) { .card { padding: 24px; } }
+.card h2 { font-size: 19px; font-weight: 600; margin-bottom: 12px; }
+.card .sub { margin: -6px 0 14px; color: var(--fg-2); font-size: 14px; }
+.muted { color: var(--fg-2); }
+.small { font-size: 13px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 980px; border: 0;
+  font: 500 16px/1 var(--font); cursor: pointer; white-space: nowrap; transition: background-color 160ms var(--ease-std), transform 100ms var(--ease-std), opacity 160ms; }
+.btn:hover { text-decoration: none; }
+.btn:active { transform: scale(0.97); }
+.btn[disabled] { opacity: .5; cursor: default; transform: none; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-soft { background: var(--accent-soft); color: var(--accent); }
+.btn-soft:hover { background: #dce5f9; }
+.btn-plain { background: transparent; color: var(--accent); padding: 0 8px; }
+.btn-danger { background: var(--bad-soft); color: var(--bad); }
+.btn-sm { min-height: 34px; padding: 0 14px; font-size: 14px; }
+.btn-block { width: 100%; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* Chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 980px; background: var(--bg); color: var(--fg); font-size: 13px; font-weight: 500; }
+.chip.hit { background: var(--accent-soft); color: var(--accent); }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick button { min-height: 36px; padding: 0 14px; border-radius: 980px; border: 1px solid var(--line); background: #fff; font: 500 14px/1 var(--font); color: var(--fg); cursor: pointer;
+  transition: background-color 160ms var(--ease-std), border-color 160ms var(--ease-std), transform 100ms var(--ease-std); }
+.pick button:active { transform: scale(0.96); }
+.pick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Status */
+.status { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 10px; border-radius: 980px; font-size: 12px; font-weight: 600; }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.s-offen { background: var(--amber-soft); color: var(--amber-ink); }
+.s-angenommen { background: var(--ok-soft); color: var(--ok); }
+.s-abgelehnt { background: var(--bg); color: var(--fg-2); }
+.s-besetzt { background: var(--bg); color: var(--fg-2); }
+.s-live { background: var(--ok-soft); color: var(--ok); }
+
+/* Listen */
+.list { display: flex; flex-direction: column; }
+.item { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line-2); color: var(--fg); }
+.item:first-child { border-top: 0; padding-top: 4px; }
+a.item:hover { text-decoration: none; }
+a.item:hover .t { color: var(--accent); }
+.item .body { flex: 1; min-width: 0; }
+.item .t { font-weight: 600; font-size: 16px; transition: color 160ms; }
+.item .m { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
+.item .chips { margin-top: 8px; }
+.chev { color: var(--control); flex: none; }
+
+/* Projektkarten */
+.cards { display: grid; gap: 12px; }
+@media (min-width: 700px) { .cards { grid-template-columns: 1fr 1fr; } }
+.pcard { display: flex; flex-direction: column; gap: 10px; background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px; color: var(--fg);
+  transition: transform 200ms var(--ease-std), box-shadow 200ms var(--ease-std); }
+.pcard:hover { text-decoration: none; transform: translateY(-2px); box-shadow: 0 10px 36px rgba(0, 0, 0, 0.1); }
+.pcard .top-row { display: flex; gap: 12px; align-items: flex-start; }
+.pcard h3 { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.pcard .m { color: var(--fg-2); font-size: 13px; }
+
+/* Match Score Ring */
+.ring { position: relative; flex: none; display: grid; place-items: center; }
+.ring svg { transform: rotate(-90deg); display: block; }
+.ring .bg { stroke: var(--line-2); }
+.ring .fg { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 900ms var(--ease-out); }
+.ring.mid .fg { stroke: var(--amber); }
+.ring.low .fg { stroke: var(--control); }
+.ring b { position: absolute; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ring.big b { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+.ring.big b small { font-size: 14px; font-weight: 500; color: var(--fg-2); }
+
+.reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.reasons li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+.reasons .ic { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; margin-top: 1px; font-size: 12px; font-weight: 700; }
+.ic.ok { background: var(--ok-soft); color: var(--ok); }
+.ic.part { background: var(--amber-soft); color: var(--amber-ink); }
+.ic.no { background: var(--bg); color: var(--fg-2); }
+
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 0; }
+.facts dt { font-size: 12px; color: var(--fg-2); }
+.facts dd { margin: 2px 0 0; font-weight: 500; }
+.prose { white-space: pre-wrap; margin: 0; }
+
+/* Formulare */
+.form { display: grid; gap: 16px; }
+@media (min-width: 700px) { .form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } }
+.field label, .field .lbl { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.field .opt { font-weight: 400; color: var(--fg-2); }
+.field input, .field textarea, .field select { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  font: 400 16px/1.35 var(--font); color: var(--fg); transition: border-color 160ms var(--ease-std), box-shadow 160ms var(--ease-std); -webkit-appearance: none; appearance: none; }
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2386868b' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+.field textarea { resize: vertical; min-height: 120px; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(31, 79, 191, 0.18); }
+.field [aria-invalid="true"] { border-color: var(--bad); }
+.field .hint { margin: 6px 0 0; font-size: 13px; color: var(--fg-2); }
+.field .err { margin: 6px 0 0; font-size: 13px; color: var(--bad); }
+.field .err:empty { display: none; }
+.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.check b { display: block; font-weight: 600; }
+.check span span { color: var(--fg-2); font-size: 14px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
+
+/* Fortschritt */
+.bar { height: 8px; border-radius: 980px; background: var(--line-2); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transition: transform 900ms var(--ease-out); }
+.todo { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.todo li { display: flex; gap: 8px; align-items: center; }
+
+/* Leerzustand */
+.empty { text-align: center; padding: 28px 12px 20px; }
+.empty .fl { display: flex; justify-content: center; margin-bottom: 10px; }
+.empty h3 { font-size: 17px; font-weight: 600; }
+.empty p { margin: 6px auto 14px; max-width: 38ch; color: var(--fg-2); font-size: 15px; }
+
+/* Skeleton */
+.sk { border-radius: 12px; background: linear-gradient(90deg, #ececf0 0%, #f6f6f8 50%, #ececf0 100%); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Hinweise */
+.note { padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
+.note.info { background: var(--accent-soft); color: #173d93; }
+.note.warn { background: var(--amber-soft); color: var(--amber-ink); }
+.note.ok { background: var(--ok-soft); color: #155c3b; }
+.note.err { background: var(--bad-soft); color: #9b2620; }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom, 0px)); z-index: 50; transform: translate(-50%, 16px); opacity: 0;
+  max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 14px; background: rgba(29, 29, 31, 0.92); color: #fff; font-size: 15px;
+  transition: opacity 250ms var(--ease-std), transform 400ms var(--spring); pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 900px) { .toast { bottom: 28px; } }
+
+/* Sheet (Interesse, Bestätigung) */
+.scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0); transition: background-color 250ms var(--ease-std); display: flex; align-items: flex-end; justify-content: center; }
+.scrim.open { background: rgba(0, 0, 0, 0.4); }
+.sheet { width: 100%; max-width: 520px; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(100%); transition: transform 420ms var(--spring); max-height: 90vh; overflow: auto; }
+.scrim.open .sheet { transform: none; }
+.sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 14px; }
+.sheet h2 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+@media (min-width: 700px) { .scrim { align-items: center; } .sheet { border-radius: 22px; padding-bottom: 22px; } .sheet .grab { display: none; } }
+
+.petal, .heart { transform-origin: 0 0; transition: transform 950ms var(--spring); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .sk { animation: none; }
+}
+</style>
+</head>
+<body>
+<a class="sr" href="#view">Zum Inhalt springen</a>
+<header class="top">
+  <div class="in">
+    <a class="brand" href="#/" aria-label="vlori Übersicht">
+      <span data-flower="1" data-size="24"></span><b>vlori</b><i aria-hidden="true"></i>
+    </a>
+    <nav class="topnav" id="topnav" aria-label="Hauptnavigation"></nav>
+    <span class="pill-test" id="pill-test" hidden title="Ohne verbundenen Anmeldedienst bleiben alle Daten nur in diesem Browser.">Testmodus</span>
+    <a class="avatar-link" href="#/konto" aria-label="Konto"><span class="avatar" id="avatar">·</span></a>
+  </div>
+</header>
+
+<main id="view" tabindex="-1">
+  <div class="card"><div class="sk" style="height:28px;width:55%"></div><div class="sk" style="height:16px;width:80%;margin-top:14px"></div><div class="sk" style="height:16px;width:65%;margin-top:10px"></div></div>
+</main>
+
+<nav class="tabbar" id="tabbar" aria-label="Hauptnavigation"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vlori.js"></script>
+<script>
+(function () {
+  "use strict";
+  var api = V.api, esc = V.esc;
+  var $ = function (id) { return document.getElementById(id); };
+  var view = $("view");
+  var me = null, profile = null;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Icons (1,5 px Linie) ---------- */
+  var IC = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    chev: '<svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg>'
+  };
+
+  /* ---------- kleine Bausteine ---------- */
+  function toast(t) {
+    var el = $("toast"); el.textContent = t; el.classList.add("show");
+    clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove("show"); }, 2600);
+  }
+  function ring(score, size, big) {
+    var r = big ? 52 : 19, sw = big ? 9 : 4, c = 2 * Math.PI * r, s = size || (big ? 128 : 48);
+    var cls = score >= 75 ? "" : score >= 50 ? "mid" : "low";
+    var off = c * (1 - score / 100);
+    return '<div class="ring ' + cls + (big ? " big" : "") + '" style="width:' + s + 'px;height:' + s + 'px" role="img" aria-label="Match Score ' + score + ' von 100">' +
+      '<svg width="' + s + '" height="' + s + '" viewBox="0 0 ' + (2 * r + sw) + ' ' + (2 * r + sw) + '"><circle class="bg" cx="' + (r + sw / 2) + '" cy="' + (r + sw / 2) + '" r="' + r + '" fill="none" stroke-width="' + sw + '"/>' +
+      '<circle class="fg" cx="' + (r + sw / 2) + '" cy="' + (r + sw / 2) + '" r="' + r + '" fill="none" stroke-width="' + sw + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + (reduce ? off : c) + '" data-off="' + off + '"/></svg>' +
+      '<b>' + score + (big ? '<small>/100</small>' : '') + '</b></div>';
+  }
+  function animateRings() {
+    if (reduce) return;
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      view.querySelectorAll(".ring .fg[data-off]").forEach(function (c) { c.style.strokeDashoffset = c.getAttribute("data-off"); });
+    }); });
+  }
+  function chips(mods, hits) {
+    return '<div class="chips">' + (mods || []).map(function (m) {
+      return '<span class="chip' + (hits && hits.indexOf(m) >= 0 ? " hit" : "") + '">' + esc(m) + '</span>';
+    }).join("") + '</div>';
+  }
+  function statusPill(s) {
+    var label = { offen: "Offen", angenommen: "Angenommen", abgelehnt: "Abgelehnt", besetzt: "Besetzt", live: "Veröffentlicht" }[s] || s;
+    return '<span class="status s-' + esc(s) + '">' + label + '</span>';
+  }
+  function emptyState(title, text, action) {
+    return '<div class="empty"><div class="fl"><span data-flower="0.3" data-size="56"></span></div><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' + (action || "") + '</div>';
+  }
+  function initials(n) {
+    var p = String(n || "").trim().split(/\s+/);
+    return ((p[0] || "")[0] || "·").toUpperCase() + ((p[1] || "")[0] || "").toUpperCase();
+  }
+  function firstName() { return String(profile && profile.name || "").split(" ")[0]; }
+  function isCompany() { return profile && profile.role === "unternehmen"; }
+  function fail(e) { toast(e && e.message ? e.message : "Das hat nicht geklappt."); console.error(e); }
+  function set(html) {
+    view.innerHTML = '<div class="view">' + html + '</div>';
+    V.mountFlowers(view);
+    animateRings();
+    window.scrollTo(0, 0);
+  }
+  function loading() {
+    view.innerHTML = '<div class="view"><div class="card"><div class="sk" style="height:26px;width:50%"></div><div class="sk" style="height:15px;width:85%;margin-top:14px"></div><div class="sk" style="height:15px;width:70%;margin-top:10px"></div></div></div>';
+  }
+
+  /* Sheet: kurzes Formular von unten */
+  function sheet(html, onReady) {
+    var s = document.createElement("div");
+    s.className = "scrim";
+    s.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>' + html + '</div>';
+    document.body.appendChild(s);
+    var last = document.activeElement;
+    requestAnimationFrame(function () { s.classList.add("open"); });
+    function close() {
+      s.classList.remove("open");
+      document.removeEventListener("keydown", onKey);
+      setTimeout(function () { s.remove(); if (last && last.focus) last.focus(); }, reduce ? 0 : 300);
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    s.addEventListener("click", function (e) { if (e.target === s || e.target.hasAttribute("data-close")) close(); });
+    // Wischgeste nach unten schließt
+    var y0 = null, sh = s.querySelector(".sheet");
+    sh.addEventListener("touchstart", function (e) { if (sh.scrollTop <= 0) y0 = e.touches[0].clientY; }, { passive: true });
+    sh.addEventListener("touchmove", function (e) { if (y0 != null) { var d = e.touches[0].clientY - y0; if (d > 0) sh.style.transform = "translateY(" + d + "px)"; } }, { passive: true });
+    sh.addEventListener("touchend", function (e) {
+      if (y0 == null) return;
+      var d = e.changedTouches[0].clientY - y0; y0 = null; sh.style.transform = "";
+      if (d > 90) close();
+    });
+    var f = s.querySelector("input, textarea, button:not([data-close])");
+    if (f) setTimeout(function () { f.focus(); }, 60);
+    if (onReady) onReady(s, close);
+  }
+
+  /* ---------- Navigation ---------- */
+  function navItems() {
+    return isCompany()
+      ? [["#/", "Übersicht", IC.home], ["#/projekte", "Meine Projekte", IC.list], ["#/neu", "Neues Projekt", IC.plus], ["#/konto", "Konto", IC.gear]]
+      : [["#/", "Übersicht", IC.home], ["#/projekte", "Projekte", IC.list], ["#/profil", "Profil", IC.user], ["#/konto", "Konto", IC.gear]];
+  }
+  function renderNav(route) {
+    var items = navItems();
+    var cur = function (h) { return route === h || (h !== "#/" && route.indexOf(h) === 0) ? ' aria-current="page"' : ""; };
+    $("topnav").innerHTML = items.slice(0, 3).map(function (i) { return '<a href="' + i[0] + '"' + cur(i[0]) + '>' + i[1] + '</a>'; }).join("");
+    $("tabbar").innerHTML = items.map(function (i) { return '<a href="' + i[0] + '"' + cur(i[0]) + '>' + i[2] + '<span>' + i[1].replace("Neues Projekt", "Neu").replace("Meine Projekte", "Projekte") + '</span></a>'; }).join("");
+    $("avatar").textContent = initials(profile && profile.name);
+  }
+
+  /* ---------- Profil-Vollständigkeit (Berater) ---------- */
+  function completeness(p) {
+    var checks = [
+      [!!(p.headline && p.headline.length > 5), "Kurze Überschrift, z. B. „SAP MM/SD Berater, S/4HANA“"],
+      [(p.modules || []).length > 0, "Mindestens ein SAP-Modul"],
+      [!!(p.skills && p.skills.length > 3), "Fachbegriffe und Erfahrung"],
+      [!!p.rate, "Tagessatz"],
+      [!!p.available_from, "Verfügbar ab"],
+      [!!p.remote, "Arbeitsmodell"],
+      [!!(p.about && p.about.length > 30), "Ein paar Sätze über Sie"]
+    ];
+    var done = checks.filter(function (c) { return c[0]; }).length;
+    return { pct: Math.round(100 * done / checks.length), open: checks.filter(function (c) { return !c[0]; }).map(function (c) { return c[1]; }) };
+  }
+
+  /* ================= Übersicht ================= */
+  function viewHome() {
+    loading();
+    if (isCompany()) {
+      Promise.all([api.myProjects(me.id)]).then(function (r) {
+        var projects = r[0];
+        return Promise.all(projects.map(function (p) { return api.interestsForProject(p.id); })).then(function (ints) {
+          var all = [];
+          ints.forEach(function (list, i) { list.forEach(function (x) { x._p = projects[i]; all.push(x); }); });
+          var fresh = all.filter(function (x) { return x.status === "offen" && x.initiator === "berater"; });
+          var html = '<div class="head"><div><h1>Hallo' + (firstName() ? ", " + esc(firstName()) : "") + '</h1><p>' + esc(profile.company || "Ihr Unternehmen") + '</p></div>' +
+            '<a class="btn btn-primary" href="#/neu">Projekt veröffentlichen</a></div><div class="grid two"><div class="grid">';
+          html += '<section class="card"><h2>Neue Interessen</h2>';
+          html += fresh.length
+            ? '<div class="list">' + fresh.slice(0, 6).map(function (x) {
+                return '<a class="item" href="#/projekt/' + esc(x.project_id) + '"><span class="avatar">' + esc(initials(x.consultant_name)) + '</span><div class="body"><div class="t">' + esc(x.consultant_name) + '</div><div class="m">für „' + esc(x._p.title) + '“ · ' + V.fmtDate(x.created_at) + '</div></div>' + IC.chev + '</a>';
+              }).join("") + '</div>'
+            : '<p class="muted" style="margin:0">Noch keine. Sobald sich Berater für Ihre Projekte interessieren, sehen Sie es hier.</p>';
+          html += '</section></div><section class="card"><h2>Ihre Projekte</h2>';
+          html += projects.length
+            ? '<div class="list">' + projects.slice(0, 6).map(function (p, i) {
+                var n = ints[i].length;
+                return '<a class="item" href="#/projekt/' + esc(p.id) + '"><div class="body"><div class="t">' + esc(p.title) + '</div><div class="m">' + (n === 1 ? "1 Anfrage" : n + " Anfragen") + ' · seit ' + V.fmtDate(p.created_at) + '</div></div>' + statusPill(p.status === "offen" ? "live" : p.status) + IC.chev + '</a>';
+              }).join("") + '</div>'
+            : emptyState("Noch kein Projekt", "Beschreiben Sie Ihr SAP-Projekt in zwei Minuten. Passende Berater sehen sofort ihren Match Score.", '<a class="btn btn-primary" href="#/neu">Erstes Projekt anlegen</a>');
+          html += '</section></div>';
+          set(html);
+        });
+      }).catch(fail);
+      return;
+    }
+    // Berater
+    Promise.all([api.listProjects(), api.interestsForConsultant(me.id)]).then(function (r) {
+      var projects = r[0], ints = r[1], comp = completeness(profile);
+      var ranked = projects.map(function (p) { return { p: p, m: V.match(profile, p) }; }).sort(function (a, b) { return b.m.score - a.m.score; });
+      var invites = ints.filter(function (x) { return x.initiator === "unternehmen" && x.status === "offen"; });
+      var html = '<div class="head"><div><h1>Hallo' + (firstName() ? ", " + esc(firstName()) : "") + '</h1><p>' +
+        (projects.length ? projects.length + (projects.length === 1 ? " offenes SAP-Projekt" : " offene SAP-Projekte") + " im Netzwerk" : "Ihr SAP-Netzwerk") + '</p></div></div>';
+      html += '<div class="grid two"><div class="grid">';
+      if (invites.length) {
+        html += '<section class="card"><h2>Einladungen</h2><p class="sub">Unternehmen, die Sie für ein Projekt angefragt haben.</p><div class="list">' + invites.map(function (x) {
+          return '<div class="item"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + ' · ' + V.fmtDate(x.created_at) + '</div>' +
+            (x.message ? '<p class="small" style="margin:8px 0 0">' + esc(x.message) + '</p>' : '') +
+            '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="accept" data-id="' + esc(x.id) + '">Annehmen</button><button class="btn btn-plain btn-sm" data-act="decline" data-id="' + esc(x.id) + '">Ablehnen</button><a class="btn btn-plain btn-sm" href="#/projekt/' + esc(x.project_id) + '">Projekt ansehen</a></div></div></div>';
+        }).join("") + '</div></section>';
+      }
+      html += '<section class="card"><h2>Passend für Sie</h2>';
+      if (!(profile.modules || []).length) {
+        html += emptyState("Erst die Module, dann der Match", "Wählen Sie Ihre SAP-Module. Dann berechnet vlori für jedes Projekt, wie gut es passt.", '<a class="btn btn-primary" href="#/profil">Module wählen</a>');
+      } else if (!ranked.length) {
+        html += emptyState("Noch keine offenen Projekte", "Sobald Unternehmen SAP-Projekte veröffentlichen, erscheinen sie hier, sortiert nach Ihrem Match Score.", "");
+      } else {
+        html += '<div class="list">' + ranked.slice(0, 5).map(function (x) {
+          return '<a class="item" href="#/projekt/' + esc(x.p.id) + '">' + ring(x.m.score) + '<div class="body"><div class="t">' + esc(x.p.title) + '</div><div class="m">' + esc(x.p.company) + (x.p.start ? " · ab " + V.fmtDate(x.p.start) : "") + '</div></div>' + IC.chev + '</a>';
+        }).join("") + '</div>' + (ranked.length > 5 ? '<a class="btn btn-plain" href="#/projekte" style="margin-top:8px">Alle ' + ranked.length + ' Projekte ›</a>' : '');
+      }
+      html += '</section></div><div class="grid">';
+      html += '<section class="card"><h2>Ihr Profil</h2><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="muted small">' + comp.pct + ' % vollständig</span>' +
+        (profile.visible === false ? '<span class="status s-abgelehnt">Unsichtbar</span>' : '<span class="status s-live">Für Unternehmen sichtbar</span>') + '</div>' +
+        '<div class="bar"><i style="transform:scaleX(' + (comp.pct / 100) + ')"></i></div>' +
+        (comp.open.length ? '<ul class="todo">' + comp.open.slice(0, 3).map(function (t) { return '<li><span class="ic no" style="width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px">+</span>' + esc(t) + '</li>'; }).join("") + '</ul>' : '') +
+        '<a class="btn btn-soft btn-block" href="#/profil" style="margin-top:14px">Profil bearbeiten</a></section>';
+      var mine = ints.filter(function (x) { return x.initiator === "berater" || x.status !== "offen"; });
+      html += '<section class="card"><h2>Ihre Anfragen</h2>' + (mine.length ? '<div class="list">' + mine.map(function (x) {
+        return '<a class="item" href="#/projekt/' + esc(x.project_id) + '"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + '</div></div>' + statusPill(x.status) + '</a>';
+      }).join("") + '</div>' : '<p class="muted" style="margin:0">Noch keine. Bekunden Sie Interesse an einem Projekt, dann sehen Sie hier, wie es weitergeht.</p>') + '</section>';
+      html += '</div></div>';
+      set(html);
+    }).catch(fail);
+  }
+
+  /* ================= Projektliste ================= */
+  var filter = { mine: true, mod: "" };
+  function viewProjects() {
+    loading();
+    if (isCompany()) {
+      api.myProjects(me.id).then(function (list) {
+        var html = '<div class="head"><div><h1>Meine Projekte</h1></div><a class="btn btn-primary" href="#/neu">Neues Projekt</a></div>';
+        html += list.length ? '<div class="cards">' + list.map(function (p) {
+          return '<a class="pcard" href="#/projekt/' + esc(p.id) + '"><div class="top-row"><div style="flex:1"><h3>' + esc(p.title) + '</h3><div class="m">seit ' + V.fmtDate(p.created_at) + '</div></div>' + statusPill(p.status === "offen" ? "live" : p.status) + '</div>' + chips(p.modules) + '</a>';
+        }).join("") + '</div>' : '<div class="card">' + emptyState("Noch kein Projekt", "Ein Projekt ist in zwei Minuten beschrieben. Es kostet nichts.", '<a class="btn btn-primary" href="#/neu">Projekt anlegen</a>') + '</div>';
+        set(html);
+      }).catch(fail);
+      return;
+    }
+    api.listProjects().then(function (list) {
+      var my = profile.modules || [];
+      var ranked = list.map(function (p) { return { p: p, m: V.match(profile, p) }; });
+      var shown = ranked.filter(function (x) {
+        if (filter.mod) return (x.p.modules || []).indexOf(filter.mod) >= 0;
+        if (filter.mine && my.length) return (x.p.modules || []).some(function (m) { return my.indexOf(m) >= 0; });
+        return true;
+      }).sort(function (a, b) { return b.m.score - a.m.score; });
+      var used = {};
+      list.forEach(function (p) { (p.modules || []).forEach(function (m) { used[m] = 1; }); });
+      var html = '<div class="head"><div><h1>Projekte</h1><p>Sortiert nach Ihrem Match Score</p></div></div>';
+      html += '<div class="pick" role="group" aria-label="Filter" style="margin-bottom:16px">' +
+        (my.length ? '<button type="button" data-filter="mine" aria-pressed="' + (filter.mine && !filter.mod) + '">Meine Module</button>' : '') +
+        '<button type="button" data-filter="all" aria-pressed="' + (!filter.mine && !filter.mod) + '">Alle</button>' +
+        Object.keys(used).sort().map(function (m) { return '<button type="button" data-filter="mod" data-mod="' + esc(m) + '" aria-pressed="' + (filter.mod === m) + '">' + esc(m) + '</button>'; }).join("") + '</div>';
+      html += shown.length ? '<div class="cards">' + shown.map(function (x) {
+        var p = x.p;
+        return '<a class="pcard" href="#/projekt/' + esc(p.id) + '"><div class="top-row"><div style="flex:1;min-width:0"><h3>' + esc(p.title) + '</h3><div class="m">' + esc(p.company) +
+          (p.start ? " · ab " + V.fmtDate(p.start) : "") + (p.remote ? " · " + V.REMOTE[p.remote] : "") + '</div></div>' + ring(x.m.score) + '</div>' + chips(p.modules, my) + '</a>';
+      }).join("") + '</div>'
+        : '<div class="card">' + (list.length
+          ? emptyState("Nichts in diesem Filter", "Mit „Alle“ sehen Sie jedes offene Projekt.", '<button class="btn btn-soft" data-filter="all">Alle zeigen</button>')
+          : emptyState("Noch keine offenen Projekte", "Sobald Unternehmen SAP-Projekte veröffentlichen, erscheinen sie hier mit Ihrem Match Score.", "")) + '</div>';
+      set(html);
+    }).catch(fail);
+  }
+
+  /* ================= Projektdetail ================= */
+  function facts(p) {
+    var f = [];
+    if (p.start) f.push(["Start", V.fmtDate(p.start)]);
+    if (p.duration) f.push(["Dauer", p.duration + (Number(p.duration) === 1 ? " Monat" : " Monate")]);
+    if (p.workload) f.push(["Auslastung", p.workload + " %"]);
+    if (p.remote) f.push(["Arbeitsmodell", V.REMOTE[p.remote] + (p.location ? ", " + p.location : "")]);
+    else if (p.location) f.push(["Ort", p.location]);
+    if (p.rate_max) f.push(["Budget", "bis " + V.fmtEuro(p.rate_max) + " / Tag"]);
+    return f.length ? '<dl class="facts">' + f.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join("") + '</dl>' : "";
+  }
+  function viewProject(id) {
+    loading();
+    api.getProject(id).then(function (p) {
+      if (!p) return set('<a class="back" href="#/projekte">‹ Projekte</a><div class="card">' + emptyState("Projekt nicht gefunden", "Es wurde vielleicht gelöscht oder ist nicht mehr offen.", '<a class="btn btn-soft" href="#/projekte">Zu den Projekten</a>') + '</div>');
+      if (p.owner === me.id) return ownerProject(p);
+      return api.interestsForConsultant(me.id).then(function (ints) {
+        var mine = ints.filter(function (x) { return x.project_id === p.id; })[0];
+        var m = isCompany() ? null : V.match(profile, p);
+        var html = '<a class="back" href="#/projekte">‹ Projekte</a><div class="head"><div><h1>' + esc(p.title) + '</h1><p>' + esc(p.company) + '</p></div></div>';
+        html += '<div class="grid two"><div class="grid"><section class="card">' + chips(p.modules, profile.modules) + '<div style="height:16px"></div>' + facts(p) + '</section>';
+        if (p.description) html += '<section class="card"><h2>Projektbeschreibung</h2><p class="prose">' + esc(p.description) + '</p>' + (p.skills ? '<p class="small muted" style="margin:14px 0 0"><b>Gesucht:</b> ' + esc(p.skills) + '</p>' : '') + '</section>';
+        html += '</div><div class="grid">';
+        if (m) {
+          html += '<section class="card"><div class="row" style="gap:18px;align-items:center;margin-bottom:16px">' + ring(m.score, 0, true) + '<div><h2 style="margin:0">Match Score</h2><p class="small muted" style="margin:4px 0 0">So gut passt das Projekt zu Ihrem Profil.</p></div></div>' +
+            '<ul class="reasons">' + m.reasons.map(function (r) {
+              var c = r.ok === true ? "ok" : r.ok === "part" ? "part" : "no", s = r.ok === true ? "✓" : r.ok === "part" ? "~" : "–";
+              return '<li><span class="ic ' + c + '" aria-hidden="true">' + s + '</span><span>' + esc(r.t) + '</span></li>';
+            }).join("") + '</ul></section>';
+        }
+        html += '<section class="card">';
+        if (isCompany()) html += '<p class="muted" style="margin:0">Dieses Projekt gehört einem anderen Unternehmen.</p>';
+        else if (!mine) html += '<h2>Interesse?</h2><p class="sub">Das Unternehmen sieht Ihr Profil, Ihren Match Score und Ihre E-Mail-Adresse.</p><button class="btn btn-primary btn-block" data-act="interest" data-id="' + esc(p.id) + '">Interesse bekunden</button>';
+        else if (mine.status === "angenommen") html += '<h2>Kontakt freigegeben</h2>' + statusPill("angenommen") + '<p style="margin:12px 0 0">Schreiben Sie direkt an <a href="mailto:' + esc(mine.company_email) + '">' + esc(mine.company_email) + '</a>.</p>';
+        else if (mine.initiator === "unternehmen" && mine.status === "offen") html += '<h2>Sie wurden eingeladen</h2><p class="sub">' + esc(mine.company_name) + ' möchte Sie für dieses Projekt.</p><div class="row"><button class="btn btn-primary" data-act="accept" data-id="' + esc(mine.id) + '">Annehmen</button><button class="btn btn-plain" data-act="decline" data-id="' + esc(mine.id) + '">Ablehnen</button></div>';
+        else html += '<h2>Ihre Anfrage</h2>' + statusPill(mine.status) + '<p class="small muted" style="margin:10px 0 0">Gesendet am ' + V.fmtDate(mine.created_at) + (mine.status === "offen" ? ". Sie hören vom Unternehmen, sobald es antwortet." : ".") + '</p>';
+        html += '</section></div></div>';
+        set(html);
+      });
+    }).catch(fail);
+  }
+
+  function ownerProject(p) {
+    Promise.all([api.interestsForProject(p.id), api.listConsultants()]).then(function (r) {
+      var ints = r[0], people = r[1];
+      var byId = {};
+      people.forEach(function (c) { byId[c.id] = c; });
+      var asked = {};
+      ints.forEach(function (x) { asked[x.consultant_id] = x; });
+      var top = people.filter(function (c) { return c.id !== me.id && !asked[c.id]; })
+        .map(function (c) { return { c: c, m: V.match(c, p) }; })
+        .filter(function (x) { return x.m.score >= 50; })
+        .sort(function (a, b) { return b.m.score - a.m.score; }).slice(0, 8);
+      var html = '<a class="back" href="#/projekte">‹ Meine Projekte</a><div class="head"><div><h1>' + esc(p.title) + '</h1><p>' + statusPill(p.status === "offen" ? "live" : p.status) + '</p></div>' +
+        '<div class="row"><a class="btn btn-soft" href="#/projekt/' + esc(p.id) + '/bearbeiten">Bearbeiten</a>' +
+        '<button class="btn btn-plain" data-act="toggle" data-id="' + esc(p.id) + '">' + (p.status === "offen" ? "Als besetzt markieren" : "Wieder veröffentlichen") + '</button></div></div>';
+      html += '<div class="grid two"><div class="grid"><section class="card"><h2>Anfragen</h2>';
+      html += ints.length ? '<div class="list">' + ints.map(function (x) {
+        var c = byId[x.consultant_id], sc = c ? V.match(c, p).score : null;
+        var who = '<div class="t">' + esc(x.consultant_name) + '</div><div class="m">' + esc(c && c.headline || "") + '</div>';
+        var act = "";
+        if (x.status === "offen" && x.initiator === "berater") act = '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="accept" data-id="' + esc(x.id) + '">Kontakt freigeben</button><button class="btn btn-plain btn-sm" data-act="decline" data-id="' + esc(x.id) + '">Absagen</button></div>';
+        else if (x.status === "angenommen") act = '<p class="small" style="margin:8px 0 0">E-Mail: <a href="mailto:' + esc(x.consultant_email) + '">' + esc(x.consultant_email) + '</a></p>';
+        else if (x.initiator === "unternehmen") act = '<p class="small muted" style="margin:8px 0 0">Von Ihnen eingeladen am ' + V.fmtDate(x.created_at) + '</p>';
+        return '<div class="item">' + (sc != null ? ring(sc) : '<span class="avatar">' + esc(initials(x.consultant_name)) + '</span>') + '<div class="body">' + who +
+          (x.message ? '<p class="small" style="margin:8px 0 0">' + esc(x.message) + '</p>' : '') + act + '</div>' + statusPill(x.status) + '</div>';
+      }).join("") + '</div>' : '<p class="muted" style="margin:0">Noch keine Anfragen. Laden Sie passende Berater rechts direkt ein.</p>';
+      html += '</section><section class="card"><h2>Projekt</h2>' + chips(p.modules) + '<div style="height:16px"></div>' + facts(p) +
+        (p.description ? '<p class="prose" style="margin-top:16px">' + esc(p.description) + '</p>' : '') + '</section></div>';
+      html += '<div class="grid"><section class="card"><h2>Passende Berater</h2><p class="sub">Ab einem Match Score von 50, beste zuerst.</p>';
+      html += top.length ? '<div class="list">' + top.map(function (x) {
+        var a = asked[x.c.id];
+        return '<div class="item">' + ring(x.m.score) + '<div class="body"><div class="t">' + esc(x.c.name) + '</div><div class="m">' + esc(x.c.headline || "") + '</div>' + chips(x.c.modules, p.modules) + '</div>' +
+          (a ? statusPill(a.status) : '<button class="btn btn-soft btn-sm" data-act="invite" data-id="' + esc(x.c.id) + '" data-name="' + esc(x.c.name) + '">Einladen</button>') + '</div>';
+      }).join("") + '</div>' : '<p class="muted" style="margin:0">' + (ints.length ? "Keine weiteren passenden Berater im Netzwerk." : "Noch keine Berater mit passendem Profil im Netzwerk.") + '</p>';
+      html += '</section></div></div>';
+      set(html);
+      view._project = p;
+    }).catch(fail);
+  }
+
+  /* ================= Projekt anlegen / bearbeiten ================= */
+  function viewProjectForm(id) {
+    if (!isCompany()) { location.hash = "#/"; return; }
+    loading();
+    (id ? api.getProject(id) : Promise.resolve(null)).then(function (p) {
+      if (id && (!p || p.owner !== me.id)) { location.hash = "#/projekte"; return; }
+      p = p || { modules: [], remote: "hybrid", workload: 100 };
+      var sel = (p.modules || []).slice();
+      var html = '<a class="back" href="' + (id ? "#/projekt/" + esc(id) : "#/projekte") + '">‹ Zurück</a><div class="head"><div><h1>' + (id ? "Projekt bearbeiten" : "Neues Projekt") + '</h1>' +
+        (id ? '' : '<p>Berater sehen sofort, wie gut sie passen. Kostenlos.</p>') + '</div></div>';
+      html += '<form class="card form" id="pform" novalidate>' +
+        '<div class="field"><label for="p-title">Titel</label><input id="p-title" maxlength="120" value="' + esc(p.title) + '" placeholder="z. B. SAP MM/SD Berater für S/4HANA-Einführung"><p class="err" id="e-title"></p></div>' +
+        '<div class="field"><span class="lbl">SAP-Module</span><div class="pick" id="p-mods">' + V.MODULES.map(function (m) {
+          return '<button type="button" data-mod="' + m[0] + '" aria-pressed="' + (sel.indexOf(m[0]) >= 0) + '" title="' + esc(m[1]) + '">' + m[0] + '</button>';
+        }).join("") + '</div><p class="err" id="e-mods"></p></div>' +
+        '<div class="field"><label for="p-skills">Gesuchte Erfahrung <span class="opt">optional</span></label><input id="p-skills" value="' + esc(p.skills) + '" placeholder="z. B. S/4HANA, IDoc, Chargen, Rollout"><p class="hint">Stichworte, mit Komma getrennt. Sie fließen in den Match Score ein.</p></div>' +
+        '<div class="two"><div class="field"><label for="p-start">Start</label><input id="p-start" type="date" value="' + esc(p.start) + '"></div>' +
+        '<div class="field"><label for="p-dur">Dauer in Monaten <span class="opt">optional</span></label><input id="p-dur" type="number" inputmode="numeric" min="1" max="60" value="' + esc(p.duration) + '"></div></div>' +
+        '<div class="two"><div class="field"><label for="p-remote">Arbeitsmodell</label><select id="p-remote">' + Object.keys(V.REMOTE).map(function (k) { return '<option value="' + k + '"' + (p.remote === k ? " selected" : "") + '>' + V.REMOTE[k] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="field"><label for="p-loc">Ort <span class="opt">optional</span></label><input id="p-loc" value="' + esc(p.location) + '" placeholder="z. B. Köln"></div></div>' +
+        '<div class="two"><div class="field"><label for="p-work">Auslastung in %</label><input id="p-work" type="number" inputmode="numeric" min="10" max="100" step="10" value="' + esc(p.workload) + '"></div>' +
+        '<div class="field"><label for="p-rate">Budget pro Tag in € <span class="opt">optional</span></label><input id="p-rate" type="number" inputmode="numeric" min="0" step="10" value="' + esc(p.rate_max) + '"></div></div>' +
+        '<div class="field"><label for="p-desc">Beschreibung</label><textarea id="p-desc" maxlength="4000" placeholder="Was ist das Ziel, wie sieht das Team aus, was ist schon da?">' + esc(p.description) + '</textarea><p class="err" id="e-desc"></p></div>' +
+        '<div class="actions"><button class="btn btn-primary" type="submit">' + (id ? "Speichern" : "Veröffentlichen") + '</button><a class="btn btn-plain" href="' + (id ? "#/projekt/" + esc(id) : "#/projekte") + '">Abbrechen</a></div></form>';
+      set(html);
+      $("p-mods").addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-mod]"); if (!b) return;
+        var k = b.getAttribute("data-mod"), i = sel.indexOf(k);
+        if (i >= 0) sel.splice(i, 1); else sel.push(k);
+        b.setAttribute("aria-pressed", i < 0);
+      });
+      $("pform").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var title = $("p-title").value.trim(), desc = $("p-desc").value.trim(), ok = true;
+        $("e-title").textContent = title.length < 5 ? "Bitte einen aussagekräftigen Titel eintragen." : "";
+        $("e-mods").textContent = sel.length ? "" : "Bitte mindestens ein Modul wählen.";
+        $("e-desc").textContent = desc.length < 30 ? "Bitte das Projekt in ein paar Sätzen beschreiben." : "";
+        $("p-title").setAttribute("aria-invalid", title.length < 5); $("p-desc").setAttribute("aria-invalid", desc.length < 30);
+        if (title.length < 5 || !sel.length || desc.length < 30) ok = false;
+        if (!ok) { var first = view.querySelector('.err:not(:empty)'); if (first) first.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); return; }
+        var num = function (id) { var v = $(id).value; return v ? Number(v) : null; };
+        var rec = {
+          owner: me.id, company: profile.company || "", title: title, modules: sel, skills: $("p-skills").value.trim(),
+          start: $("p-start").value || null, duration: num("p-dur"), remote: $("p-remote").value, location: $("p-loc").value.trim(),
+          workload: num("p-work"), rate_max: num("p-rate"), description: desc, status: p.status || "offen"
+        };
+        if (id) rec.id = id;
+        var btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;
+        api.saveProject(rec).then(function (saved) {
+          toast(id ? "Gespeichert" : "Projekt ist veröffentlicht");
+          location.hash = "#/projekt/" + saved.id;
+        }).catch(function (err) { btn.disabled = false; fail(err); });
+      });
+    }).catch(fail);
+  }
+
+  /* ================= Profil ================= */
+  function viewProfile() {
+    var p = profile, sel = (p.modules || []).slice();
+    var html = '<div class="head"><div><h1>' + (isCompany() ? "Unternehmen" : "Ihr Profil") + '</h1><p>' +
+      (isCompany() ? "So erscheinen Sie bei Beratern." : "Je genauer, desto besser der Match Score.") + '</p></div></div>';
+    html += '<form class="card form" id="prof" novalidate>';
+    html += '<div class="field"><label for="f-name">' + (isCompany() ? "Ihr Name (Ansprechpartner/in)" : "Vor- und Nachname") + '</label><input id="f-name" autocomplete="name" value="' + esc(p.name) + '"><p class="err" id="e-name"></p></div>';
+    if (isCompany()) {
+      html += '<div class="field"><label for="f-company">Firmenname</label><input id="f-company" autocomplete="organization" value="' + esc(p.company) + '"><p class="err" id="e-company"></p></div>' +
+        '<div class="field"><label for="f-about">Über das Unternehmen <span class="opt">optional</span></label><textarea id="f-about" maxlength="2000">' + esc(p.about) + '</textarea></div>';
+    } else {
+      html += '<div class="field"><label for="f-head">Überschrift</label><input id="f-head" maxlength="120" value="' + esc(p.headline) + '" placeholder="z. B. SAP MM/SD Berater, S/4HANA, 8 Jahre Erfahrung"></div>' +
+        '<div class="field"><span class="lbl">SAP-Module</span><div class="pick" id="f-mods">' + V.MODULES.map(function (m) {
+          return '<button type="button" data-mod="' + m[0] + '" aria-pressed="' + (sel.indexOf(m[0]) >= 0) + '" title="' + esc(m[1]) + '">' + m[0] + '</button>';
+        }).join("") + '</div></div>' +
+        '<div class="field"><label for="f-skills">Erfahrung in Stichworten</label><input id="f-skills" value="' + esc(p.skills) + '" placeholder="z. B. S/4HANA, IDoc, Chargen, Rollout, Fiori"><p class="hint">Diese Begriffe gleicht vlori mit den Projekten ab.</p></div>' +
+        '<div class="two"><div class="field"><label for="f-rate">Tagessatz in €</label><input id="f-rate" type="number" inputmode="numeric" min="0" step="10" value="' + esc(p.rate) + '"></div>' +
+        '<div class="field"><label for="f-avail">Verfügbar ab</label><input id="f-avail" type="date" value="' + esc(p.available_from) + '"></div></div>' +
+        '<div class="two"><div class="field"><label for="f-remote">Arbeitsmodell</label><select id="f-remote"><option value="">Bitte wählen</option>' + Object.keys(V.REMOTE).map(function (k) { return '<option value="' + k + '"' + (p.remote === k ? " selected" : "") + '>' + V.REMOTE[k] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="field"><label for="f-loc">Wohnort <span class="opt">optional</span></label><input id="f-loc" value="' + esc(p.location) + '" placeholder="z. B. Köln"></div></div>' +
+        '<div class="field"><label for="f-about">Über Sie</label><textarea id="f-about" maxlength="2000" placeholder="Branchen, Projekte, Stärken. Ein paar Sätze reichen.">' + esc(p.about) + '</textarea></div>' +
+        '<label class="check"><input type="checkbox" id="f-visible"' + (p.visible !== false ? " checked" : "") + '><span><b>Für Unternehmen sichtbar</b><span>Unternehmen können Sie zu passenden Projekten einladen. Ihre E-Mail sehen sie erst, wenn Sie annehmen.</span></span></label>' +
+        '<label class="check"><input type="checkbox" id="f-fest"' + (p.festanstellung ? " checked" : "") + '><span><b>Offen für Festanstellung</b><span>Nur für den vlori-Suchauftrag. Sie werden vorher immer gefragt.</span></span></label>';
+    }
+    html += '<div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div></form>';
+    set(html);
+    if ($("f-mods")) $("f-mods").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-mod]"); if (!b) return;
+      var k = b.getAttribute("data-mod"), i = sel.indexOf(k);
+      if (i >= 0) sel.splice(i, 1); else sel.push(k);
+      b.setAttribute("aria-pressed", i < 0);
+    });
+    $("prof").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = $("f-name").value.trim();
+      $("e-name").textContent = name.length < 2 ? "Bitte Ihren Namen eintragen." : "";
+      $("f-name").setAttribute("aria-invalid", name.length < 2);
+      if (name.length < 2) return;
+      var rec = Object.assign({}, profile, { name: name, about: $("f-about").value.trim() });
+      if (isCompany()) {
+        var co = $("f-company").value.trim();
+        $("e-company").textContent = co.length < 2 ? "Bitte den Firmennamen eintragen." : "";
+        if (co.length < 2) return;
+        rec.company = co;
+      } else {
+        rec.headline = $("f-head").value.trim(); rec.modules = sel; rec.skills = $("f-skills").value.trim();
+        rec.rate = $("f-rate").value ? Number($("f-rate").value) : null; rec.available_from = $("f-avail").value || null;
+        rec.remote = $("f-remote").value || null; rec.location = $("f-loc").value.trim();
+        rec.visible = $("f-visible").checked; rec.festanstellung = $("f-fest").checked;
+      }
+      var btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;
+      api.saveProfile(rec).then(function (saved) {
+        profile = saved; btn.disabled = false; renderNav(location.hash || "#/");
+        var brand = document.querySelector(".brand svg"); if (brand && !reduce) { V.setBloom(brand, 0.4); setTimeout(function () { V.setBloom(brand, 1); }, 220); }
+        toast("Profil gespeichert");
+        if (!isCompany() && completeness(profile).pct === 100 && /willkommen/.test(location.hash)) location.hash = "#/";
+      }).catch(function (err) { btn.disabled = false; fail(err); });
+    });
+  }
+
+  /* ================= Konto ================= */
+  function viewAccount() {
+    var html = '<div class="head"><div><h1>Konto</h1></div></div><div class="grid two"><div class="grid">';
+    html += '<section class="card"><h2>Angemeldet</h2><div class="item" style="border:0;padding:0"><span class="avatar">' + esc(initials(profile.name)) + '</span><div class="body"><div class="t">' + esc(profile.name) + '</div><div class="m">' + esc(me.email) + ' · ' + (isCompany() ? "Unternehmen" : "SAP-Berater/in") + '</div></div></div>' +
+      '<div class="actions" style="margin-top:16px"><button class="btn btn-soft" data-act="logout">Abmelden</button></div></section>';
+    if (!V.live) html += '<section class="card"><h2>Testmodus</h2><p class="note warn" style="margin:0">Noch ist kein Anmeldedienst verbunden. Konten, Profile und Projekte liegen nur in diesem Browser und sind für niemanden sonst sichtbar. Zum Ausprobieren beider Seiten einfach abmelden und ein zweites Konto mit der anderen Rolle anlegen.</p></section>';
+    html += '</div><div class="grid"><section class="card"><h2>Ihre Daten</h2><p class="sub">vlori speichert nur, was Sie selbst eintragen.</p>' +
+      '<div class="actions"><button class="btn btn-soft" data-act="export">Daten herunterladen</button><button class="btn btn-danger" data-act="delete">Konto löschen</button></div></section>' +
+      '<section class="card"><h2>Rechtliches</h2><div class="list">' +
+      '<a class="item" href="./"><div class="body"><div class="t">Startseite</div></div>' + IC.chev + '</a>' +
+      '<a class="item" href="./suchauftrag.html"><div class="body"><div class="t">Suchauftrag für Festanstellungen</div></div>' + IC.chev + '</a></div></section></div></div>';
+    set(html);
+  }
+
+  /* ================= Rolle wählen (nach Social-Login ohne Rolle) ================= */
+  function viewOnboarding() {
+    var role = "berater";
+    var html = '<div style="max-width:460px;margin:24px auto 0"><div class="card" style="text-align:center;padding:32px 24px"><div style="display:flex;justify-content:center;margin-bottom:12px"><span data-flower="0.6" data-size="64"></span></div>' +
+      '<h1 style="font-size:28px">Fast geschafft</h1><p class="muted" style="margin:8px 0 20px">Wie möchten Sie vlori nutzen?</p>' +
+      '<div class="pick" id="ob-role" style="justify-content:center;margin-bottom:16px"><button type="button" data-role="berater" aria-pressed="true">SAP-Berater/in</button><button type="button" data-role="unternehmen" aria-pressed="false">Unternehmen</button></div>' +
+      '<div class="field" id="ob-co" hidden style="text-align:left;margin-bottom:16px"><label for="ob-company">Firmenname</label><input id="ob-company" autocomplete="organization"></div>' +
+      '<button class="btn btn-primary btn-block" id="ob-go">Weiter</button></div></div>';
+    set(html);
+    $("ob-role").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      role = b.getAttribute("data-role");
+      $("ob-role").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      $("ob-co").hidden = role !== "unternehmen";
+    });
+    $("ob-go").addEventListener("click", function () {
+      var co = $("ob-company").value.trim();
+      if (role === "unternehmen" && co.length < 2) { toast("Bitte den Firmennamen eintragen."); $("ob-company").focus(); return; }
+      api.setMeta({ account_type: role, company_name: role === "unternehmen" ? co : null }).then(function (u) { me = u || me; me.meta.account_type = role; me.meta.company_name = co; start(); }).catch(fail);
+    });
+  }
+
+  /* ---------- Aktionen (Klicks) ---------- */
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest("[data-filter]");
+    if (f) {
+      var k = f.getAttribute("data-filter");
+      filter.mine = k === "mine"; filter.mod = k === "mod" ? f.getAttribute("data-mod") : "";
+      viewProjects(); return;
+    }
+    var b = e.target.closest("[data-act]");
+    if (!b) return;
+    var act = b.getAttribute("data-act"), id = b.getAttribute("data-id");
+    if (act === "logout") { api.signOut().then(function () { location.href = "./registrieren.html?modus=login"; }); }
+    if (act === "interest") {
+      api.getProject(id).then(function (p) {
+        sheet('<h2>Interesse bekunden</h2><p class="muted" style="margin:0 0 14px">' + esc(p.title) + ' · ' + esc(p.company) + '</p>' +
+          '<div class="field" style="margin-bottom:14px"><label for="i-msg">Kurze Nachricht <span class="opt">optional</span></label><textarea id="i-msg" maxlength="600" style="min-height:96px" placeholder="Was bringen Sie für genau dieses Projekt mit?"></textarea></div>' +
+          '<p class="small muted" style="margin:0 0 14px">' + esc(p.company) + ' sieht Ihr Profil, Ihren Match Score und Ihre E-Mail-Adresse.</p>' +
+          '<div class="actions"><button class="btn btn-primary" id="i-send">Senden</button><button class="btn btn-plain" data-close>Abbrechen</button></div>', function (s, close) {
+          s.querySelector("#i-send").addEventListener("click", function () {
+            this.disabled = true;
+            api.createInterest({ project_id: p.id, consultant_id: me.id, owner_id: p.owner, initiator: "berater", message: s.querySelector("#i-msg").value.trim(),
+              project_title: p.title, company_name: p.company, consultant_name: profile.name, consultant_email: me.email, status: "offen" })
+              .then(function () { close(); toast("Gesendet. Das Unternehmen sieht Ihre Anfrage."); viewProject(p.id); })
+              .catch(function (err) { close(); fail(err); });
+          });
+        });
+      }).catch(fail);
+    }
+    if (act === "invite") {
+      var p = view._project, name = b.getAttribute("data-name");
+      sheet('<h2>' + esc(name) + ' einladen</h2><p class="muted" style="margin:0 0 14px">für „' + esc(p.title) + '“</p>' +
+        '<div class="field" style="margin-bottom:14px"><label for="v-msg">Nachricht <span class="opt">optional</span></label><textarea id="v-msg" maxlength="600" style="min-height:96px" placeholder="Warum passt die Person, was sind die nächsten Schritte?"></textarea></div>' +
+        '<p class="small muted" style="margin:0 0 14px">Nimmt die Person an, sehen Sie beide die E-Mail-Adresse des anderen.</p>' +
+        '<div class="actions"><button class="btn btn-primary" id="v-send">Einladen</button><button class="btn btn-plain" data-close>Abbrechen</button></div>', function (s, close) {
+        s.querySelector("#v-send").addEventListener("click", function () {
+          this.disabled = true;
+          api.createInterest({ project_id: p.id, consultant_id: id, owner_id: me.id, initiator: "unternehmen", message: s.querySelector("#v-msg").value.trim(),
+            project_title: p.title, company_name: p.company || profile.company, consultant_name: name, company_email: me.email, status: "offen" })
+            .then(function () { close(); toast("Einladung gesendet"); ownerProject(p); })
+            .catch(function (err) { close(); fail(err); });
+        });
+      });
+    }
+    if (act === "accept" || act === "decline") {
+      var patch = { status: act === "accept" ? "angenommen" : "abgelehnt" };
+      if (act === "accept") { if (isCompany()) patch.company_email = me.email; else patch.consultant_email = me.email; }
+      b.disabled = true;
+      api.updateInterest(id, patch).then(function () {
+        toast(act === "accept" ? "Kontakt freigegeben" : "Abgelehnt");
+        route();
+      }).catch(fail);
+    }
+    if (act === "toggle") {
+      api.getProject(id).then(function (p) {
+        p.status = p.status === "offen" ? "besetzt" : "offen";
+        return api.saveProject(p);
+      }).then(function (p) { toast(p.status === "offen" ? "Wieder veröffentlicht" : "Als besetzt markiert"); ownerProject(p); }).catch(fail);
+    }
+    if (act === "export") {
+      Promise.all([api.myProjects(me.id), isCompany() ? Promise.resolve([]) : api.interestsForConsultant(me.id)]).then(function (r) {
+        var data = { exportiert: new Date().toISOString(), konto: { email: me.email }, profil: profile, projekte: r[0], anfragen: r[1] };
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        a.download = "vlori-daten.json"; document.body.appendChild(a); a.click(); a.remove();
+      }).catch(fail);
+    }
+    if (act === "delete") {
+      sheet('<h2>Konto löschen?</h2><p class="muted" style="margin:0 0 18px">Profil, Projekte und Anfragen werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</p>' +
+        '<div class="actions"><button class="btn btn-danger" id="d-yes">Endgültig löschen</button><button class="btn btn-plain" data-close>Abbrechen</button></div>', function (s, close) {
+        s.querySelector("#d-yes").addEventListener("click", function () {
+          api.deleteAccount().then(function () { location.href = "./"; }).catch(function (err) { close(); fail(err); });
+        });
+      });
+    }
+  });
+
+  /* ---------- Router ---------- */
+  function route() {
+    var h = location.hash || "#/";
+    renderNav(h.replace(/\?.*$/, ""));
+    var m;
+    if (h === "#/" || h === "#" || /^#\/\?/.test(h)) return viewHome();
+    if (h.indexOf("#/projekte") === 0) return viewProjects();
+    if ((m = h.match(/^#\/projekt\/([^/?]+)\/bearbeiten/))) return viewProjectForm(m[1]);
+    if ((m = h.match(/^#\/projekt\/([^/?]+)/))) return viewProject(m[1]);
+    if (h.indexOf("#/neu") === 0) return viewProjectForm(null);
+    if (h.indexOf("#/profil") === 0) return viewProfile();
+    if (h.indexOf("#/konto") === 0) return viewAccount();
+    location.hash = "#/";
+  }
+
+  /* ---------- Start ---------- */
+  function start() {
+    var meta = me.meta || {};
+    if (!meta.account_type) return viewOnboarding();
+    return api.getProfile(me.id).then(function (p) {
+      if (p) return p;
+      // Erstes Mal: Profil aus der Registrierung anlegen.
+      return api.saveProfile({
+        id: me.id, role: meta.account_type, name: meta.display_name || me.email.split("@")[0],
+        company: meta.company_name || "", modules: [], visible: true, festanstellung: false
+      }).then(function (np) { np._new = true; return np; });
+    }).then(function (p) {
+      profile = p;
+      window.addEventListener("hashchange", route);
+      if (p._new) { delete p._new; location.hash = isCompany() ? "#/neu" : "#/profil"; toast("Willkommen bei vlori"); }
+      route();
+    });
+  }
+
+  $("pill-test").hidden = V.live;
+  V.mountFlowers(document.querySelector(".top"));
+  api.user().then(function (u) {
+    if (!u) { location.replace("./registrieren.html?modus=login"); return; }
+    me = u;
+    // Rolle aus der Registrierung übernehmen (Google/Apple/Microsoft liefern sie nicht mit).
+    var pending = V.store.get("vlori_signup");
+    if (pending && !(u.meta && u.meta.account_type)) {
+      var m = {}; try { m = JSON.parse(pending); } catch (e) {}
+      return api.setMeta(m).then(function (u2) { V.store.del("vlori_signup"); me = u2 || u; return start(); });
+    }
+    V.store.del("vlori_signup");
+    return start();
+  }).catch(function (e) {
+    view.innerHTML = '<div class="card"><p class="note err" style="margin:0">' + esc(e.message || "vlori konnte nicht geladen werden.") + '</p></div>';
+  });
+})();
+</script>
+</body>
+</html>

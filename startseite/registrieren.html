@@ -240,84 +240,30 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
   <a href="https://6a9797df-61a2-427b-9229-3e0e6993814a.sandbox.floot.app/info/datenschutz">Datenschutz</a>
 </footer>
 
-<!-- Anmeldedienst: Supabase Auth (kostenloser Tarif). Wird nur geladen, wenn unten eingetragen. -->
-<script>
-/* ===== Einrichtung =====
-   1. Kostenloses Projekt bei supabase.com anlegen.
-   2. Project URL und "anon public" Key hier eintragen (beide sind öffentlich, kein Geheimnis).
-   3. In Supabase unter Authentication > Providers Google, Apple und Azure (Microsoft) aktivieren.
-   Solange die Felder leer sind, zeigt die Seite nur einen Hinweis und legt nichts an. */
-var VLORI_AUTH = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
-  // Wohin es nach der Anmeldung geht (später die eigentliche App).
-  afterLogin: { berater: "./", unternehmen: "./" }
-};
-</script>
+<script src="vlori.js"></script>
 <script>
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+  var api = V.api;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- Kornblume (wie auf der Startseite) ---------- */
-  var PETAL = "M0 0 C -15 -16, -15 -44, 0 -58 C 15 -44, 15 -16, 0 0 Z";
-  var PETAL_IN = "M0 0 C -10 -12, -10 -30, 0 -40 C 10 -30, 10 -12, 0 0 Z";
-  var uid = 0;
-  function flowerSvg(open) {
-    uid += 1;
-    var o = "", i, a;
-    for (i = 0; i < 8; i++) { a = 45 * i; o += '<path class="petal" data-a="' + a + '" data-k="o" d="' + PETAL + '" fill="url(#fo' + uid + ')" opacity="0.92"/>'; }
-    for (i = 0; i < 8; i++) { a = 45 * i + 22.5; o += '<path class="petal" data-a="' + a + '" data-k="i" d="' + PETAL_IN + '" fill="url(#fi' + uid + ')"/>'; }
-    var box = document.createElement("div");
-    box.innerHTML = '<svg viewBox="-64 -64 128 128" role="presentation" focusable="false"><defs>' +
-      '<linearGradient id="fo' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1f4fbf"/><stop offset="1" stop-color="#8eacea"/></linearGradient>' +
-      '<linearGradient id="fi' + uid + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#141922"/><stop offset="1" stop-color="#1f4fbf"/></linearGradient>' +
-      '</defs>' + o + '<g class="heart"><circle r="9" fill="#e3a83b"/><circle r="3" cx="-3" cy="-2" fill="#f3cf86"/></g></svg>';
-    var el = box.firstChild;
-    setBloom(el, open);
-    return el;
-  }
-  function setBloom(svg, open) {
-    open = Math.max(0, Math.min(1, open));
-    var prev = parseFloat(svg.getAttribute("data-open") || "0");
-    var closing = open < prev, n = 0;
-    svg.setAttribute("data-open", open);
-    svg.querySelectorAll(".petal").forEach(function (p) {
-      var a = parseFloat(p.getAttribute("data-a")), outer = p.getAttribute("data-k") === "o";
-      var s = outer ? 0.35 + 0.65 * open : 0.3 + 0.7 * open;
-      p.style.transitionDelay = closing ? "0ms" : ((outer ? 0 : 160) + (n % 8) * 30) + "ms";
-      p.style.transform = "rotate(" + (a * open) + "deg) scale(" + s + ")";
-      n += 1;
-    });
-    var h = svg.querySelector(".heart");
-    if (h) { h.style.transitionDelay = closing ? "0ms" : "260ms"; h.style.transform = "scale(" + (0.55 + 0.45 * open) + ")"; }
-  }
-  document.querySelectorAll("[data-flower]").forEach(function (host) {
-    var svg = flowerSvg(parseFloat(host.getAttribute("data-flower")));
-    var size = host.getAttribute("data-size");
-    if (size) { svg.setAttribute("width", size); svg.setAttribute("height", size); }
-    host.appendChild(svg);
-  });
+  V.mountFlowers(document);
   var bloom = $("bloom").querySelector("svg");
-  function grow(v) { setBloom(bloom, v); }
-  // Beim Laden ein Stück aufblühen; mit jedem Schritt etwas mehr.
+  function grow(v) { V.setBloom(bloom, v); }
   if (!reduce) setTimeout(function () { grow(0.45); }, 250); else grow(0.45);
 
-  /* ---------- Zustand ---------- */
   var params = new URLSearchParams(location.search);
   var state = {
     mode: params.get("modus") === "login" ? "login" : "register",
     role: params.get("typ") === "unternehmen" ? "unternehmen" : "berater"
   };
-  var store = {
-    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
-    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
-  };
 
   function note(text, kind) { var n = $("note"); n.textContent = text || ""; n.className = "note " + (kind || "info"); }
   function companyOk() { return state.role !== "unternehmen" || $("f-firma").value.trim().length >= 2; }
+  function testNote() {
+    if (!V.live) note("Testmodus: Der Anmeldedienst ist noch nicht verbunden. Mit E-Mail können Sie alles ausprobieren, die Daten bleiben nur in diesem Browser.", "info");
+  }
 
   function render() {
     var reg = state.mode === "register";
@@ -347,55 +293,38 @@ var VLORI_AUTH = {
     $("firma-hint").hidden = !block;
   }
 
-  $("tab-reg").addEventListener("click", function () { state.mode = "register"; note(""); render(); });
-  $("tab-log").addEventListener("click", function () { state.mode = "login"; note(""); render(); });
+  $("tab-reg").addEventListener("click", function () { state.mode = "register"; testNote(); render(); });
+  $("tab-log").addEventListener("click", function () { state.mode = "login"; testNote(); render(); });
   document.querySelectorAll(".role").forEach(function (b) {
     b.addEventListener("click", function () { state.role = b.getAttribute("data-role"); render(); if (state.role === "unternehmen") $("f-firma").focus(); });
   });
   $("f-firma").addEventListener("input", render);
 
-  /* ---------- Anmeldedienst ---------- */
-  var cfg = window.VLORI_AUTH || {};
-  var ready = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
-  var sb = null;
-  function loadClient(cb) {
-    if (sb) return cb(sb);
-    var s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
-    s.onload = function () { sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey); cb(sb); };
-    s.onerror = function () { note("Die Anmeldung konnte nicht geladen werden. Bitte Seite neu laden.", "err"); };
-    document.head.appendChild(s);
+  function meta(name) {
+    return { account_type: state.role, company_name: state.role === "unternehmen" ? $("f-firma").value.trim() : null, display_name: name || null };
   }
-  function notReady() {
-    note("Die Anmeldung wird gerade eingerichtet und ist bald freigeschaltet. Es wurde nichts gespeichert.", "info");
-  }
-  function meta() {
-    return { account_type: state.role, company_name: state.role === "unternehmen" ? $("f-firma").value.trim() : null };
+  function toApp() {
+    grow(1);
+    setTimeout(function () { location.href = "./app.html"; }, reduce ? 0 : 450);
   }
 
-  // Social-Login: Rolle merken, weiterleiten, nach Rückkehr am Konto speichern.
+  // Google, Apple, Microsoft: Rolle merken (die Anbieter liefern sie nicht), dann weiterleiten.
   document.querySelectorAll(".sbtn").forEach(function (b) {
     b.addEventListener("click", function () {
       if (b.disabled) return;
-      if (!ready) return notReady();
-      var label = b.querySelector("[data-label]");
+      if (!V.live) {
+        note("Google, Apple und Microsoft funktionieren, sobald der Anmeldedienst verbunden ist. Bis dahin bitte mit E-Mail.", "info");
+        $("f-mail").focus();
+        return;
+      }
       var old = b.innerHTML;
       b.innerHTML = '<span class="spin" aria-hidden="true"></span><span>Verbinde …</span>';
       document.querySelectorAll(".sbtn").forEach(function (x) { x.disabled = true; });
-      if (state.mode === "register") store.set("vlori_signup", JSON.stringify(meta()));
-      loadClient(function (c) {
-        c.auth.signInWithOAuth({
-          provider: b.getAttribute("data-provider"),
-          options: { redirectTo: location.origin + location.pathname + "?fertig=1" }
-        }).then(function (r) {
-          if (r.error) { b.innerHTML = old; render(); note("Das hat nicht geklappt: " + r.error.message, "err"); }
-        });
-      });
-      void label;
+      if (state.mode === "register") V.store.set("vlori_signup", JSON.stringify(meta()));
+      api.oauth(b.getAttribute("data-provider")).catch(function (e) { b.innerHTML = old; render(); note(e.message, "err"); });
     });
   });
 
-  // E-Mail-Formular
   function fieldErr(id, msg) { $("e-" + id).textContent = msg || ""; var i = $("f-" + id); if (i) i.setAttribute("aria-invalid", msg ? "true" : "false"); }
   $("mail-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -405,66 +334,31 @@ var VLORI_AUTH = {
     if (reg && name.length < 2) { fieldErr("name", "Bitte Ihren Namen eintragen."); ok = false; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { fieldErr("mail", "Bitte eine gültige E-Mail-Adresse eintragen."); ok = false; }
     if (reg ? pass.length < 8 : pass.length < 1) { fieldErr("pass", reg ? "Das Passwort braucht mindestens 8 Zeichen." : "Bitte Ihr Passwort eintragen."); ok = false; }
-    if (reg && !companyOk()) { note("Bitte den Firmennamen eintragen.", "err"); ok = false; }
+    if (reg && !companyOk()) { note("Bitte den Firmennamen eintragen.", "err"); $("f-firma").focus(); ok = false; }
     if (reg && !$("f-consent").checked) { $("e-consent").textContent = "Bitte AGB und Datenschutzerklärung bestätigen."; ok = false; }
     if (!ok) return;
-    if (!ready) return notReady();
     var btn = $("submit"); btn.disabled = true; btn.textContent = reg ? "Konto wird erstellt …" : "Anmeldung …";
-    loadClient(function (c) {
-      var m = meta(); m.display_name = name;
-      var p = reg
-        ? c.auth.signUp({ email: mail, password: pass, options: { data: m, emailRedirectTo: location.origin + location.pathname + "?fertig=1" } })
-        : c.auth.signInWithPassword({ email: mail, password: pass });
-      p.then(function (r) {
-        btn.disabled = false; render();
-        if (r.error) {
-          var msg = /Invalid login/i.test(r.error.message) ? "E-Mail oder Passwort stimmt nicht."
-            : /registered/i.test(r.error.message) ? "Für diese E-Mail gibt es schon ein Konto. Bitte anmelden." : r.error.message;
-          return note(msg, "err");
-        }
-        if (reg && !r.data.session) return success("Fast geschafft", "Wir haben Ihnen eine E-Mail an " + mail + " geschickt. Bitte bestätigen Sie den Link darin.", null);
-        finish(r.data.user);
-      });
+    var p = reg ? api.signUp(mail, pass, meta(name)) : api.signIn(mail, pass);
+    p.then(function (u) {
+      if (u && u.pendingConfirm) {
+        $("form-pane").hidden = true; $("done-pane").hidden = false;
+        $("done-title").textContent = "Fast geschafft";
+        $("done-text").textContent = "Wir haben Ihnen eine E-Mail an " + mail + " geschickt. Ein Tipp auf den Link darin, und Ihr Konto ist aktiv.";
+        $("done-next").hidden = true;
+        grow(0.8);
+        return;
+      }
+      toApp();
+    }).catch(function (err) {
+      btn.disabled = false; render();
+      note(err.message, "err");
+      if (/schon ein Konto/.test(err.message)) { state.mode = "login"; render(); }
     });
   });
 
-  function success(title, text, href) {
-    $("form-pane").hidden = true;
-    $("done-pane").hidden = false;
-    $("done-title").textContent = title;
-    $("done-text").textContent = text;
-    $("done-next").hidden = !href;
-    if (href) $("done-next").href = href;
-    grow(1);
-  }
-  function finish(user) {
-    var md = (user && user.user_metadata) || {};
-    var role = md.account_type || state.role;
-    var first = (md.display_name || md.full_name || md.name || "").split(" ")[0];
-    success(first ? "Willkommen, " + first : "Willkommen bei vlori",
-      role === "unternehmen" ? "Ihr Unternehmenskonto ist bereit. Als Nächstes veröffentlichen Sie Ihr erstes SAP-Projekt."
-                             : "Ihr Konto ist bereit. Als Nächstes legen Sie Ihr Expertenprofil an.",
-      (cfg.afterLogin || {})[role] || "./");
-  }
-
-  // Rückkehr von Google, Apple oder Microsoft
-  if (params.get("fertig") === "1" && ready) {
-    loadClient(function (c) {
-      c.auth.getSession().then(function (r) {
-        var session = r.data && r.data.session;
-        if (!session) return note("Die Anmeldung wurde abgebrochen. Bitte erneut versuchen.", "err");
-        var md = session.user.user_metadata || {};
-        var pending = store.get("vlori_signup");
-        if (pending && !md.account_type) {
-          c.auth.updateUser({ data: JSON.parse(pending) }).then(function (u) { store.del("vlori_signup"); finish(u.data.user || session.user); });
-        } else {
-          store.del("vlori_signup");
-          finish(session.user);
-        }
-      });
-    });
-  }
-
+  // Schon angemeldet? Direkt weiter.
+  api.user().then(function (u) { if (u) location.replace("./app.html"); }).catch(function () {});
+  testNote();
   render();
 })();
 </script>
