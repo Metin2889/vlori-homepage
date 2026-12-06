@@ -401,7 +401,7 @@ window.VLORI_CONFIG = {
     if (client) return Promise.resolve(client);
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+      s.src = "vendor/supabase.min.js";
       s.onload = function () { client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey); res(client); };
       s.onerror = function () { rej(new Error("Der Anmeldedienst ist gerade nicht erreichbar.")); };
       document.head.appendChild(s);

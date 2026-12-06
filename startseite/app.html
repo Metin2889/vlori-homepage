@@ -766,8 +766,8 @@ a.item:hover .t { color: var(--accent); }
     if (pdfLib) return go(pdfLib);
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-      s.onload = function () { pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; res(go(pdfLib)); };
+      s.src = "vendor/pdf.min.js";
+      s.onload = function () { pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js"; res(go(pdfLib)); };
       s.onerror = function () { rej(new Error("Das PDF konnte nicht gelesen werden. Bitte den Text kopieren und einfügen.")); };
       document.head.appendChild(s);
     });
@@ -877,7 +877,10 @@ a.item:hover .t { color: var(--accent); }
       '<div class="actions"><button class="btn btn-soft" data-act="export">Daten herunterladen</button><button class="btn btn-danger" data-act="delete">Konto löschen</button></div></section>' +
       '<section class="card"><h2>Rechtliches</h2><div class="list">' +
       '<a class="item" href="./"><div class="body"><div class="t">Startseite</div></div>' + IC.chev + '</a>' +
-      '<a class="item" href="./suchauftrag.html"><div class="body"><div class="t">Suchauftrag für Festanstellungen</div></div>' + IC.chev + '</a></div></section></div></div>';
+      '<a class="item" href="./suchauftrag.html"><div class="body"><div class="t">Suchauftrag für Festanstellungen</div></div>' + IC.chev + '</a>' +
+      '<a class="item" href="./nutzungsbedingungen.html"><div class="body"><div class="t">Nutzungsbedingungen</div></div>' + IC.chev + '</a>' +
+      '<a class="item" href="./datenschutz.html"><div class="body"><div class="t">Datenschutz</div></div>' + IC.chev + '</a>' +
+      '<a class="item" href="./impressum.html"><div class="body"><div class="t">Impressum</div></div>' + IC.chev + '</a></div></section></div></div>';
     set(html);
   }
 
