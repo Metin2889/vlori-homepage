@@ -25,3 +25,54 @@ Braucht das Apple Developer Program (ca. 99 $ pro Jahr): Services ID, Key und Te
 und in Supabase beim Provider „Apple“ eintragen. Bis dahin zeigt der Apple-Button einen Hinweis.
 
 Geheimnisse (Client Secrets) gehören nur in Supabase, nie in diese Dateien.
+
+## 5. E-Mail-Benachrichtigungen (kostenlos bis 3.000 Mails im Monat bei Resend)
+Die Edge Function `functions/notify` verschickt:
+
+| Anlass | Empfänger |
+| --- | --- |
+| Neue Anfrage eines Beraters | Unternehmen |
+| Einladung eines Unternehmens | Berater/in |
+| Kontakt freigegeben | beide, jeweils mit der Adresse der anderen Seite |
+| Absage | die anfragende Seite |
+| Einen Werktag vor Fristende | die Seite, die noch antworten muss |
+| Frist abgelaufen | die anfragende Seite |
+| Neues Projekt ab dem eigenen Mindest-Score | Berater/innen mit eingeschaltetem Projekt-Alarm |
+
+Jede Mail geht höchstens einmal raus (Tabelle `notifications_log`).
+
+1. Bei resend.com ein Konto anlegen, die eigene Domain bestätigen (DNS-Einträge), einen API-Key erzeugen.
+   Mit Resend einen Vertrag zur Auftragsverarbeitung abschließen. Open- und Click-Tracking der Domain ausgeschaltet lassen
+   (die Datenschutzerklärung sagt: keine Zählpixel, keine Klickverfolgung).
+2. Supabase CLI installieren, dann im Ordner dieses Repos:
+   ```
+   supabase link --project-ref DEIN-PROJEKT
+   supabase secrets set WEBHOOK_SECRET=eine-lange-zufaellige-zeichenkette \
+     RESEND_API_KEY=re_... MAIL_FROM="vlori <benachrichtigung@DEINE-DOMAIN>" APP_URL=https://DEINE-DOMAIN
+   supabase functions deploy notify --no-verify-jwt
+   ```
+   `--no-verify-jwt`, weil die Funktion stattdessen den Header `x-vlori-secret` prüft.
+   Ohne `RESEND_API_KEY` läuft sie als Probelauf und schreibt nur ins Protokoll.
+3. **Database → Webhooks** zweimal anlegen, Typ „Supabase Edge Functions“, Funktion `notify`,
+   HTTP-Header `x-vlori-secret` mit demselben Geheimnis:
+   - Tabelle `interests`, Ereignisse Insert und Update
+   - Tabelle `projects`, Ereignis Insert
+4. Täglicher Lauf für Erinnerungen: unter **Database → Extensions** `pg_cron` und `pg_net` einschalten,
+   dann im SQL Editor (Projekt-Ref und Geheimnis einsetzen):
+   ```sql
+   select cron.schedule('vlori-erinnerungen', '0 7 * * 1-5', $$
+     select net.http_post(
+       url := 'https://DEIN-PROJEKT.supabase.co/functions/v1/notify?job=reminders',
+       headers := jsonb_build_object('Content-Type', 'application/json', 'x-vlori-secret', 'eine-lange-zufaellige-zeichenkette'),
+       body := '{}'::jsonb)
+   $$);
+   ```
+   `0 7 * * 1-5` ist werktags 7 Uhr UTC, also 8 Uhr in Deutschland (im Sommer 9 Uhr).
+
+### Nach Änderungen am Match Score
+Die Funktion rechnet mit derselben Datei wie die Website. Nach jeder Änderung an `startseite/vlori.js`:
+```
+node tools/sync-core.mjs      # überträgt vlori.js in die Funktion
+node tools/test-notify.mjs    # prüft alle Benachrichtigungen ohne Server
+supabase functions deploy notify --no-verify-jwt
+```

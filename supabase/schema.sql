@@ -26,6 +26,8 @@ create table if not exists public.profiles (
   visible boolean not null default true,
   anonymous boolean not null default false,
   festanstellung boolean not null default false,
+  notify_projects boolean not null default false,
+  notify_min_score integer not null default 70 check (notify_min_score between 50 and 95),
   updated_at timestamptz not null default now()
 );
 
@@ -177,3 +179,11 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Versandprotokoll der Benachrichtigungen: jede Mail höchstens einmal.
+-- Nur die Edge Function (Service-Rolle) liest und schreibt; für Nutzer gibt es keine Regel.
+create table if not exists public.notifications_log (
+  key text primary key,
+  sent_at timestamptz not null default now()
+);
+alter table public.notifications_log enable row level security;
