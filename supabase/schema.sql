@@ -18,7 +18,13 @@ create table if not exists public.profiles (
   remote text check (remote is null or remote in ('remote', 'hybrid', 'vor_ort')),
   location text,
   about text check (about is null or char_length(about) <= 2000),
+  roles text[] not null default '{}',
+  releases text[] not null default '{}',
+  languages text[] not null default '{}',
+  industries text[] not null default '{}',
+  workload_max integer check (workload_max is null or workload_max between 10 and 100),
   visible boolean not null default true,
+  anonymous boolean not null default false,
   festanstellung boolean not null default false,
   updated_at timestamptz not null default now()
 );
@@ -37,6 +43,11 @@ create table if not exists public.projects (
   location text,
   rate_max integer check (rate_max is null or rate_max between 0 and 10000),
   description text check (description is null or char_length(description) <= 4000),
+  role text check (role is null or role in ('berater', 'entwickler', 'architekt', 'projektleitung', 'support')),
+  release text check (release is null or release in ('s4', 'cloud', 'ecc', 'migration')),
+  language text default 'de',
+  industry text,
+  client_type text check (client_type is null or client_type in ('endkunde', 'agentur', 'beratung')),
   status text not null default 'offen' check (status in ('offen', 'besetzt')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -57,6 +68,7 @@ create table if not exists public.interests (
   consultant_name text,
   consultant_email text,
   company_email text,
+  anonymous boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (project_id, consultant_id)
@@ -69,7 +81,7 @@ alter table public.interests enable row level security;
 -- Profile: angemeldete Nutzer sehen sichtbare Berater und Unternehmen; jede/r pflegt nur das eigene.
 drop policy if exists profiles_read on public.profiles;
 create policy profiles_read on public.profiles for select to authenticated
-  using (id = auth.uid() or visible or role = 'unternehmen');
+  using (id = auth.uid() or role = 'unternehmen');
 drop policy if exists profiles_write on public.profiles;
 create policy profiles_write on public.profiles for insert to authenticated with check (id = auth.uid());
 drop policy if exists profiles_update on public.profiles;
@@ -97,28 +109,65 @@ create policy interests_insert on public.interests for insert to authenticated
   with check (
     exists (select 1 from public.projects p where p.id = project_id and p.owner = owner_id and p.status = 'offen')
     and (
-      (initiator = 'berater' and consultant_id = auth.uid() and company_email is null)
-      or (initiator = 'unternehmen' and owner_id = auth.uid() and consultant_email is null)
+      (initiator = 'berater' and consultant_id = auth.uid())
+      or (initiator = 'unternehmen' and owner_id = auth.uid())
     )
+    and consultant_email is null and company_email is null
   );
 drop policy if exists interests_update on public.interests;
 create policy interests_update on public.interests for update to authenticated
   using (consultant_id = auth.uid() or owner_id = auth.uid())
   with check (consultant_id = auth.uid() or owner_id = auth.uid());
 
--- Schutz: Beim Ändern darf jede Seite nur ihre eigene E-Mail eintragen und nur den Status ändern.
+-- Schutz: Nur die jeweils andere Seite darf annehmen oder ablehnen; E-Mails setzt niemand selbst.
 create or replace function public.interests_guard() returns trigger language plpgsql as $$
 begin
   if new.project_id <> old.project_id or new.consultant_id <> old.consultant_id or new.owner_id <> old.owner_id
-     or new.initiator <> old.initiator then
+     or new.initiator <> old.initiator or new.anonymous <> old.anonymous then
     raise exception 'Nicht erlaubt';
   end if;
-  if auth.uid() = old.consultant_id and new.company_email is distinct from old.company_email then raise exception 'Nicht erlaubt'; end if;
-  if auth.uid() = old.owner_id and new.consultant_email is distinct from old.consultant_email then raise exception 'Nicht erlaubt'; end if;
+  if new.consultant_email is distinct from old.consultant_email or new.company_email is distinct from old.company_email
+     or new.consultant_name is distinct from old.consultant_name then
+    raise exception 'Nicht erlaubt';
+  end if;
+  if new.status <> old.status then
+    if old.status <> 'offen' then raise exception 'Bereits entschieden'; end if;
+    if old.initiator = 'berater' and auth.uid() <> old.owner_id then raise exception 'Nicht erlaubt'; end if;
+    if old.initiator = 'unternehmen' and auth.uid() <> old.consultant_id then raise exception 'Nicht erlaubt'; end if;
+  end if;
   return new;
 end $$;
 drop trigger if exists interests_guard on public.interests;
 create trigger interests_guard before update on public.interests for each row execute function public.interests_guard();
+
+-- Bei Zustimmung: Kontakt und echten Namen eintragen (läuft nach dem Schutz, Namen alphabetisch).
+create or replace function public.interests_reveal() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'angenommen' and old.status <> 'angenommen' then
+    new.consultant_email := (select email from auth.users where id = new.consultant_id);
+    new.company_email := (select email from auth.users where id = new.owner_id);
+    new.consultant_name := coalesce((select name from public.profiles where id = new.consultant_id), new.consultant_name);
+  end if;
+  return new;
+end $$;
+drop trigger if exists interests_reveal on public.interests;
+create trigger interests_reveal before update on public.interests for each row execute function public.interests_reveal();
+
+-- Beraterliste für Unternehmen: nur sichtbare Profile, anonyme ohne Namen bis zur Freigabe.
+create or replace view public.consultant_directory as
+select p.id,
+  case when not p.anonymous
+         or exists (select 1 from public.interests i where i.consultant_id = p.id and i.owner_id = auth.uid() and i.status = 'angenommen')
+       then p.name
+       else 'Berater/in ' || (select string_agg(upper(left(w, 1)) || '.', ' ') from regexp_split_to_table(trim(p.name), '\s+') as w)
+  end as name,
+  p.headline, p.modules, p.roles, p.releases, p.skills, p.rate, p.available_from, p.workload_max,
+  p.remote, p.location, p.languages, p.industries, p.about
+from public.profiles p
+where p.role = 'berater' and p.visible and auth.uid() is not null;
+revoke all on public.consultant_directory from public, anon;
+grant select on public.consultant_directory to authenticated;
 
 -- Konto löschen (DSGVO): entfernt alle eigenen Daten und das Login.
 create or replace function public.delete_my_account() returns void

@@ -222,6 +222,12 @@ a.item:hover .t { color: var(--accent); }
 .sheet h2 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
 @media (min-width: 700px) { .scrim { align-items: center; } .sheet { border-radius: 22px; padding-bottom: 22px; } .sheet .grab { display: none; } }
 
+.sheet:has(.cmp) { max-width: 760px; }
+.cmp-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
+.cmp { border-collapse: collapse; min-width: 100%; font-size: 14px; }
+.cmp th, .cmp td { text-align: left; vertical-align: top; padding: 10px 12px; border-top: 1px solid var(--line-2); min-width: 120px; }
+.cmp tr:first-child th { border-top: 0; font-weight: 600; }
+.cmp th[scope="row"] { color: var(--fg-2); font-weight: 500; min-width: 100px; position: sticky; left: 0; background: #fff; }
 .petal, .heart { transform-origin: 0 0; transition: transform 950ms var(--spring); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -296,8 +302,16 @@ a.item:hover .t { color: var(--accent); }
     }).join("") + '</div>';
   }
   function statusPill(s) {
-    var label = { offen: "Offen", angenommen: "Angenommen", abgelehnt: "Abgelehnt", besetzt: "Besetzt", live: "Veröffentlicht" }[s] || s;
+    var label = { offen: "Offen", angenommen: "Angenommen", abgelehnt: "Abgelehnt", abgelaufen: "Frist abgelaufen", besetzt: "Besetzt", live: "Veröffentlicht" }[s] || s;
+    if (s === "abgelaufen") s = "abgelehnt";
     return '<span class="status s-' + esc(s) + '">' + label + '</span>';
+  }
+  function dueLine(i) {
+    var st = V.effectiveStatus(i);
+    if (st === "abgelaufen") return "Keine Antwort innerhalb der Frist";
+    if (st !== "offen") return "";
+    var d = V.deadline(i.created_at), left = Math.ceil((d - new Date()) / 864e5);
+    return "Antwort bis " + V.fmtDate(d) + (left <= 1 ? " (morgen)" : "");
   }
   function emptyState(title, text, action) {
     return '<div class="empty"><div class="fl"><span data-flower="0.3" data-size="56"></span></div><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' + (action || "") + '</div>';
@@ -306,6 +320,8 @@ a.item:hover .t { color: var(--accent); }
     var p = String(n || "").trim().split(/\s+/);
     return ((p[0] || "")[0] || "·").toUpperCase() + ((p[1] || "")[0] || "").toUpperCase();
   }
+  // Im Live-Betrieb maskiert schon die Datenbank (Ansicht consultant_directory); im Testmodus die App.
+  function shownName(c, revealed) { return V.live ? c.name : V.publicName(c, revealed); }
   function firstName() { return String(profile && profile.name || "").split(" ")[0]; }
   function isCompany() { return profile && profile.role === "unternehmen"; }
   function fail(e) { toast(e && e.message ? e.message : "Das hat nicht geklappt."); console.error(e); }
@@ -372,6 +388,9 @@ a.item:hover .t { color: var(--accent); }
       [!!p.rate, "Tagessatz"],
       [!!p.available_from, "Verfügbar ab"],
       [!!p.remote, "Arbeitsmodell"],
+      [(p.roles || []).length > 0, "Ihre Rolle (Berater, Entwickler, …)"],
+      [(p.releases || []).length > 0, "Releases (S/4HANA, ECC, …)"],
+      [(p.languages || []).length > 0, "Sprachen"],
       [!!(p.about && p.about.length > 30), "Ein paar Sätze über Sie"]
     ];
     var done = checks.filter(function (c) { return c[0]; }).length;
@@ -387,13 +406,14 @@ a.item:hover .t { color: var(--accent); }
         return Promise.all(projects.map(function (p) { return api.interestsForProject(p.id); })).then(function (ints) {
           var all = [];
           ints.forEach(function (list, i) { list.forEach(function (x) { x._p = projects[i]; all.push(x); }); });
-          var fresh = all.filter(function (x) { return x.status === "offen" && x.initiator === "berater"; });
+          var fresh = all.filter(function (x) { return V.effectiveStatus(x) === "offen" && x.initiator === "berater"; });
           var html = '<div class="head"><div><h1>Hallo' + (firstName() ? ", " + esc(firstName()) : "") + '</h1><p>' + esc(profile.company || "Ihr Unternehmen") + '</p></div>' +
             '<a class="btn btn-primary" href="#/neu">Projekt veröffentlichen</a></div><div class="grid two"><div class="grid">';
           html += '<section class="card"><h2>Neue Interessen</h2>';
           html += fresh.length
             ? '<div class="list">' + fresh.slice(0, 6).map(function (x) {
-                return '<a class="item" href="#/projekt/' + esc(x.project_id) + '"><span class="avatar">' + esc(initials(x.consultant_name)) + '</span><div class="body"><div class="t">' + esc(x.consultant_name) + '</div><div class="m">für „' + esc(x._p.title) + '“ · ' + V.fmtDate(x.created_at) + '</div></div>' + IC.chev + '</a>';
+                var nm = x.anonymous ? V.publicName({ name: x.consultant_name, anonymous: true }) : x.consultant_name;
+                return '<a class="item" href="#/projekt/' + esc(x.project_id) + '"><span class="avatar">' + esc(initials(x.consultant_name)) + '</span><div class="body"><div class="t">' + esc(nm) + '</div><div class="m">für „' + esc(x._p.title) + '“ · ' + esc(dueLine(x)) + '</div></div>' + IC.chev + '</a>';
               }).join("") + '</div>'
             : '<p class="muted" style="margin:0">Noch keine. Sobald sich Berater für Ihre Projekte interessieren, sehen Sie es hier.</p>';
           html += '</section></div><section class="card"><h2>Ihre Projekte</h2>';
@@ -413,13 +433,13 @@ a.item:hover .t { color: var(--accent); }
     Promise.all([api.listProjects(), api.interestsForConsultant(me.id)]).then(function (r) {
       var projects = r[0], ints = r[1], comp = completeness(profile);
       var ranked = projects.map(function (p) { return { p: p, m: V.match(profile, p) }; }).sort(function (a, b) { return b.m.score - a.m.score; });
-      var invites = ints.filter(function (x) { return x.initiator === "unternehmen" && x.status === "offen"; });
+      var invites = ints.filter(function (x) { return x.initiator === "unternehmen" && V.effectiveStatus(x) === "offen"; });
       var html = '<div class="head"><div><h1>Hallo' + (firstName() ? ", " + esc(firstName()) : "") + '</h1><p>' +
         (projects.length ? projects.length + (projects.length === 1 ? " offenes SAP-Projekt" : " offene SAP-Projekte") + " im Netzwerk" : "Ihr SAP-Netzwerk") + '</p></div></div>';
       html += '<div class="grid two"><div class="grid">';
       if (invites.length) {
         html += '<section class="card"><h2>Einladungen</h2><p class="sub">Unternehmen, die Sie für ein Projekt angefragt haben.</p><div class="list">' + invites.map(function (x) {
-          return '<div class="item"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + ' · ' + V.fmtDate(x.created_at) + '</div>' +
+          return '<div class="item"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + ' · ' + esc(dueLine(x)) + '</div>' +
             (x.message ? '<p class="small" style="margin:8px 0 0">' + esc(x.message) + '</p>' : '') +
             '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="accept" data-id="' + esc(x.id) + '">Annehmen</button><button class="btn btn-plain btn-sm" data-act="decline" data-id="' + esc(x.id) + '">Ablehnen</button><a class="btn btn-plain btn-sm" href="#/projekt/' + esc(x.project_id) + '">Projekt ansehen</a></div></div></div>';
         }).join("") + '</div></section>';
@@ -435,14 +455,38 @@ a.item:hover .t { color: var(--accent); }
         }).join("") + '</div>' + (ranked.length > 5 ? '<a class="btn btn-plain" href="#/projekte" style="margin-top:8px">Alle ' + ranked.length + ' Projekte ›</a>' : '');
       }
       html += '</section></div><div class="grid">';
+      // Verfügbarkeit mit einem Tipp
+      var av = profile.available_from, stale = profile.updated_at && (new Date() - new Date(profile.updated_at)) / 864e5 > 30;
+      html += '<section class="card"><h2>Verfügbarkeit</h2><p class="sub">' + (av ? (new Date(av) <= new Date() ? "Sofort verfügbar" : "Verfügbar ab " + V.fmtDate(av)) : "Noch nicht angegeben") +
+        (profile.workload_max ? " · bis " + profile.workload_max + " %" : "") + '</p>' +
+        (stale ? '<p class="note warn" style="margin:0 0 12px">Seit über 30 Tagen nicht aktualisiert. Stimmt das noch?</p>' : '') +
+        '<div class="pick"><button type="button" data-act="avail" data-days="0">Ab sofort</button><button type="button" data-act="avail" data-days="30">In 1 Monat</button><button type="button" data-act="avail" data-days="90">In 3 Monaten</button><button type="button" data-act="avail" data-days="pick">Datum wählen</button></div></section>';
+      // Score-Tipps: welches Modul im Profil brächte die meisten Projekte über 70?
+      var tip = null;
+      if ((profile.modules || []).length && projects.length) {
+        var gain = {};
+        projects.forEach(function (p) {
+          var base = V.match(profile, p).score;
+          if (base >= 70) return;
+          (p.modules || []).forEach(function (m) {
+            if ((profile.modules || []).indexOf(m) >= 0) return;
+            var tryP = Object.assign({}, profile, { modules: profile.modules.concat([m]) });
+            if (V.match(tryP, p).score >= 70) gain[m] = (gain[m] || 0) + 1;
+          });
+        });
+        var best = Object.keys(gain).sort(function (a, b) { return gain[b] - gain[a]; })[0];
+        if (best) tip = { m: best, n: gain[best] };
+      }
+      if (tip) html += '<section class="card"><h2>Tipp für Ihren Score</h2><p style="margin:0 0 12px">Mit <b>' + esc(V.moduleName(tip.m)) + '</b> im Profil kämen Sie bei ' + (tip.n === 1 ? "einem offenen Projekt" : tip.n + " offenen Projekten") + ' auf mindestens 70. Nur eintragen, wenn Sie die Erfahrung wirklich haben.</p><a class="btn btn-soft" href="#/profil">Profil ergänzen</a></section>';
       html += '<section class="card"><h2>Ihr Profil</h2><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="muted small">' + comp.pct + ' % vollständig</span>' +
         (profile.visible === false ? '<span class="status s-abgelehnt">Unsichtbar</span>' : '<span class="status s-live">Für Unternehmen sichtbar</span>') + '</div>' +
         '<div class="bar"><i style="transform:scaleX(' + (comp.pct / 100) + ')"></i></div>' +
         (comp.open.length ? '<ul class="todo">' + comp.open.slice(0, 3).map(function (t) { return '<li><span class="ic no" style="width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px">+</span>' + esc(t) + '</li>'; }).join("") + '</ul>' : '') +
         '<a class="btn btn-soft btn-block" href="#/profil" style="margin-top:14px">Profil bearbeiten</a></section>';
-      var mine = ints.filter(function (x) { return x.initiator === "berater" || x.status !== "offen"; });
+      var mine = ints.filter(function (x) { return x.initiator === "berater" || V.effectiveStatus(x) !== "offen"; });
       html += '<section class="card"><h2>Ihre Anfragen</h2>' + (mine.length ? '<div class="list">' + mine.map(function (x) {
-        return '<a class="item" href="#/projekt/' + esc(x.project_id) + '"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + '</div></div>' + statusPill(x.status) + '</a>';
+        var dl = dueLine(x);
+        return '<a class="item" href="#/projekt/' + esc(x.project_id) + '"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + (dl ? " · " + esc(dl) : "") + '</div></div>' + statusPill(V.effectiveStatus(x)) + '</a>';
       }).join("") + '</div>' : '<p class="muted" style="margin:0">Noch keine. Bekunden Sie Interesse an einem Projekt, dann sehen Sie hier, wie es weitergeht.</p>') + '</section>';
       html += '</div></div>';
       set(html);
@@ -499,6 +543,11 @@ a.item:hover .t { color: var(--accent); }
     if (p.remote) f.push(["Arbeitsmodell", V.REMOTE[p.remote] + (p.location ? ", " + p.location : "")]);
     else if (p.location) f.push(["Ort", p.location]);
     if (p.rate_max) f.push(["Budget", "bis " + V.fmtEuro(p.rate_max) + " / Tag"]);
+    if (p.role) f.push(["Rolle", V.ROLES[p.role]]);
+    if (p.release) f.push(["Release", V.RELEASES[p.release]]);
+    if (p.client_type) f.push(["Auftraggeber", V.CLIENT[p.client_type]]);
+    if (p.language && p.language !== "de") f.push(["Projektsprache", V.LANGS[p.language]]);
+    if (p.industry) f.push(["Branche", p.industry]);
     return f.length ? '<dl class="facts">' + f.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join("") + '</dl>' : "";
   }
   function viewProject(id) {
@@ -522,10 +571,10 @@ a.item:hover .t { color: var(--accent); }
         }
         html += '<section class="card">';
         if (isCompany()) html += '<p class="muted" style="margin:0">Dieses Projekt gehört einem anderen Unternehmen.</p>';
-        else if (!mine) html += '<h2>Interesse?</h2><p class="sub">Das Unternehmen sieht Ihr Profil, Ihren Match Score und Ihre E-Mail-Adresse.</p><button class="btn btn-primary btn-block" data-act="interest" data-id="' + esc(p.id) + '">Interesse bekunden</button>';
+        else if (!mine) html += '<h2>Interesse?</h2><p class="sub">' + (profile.anonymous ? "Das Unternehmen sieht Ihr Profil ohne Namen und Ihren Match Score. Name und E-Mail erst, wenn es den Kontakt freigibt." : "Das Unternehmen sieht Ihr Profil, Ihren Match Score und nach Freigabe Ihre E-Mail-Adresse.") + ' Antwort innerhalb von ' + V.DEADLINE_DAYS + ' Werktagen.</p><button class="btn btn-primary btn-block" data-act="interest" data-id="' + esc(p.id) + '">Interesse bekunden</button>';
         else if (mine.status === "angenommen") html += '<h2>Kontakt freigegeben</h2>' + statusPill("angenommen") + '<p style="margin:12px 0 0">Schreiben Sie direkt an <a href="mailto:' + esc(mine.company_email) + '">' + esc(mine.company_email) + '</a>.</p>';
-        else if (mine.initiator === "unternehmen" && mine.status === "offen") html += '<h2>Sie wurden eingeladen</h2><p class="sub">' + esc(mine.company_name) + ' möchte Sie für dieses Projekt.</p><div class="row"><button class="btn btn-primary" data-act="accept" data-id="' + esc(mine.id) + '">Annehmen</button><button class="btn btn-plain" data-act="decline" data-id="' + esc(mine.id) + '">Ablehnen</button></div>';
-        else html += '<h2>Ihre Anfrage</h2>' + statusPill(mine.status) + '<p class="small muted" style="margin:10px 0 0">Gesendet am ' + V.fmtDate(mine.created_at) + (mine.status === "offen" ? ". Sie hören vom Unternehmen, sobald es antwortet." : ".") + '</p>';
+        else if (mine.initiator === "unternehmen" && V.effectiveStatus(mine) === "offen") html += '<h2>Sie wurden eingeladen</h2><p class="sub">' + esc(mine.company_name) + ' möchte Sie für dieses Projekt.</p><div class="row"><button class="btn btn-primary" data-act="accept" data-id="' + esc(mine.id) + '">Annehmen</button><button class="btn btn-plain" data-act="decline" data-id="' + esc(mine.id) + '">Ablehnen</button></div>';
+        else html += '<h2>Ihre Anfrage</h2>' + statusPill(V.effectiveStatus(mine)) + '<p class="small muted" style="margin:10px 0 0">Gesendet am ' + V.fmtDate(mine.created_at) + (V.effectiveStatus(mine) === "offen" ? ". " + esc(dueLine(mine)) + "." : V.effectiveStatus(mine) === "abgelaufen" ? ". Das Unternehmen hat nicht innerhalb der Frist geantwortet." : ".") + '</p>';
         html += '</section></div></div>';
         set(html);
       });
@@ -544,146 +593,277 @@ a.item:hover .t { color: var(--accent); }
         .filter(function (x) { return x.m.score >= 50; })
         .sort(function (a, b) { return b.m.score - a.m.score; }).slice(0, 8);
       var html = '<a class="back" href="#/projekte">‹ Meine Projekte</a><div class="head"><div><h1>' + esc(p.title) + '</h1><p>' + statusPill(p.status === "offen" ? "live" : p.status) + '</p></div>' +
-        '<div class="row"><a class="btn btn-soft" href="#/projekt/' + esc(p.id) + '/bearbeiten">Bearbeiten</a>' +
+        '<div class="row"><a class="btn btn-soft" href="#/projekt/' + esc(p.id) + '/bearbeiten">Bearbeiten</a><a class="btn btn-plain" href="#/neu?von=' + esc(p.id) + '">Kopieren</a>' +
         '<button class="btn btn-plain" data-act="toggle" data-id="' + esc(p.id) + '">' + (p.status === "offen" ? "Als besetzt markieren" : "Wieder veröffentlichen") + '</button></div></div>';
-      html += '<div class="grid two"><div class="grid"><section class="card"><h2>Anfragen</h2>';
+      html += '<div class="grid two"><div class="grid"><section class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Anfragen</h2>' +
+        '<button class="btn btn-soft btn-sm" data-act="compare" id="cmp-btn" disabled>Vergleichen</button></div>';
       html += ints.length ? '<div class="list">' + ints.map(function (x) {
-        var c = byId[x.consultant_id], sc = c ? V.match(c, p).score : null;
-        var who = '<div class="t">' + esc(x.consultant_name) + '</div><div class="m">' + esc(c && c.headline || "") + '</div>';
+        var c = byId[x.consultant_id], sc = c ? V.match(c, p).score : null, st = V.effectiveStatus(x);
+        var nm = c ? shownName(c, x.status === "angenommen") : x.consultant_name;
+        var who = '<div class="t">' + esc(nm) + '</div><div class="m">' + esc(c && c.headline || "") + (dueLine(x) ? (c && c.headline ? " · " : "") + esc(dueLine(x)) : "") + '</div>';
         var act = "";
-        if (x.status === "offen" && x.initiator === "berater") act = '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="accept" data-id="' + esc(x.id) + '">Kontakt freigeben</button><button class="btn btn-plain btn-sm" data-act="decline" data-id="' + esc(x.id) + '">Absagen</button></div>';
+        if (st === "offen" && x.initiator === "berater") act = '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="accept" data-id="' + esc(x.id) + '">Kontakt freigeben</button><button class="btn btn-plain btn-sm" data-act="decline" data-id="' + esc(x.id) + '">Absagen</button></div>';
         else if (x.status === "angenommen") act = '<p class="small" style="margin:8px 0 0">E-Mail: <a href="mailto:' + esc(x.consultant_email) + '">' + esc(x.consultant_email) + '</a></p>';
         else if (x.initiator === "unternehmen") act = '<p class="small muted" style="margin:8px 0 0">Von Ihnen eingeladen am ' + V.fmtDate(x.created_at) + '</p>';
-        return '<div class="item">' + (sc != null ? ring(sc) : '<span class="avatar">' + esc(initials(x.consultant_name)) + '</span>') + '<div class="body">' + who +
-          (x.message ? '<p class="small" style="margin:8px 0 0">' + esc(x.message) + '</p>' : '') + act + '</div>' + statusPill(x.status) + '</div>';
+        return '<div class="item">' + (sc != null ? ring(sc) : '<span class="avatar">' + esc(initials(nm)) + '</span>') + '<div class="body">' + who +
+          (x.message ? '<p class="small" style="margin:8px 0 0">' + esc(x.message) + '</p>' : '') + act +
+          (c ? '<label class="small muted" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" data-cmp="' + esc(c.id) + '" style="accent-color:var(--accent)"> zum Vergleich</label>' : '') +
+          '</div>' + statusPill(st) + '</div>';
       }).join("") + '</div>' : '<p class="muted" style="margin:0">Noch keine Anfragen. Laden Sie passende Berater rechts direkt ein.</p>';
       html += '</section><section class="card"><h2>Projekt</h2>' + chips(p.modules) + '<div style="height:16px"></div>' + facts(p) +
         (p.description ? '<p class="prose" style="margin-top:16px">' + esc(p.description) + '</p>' : '') + '</section></div>';
       html += '<div class="grid"><section class="card"><h2>Passende Berater</h2><p class="sub">Ab einem Match Score von 50, beste zuerst.</p>';
       html += top.length ? '<div class="list">' + top.map(function (x) {
         var a = asked[x.c.id];
-        return '<div class="item">' + ring(x.m.score) + '<div class="body"><div class="t">' + esc(x.c.name) + '</div><div class="m">' + esc(x.c.headline || "") + '</div>' + chips(x.c.modules, p.modules) + '</div>' +
-          (a ? statusPill(a.status) : '<button class="btn btn-soft btn-sm" data-act="invite" data-id="' + esc(x.c.id) + '" data-name="' + esc(x.c.name) + '">Einladen</button>') + '</div>';
+        var nm = shownName(x.c, false);
+        return '<div class="item">' + ring(x.m.score) + '<div class="body"><div class="t">' + esc(nm) + '</div><div class="m">' + esc(x.c.headline || "") + '</div>' + chips(x.c.modules, p.modules) +
+          '<label class="small muted" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" data-cmp="' + esc(x.c.id) + '" style="accent-color:var(--accent)"> zum Vergleich</label></div>' +
+          (a ? statusPill(a.status) : '<button class="btn btn-soft btn-sm" data-act="invite" data-id="' + esc(x.c.id) + '" data-name="' + esc(nm) + '">Einladen</button>') + '</div>';
       }).join("") + '</div>' : '<p class="muted" style="margin:0">' + (ints.length ? "Keine weiteren passenden Berater im Netzwerk." : "Noch keine Berater mit passendem Profil im Netzwerk.") + '</p>';
       html += '</section></div></div>';
       set(html);
-      view._project = p;
+      view._project = p; view._people = byId;
+      view.querySelectorAll("[data-cmp]").forEach(function (cb) {
+        cb.addEventListener("change", function () {
+          var n = view.querySelectorAll("[data-cmp]:checked").length, b = $("cmp-btn");
+          b.disabled = n < 2; b.textContent = n >= 2 ? "Vergleichen (" + n + ")" : "Vergleichen";
+          if (n > 4) { cb.checked = false; toast("Höchstens vier Kandidaten nebeneinander."); }
+        });
+      });
     }).catch(fail);
+  }
+
+  /* ================= Formular-Bausteine ================= */
+  function opts(obj) { return Object.keys(obj).map(function (k) { return [k, obj[k]]; }); }
+  function pickGroup(name, options, selected, label) {
+    selected = selected || [];
+    return '<div class="pick" data-pick="' + name + '" role="group" aria-label="' + esc(label || name) + '">' + options.map(function (o) {
+      var k = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o, title = Array.isArray(o) && o[2] ? ' title="' + esc(o[2]) + '"' : '';
+      return '<button type="button" data-key="' + esc(k) + '" aria-pressed="' + (selected.indexOf(k) >= 0) + '"' + title + '>' + esc(l) + '</button>';
+    }).join("") + '</div>';
+  }
+  function picked(form, name) {
+    return Array.prototype.map.call(form.querySelectorAll('[data-pick="' + name + '"] button[aria-pressed="true"]'), function (b) { return b.getAttribute("data-key"); });
+  }
+  function selectEl(id, obj, val, empty) {
+    return '<select id="' + id + '">' + (empty ? '<option value="">' + esc(empty) + '</option>' : '') + opts(obj).map(function (o) {
+      return '<option value="' + esc(o[0]) + '"' + (val === o[0] ? " selected" : "") + '>' + esc(o[1]) + '</option>';
+    }).join("") + '</select>';
+  }
+  function bindPicks(form, single) {
+    form.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pick] button"); if (!b) return;
+      var grp = b.closest("[data-pick]");
+      if (single && single.indexOf(grp.getAttribute("data-pick")) >= 0) grp.querySelectorAll("button").forEach(function (x) { if (x !== b) x.setAttribute("aria-pressed", "false"); });
+      b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
+    });
+  }
+  var MODS = V.MODULES.map(function (m) { return [m[0], m[0], m[1]]; });
+  var INDS = V.INDUSTRIES.map(function (i) { return [i, i]; });
+  function val(id) { var el = $(id); return el ? el.value.trim() : ""; }
+  function num(id) { var v = val(id); return v ? Number(v) : null; }
+  function recognized(list) {
+    return list.length ? '<p class="note ok" style="margin:0">Erkannt: ' + esc(list.join(", ")) + '. Bitte kurz prüfen und ergänzen.</p>' : '<p class="note warn" style="margin:0">Im Text war nichts Eindeutiges zu erkennen. Bitte die Felder von Hand ausfüllen.</p>';
   }
 
   /* ================= Projekt anlegen / bearbeiten ================= */
   function viewProjectForm(id) {
     if (!isCompany()) { location.hash = "#/"; return; }
+    var from = (location.hash.match(/[?&]von=([^&]+)/) || [])[1];
     loading();
-    (id ? api.getProject(id) : Promise.resolve(null)).then(function (p) {
-      if (id && (!p || p.owner !== me.id)) { location.hash = "#/projekte"; return; }
-      p = p || { modules: [], remote: "hybrid", workload: 100 };
-      var sel = (p.modules || []).slice();
-      var html = '<a class="back" href="' + (id ? "#/projekt/" + esc(id) : "#/projekte") + '">‹ Zurück</a><div class="head"><div><h1>' + (id ? "Projekt bearbeiten" : "Neues Projekt") + '</h1>' +
-        (id ? '' : '<p>Berater sehen sofort, wie gut sie passen. Kostenlos.</p>') + '</div></div>';
+    (id ? api.getProject(id) : from ? api.getProject(from) : Promise.resolve(null)).then(function (src) {
+      if (id && (!src || src.owner !== me.id)) { location.hash = "#/projekte"; return; }
+      var p;
+      if (id) p = src;
+      else if (src && src.owner === me.id) { p = Object.assign({}, src); delete p.id; delete p.created_at; p.status = "offen"; p.title = src.title + " (Kopie)"; }
+      else p = { modules: [], remote: "hybrid", workload: 100, language: "de" };
+      render(p, null);
+    }).catch(fail);
+
+    function render(p, found) {
+      var back = id ? "#/projekt/" + esc(id) : "#/projekte";
+      var html = '<a class="back" href="' + back + '">‹ Zurück</a><div class="head"><div><h1>' + (id ? "Projekt bearbeiten" : "Neues Projekt") + '</h1>' +
+        (id ? '' : '<p>Passende Berater sehen sofort ihren Match Score. Kostenlos.</p>') + '</div></div><div class="grid">';
+      if (!id) html += '<section class="card"><h2>Ausschreibung einfügen</h2><p class="sub">Text aus E-Mail oder Dokument einfügen. vlori füllt die Felder vor, Sie prüfen nur.</p>' +
+        '<div class="field"><label class="sr" for="p-paste">Ausschreibungstext</label><textarea id="p-paste" style="min-height:110px" placeholder="z. B. SAP MM/SD Berater für S/4HANA-Einführung, Start 01.03., 9 Monate, 80 % Auslastung, 60 % remote, Köln …"></textarea></div>' +
+        '<div class="actions"><button class="btn btn-soft" type="button" id="p-parse">Felder ausfüllen</button></div>' + (found ? '<div style="margin-top:14px">' + recognized(found) + '</div>' : '') + '</section>';
       html += '<form class="card form" id="pform" novalidate>' +
         '<div class="field"><label for="p-title">Titel</label><input id="p-title" maxlength="120" value="' + esc(p.title) + '" placeholder="z. B. SAP MM/SD Berater für S/4HANA-Einführung"><p class="err" id="e-title"></p></div>' +
-        '<div class="field"><span class="lbl">SAP-Module</span><div class="pick" id="p-mods">' + V.MODULES.map(function (m) {
-          return '<button type="button" data-mod="' + m[0] + '" aria-pressed="' + (sel.indexOf(m[0]) >= 0) + '" title="' + esc(m[1]) + '">' + m[0] + '</button>';
-        }).join("") + '</div><p class="err" id="e-mods"></p></div>' +
-        '<div class="field"><label for="p-skills">Gesuchte Erfahrung <span class="opt">optional</span></label><input id="p-skills" value="' + esc(p.skills) + '" placeholder="z. B. S/4HANA, IDoc, Chargen, Rollout"><p class="hint">Stichworte, mit Komma getrennt. Sie fließen in den Match Score ein.</p></div>' +
+        '<div class="two"><div class="field"><label for="p-client">Auftraggeber</label>' + selectEl("p-client", V.CLIENT, p.client_type, "Bitte wählen") + '<p class="hint">Berater sehen, ob sie direkt beim Endkunden arbeiten.</p><p class="err" id="e-client"></p></div>' +
+        '<div class="field"><label for="p-role">Gesuchte Rolle</label>' + selectEl("p-role", V.ROLES, p.role, "Bitte wählen") + '<p class="err" id="e-role"></p></div></div>' +
+        '<div class="field"><span class="lbl">SAP-Module</span>' + pickGroup("mods", MODS, p.modules, "SAP-Module") + '<p class="err" id="e-mods"></p></div>' +
+        '<div class="two"><div class="field"><label for="p-release">Release</label>' + selectEl("p-release", V.RELEASES, p.release, "Egal") + '</div>' +
+        '<div class="field"><label for="p-lang">Projektsprache</label>' + selectEl("p-lang", V.LANGS, p.language || "de") + '</div></div>' +
+        '<div class="field"><label for="p-skills">Gesuchte Erfahrung <span class="opt">optional</span></label><input id="p-skills" value="' + esc(p.skills) + '" placeholder="z. B. S/4HANA, IDoc, Chargen, Rollout"><p class="hint">Stichworte mit Komma. Sie fließen in den Match Score ein.</p></div>' +
         '<div class="two"><div class="field"><label for="p-start">Start</label><input id="p-start" type="date" value="' + esc(p.start) + '"></div>' +
         '<div class="field"><label for="p-dur">Dauer in Monaten <span class="opt">optional</span></label><input id="p-dur" type="number" inputmode="numeric" min="1" max="60" value="' + esc(p.duration) + '"></div></div>' +
-        '<div class="two"><div class="field"><label for="p-remote">Arbeitsmodell</label><select id="p-remote">' + Object.keys(V.REMOTE).map(function (k) { return '<option value="' + k + '"' + (p.remote === k ? " selected" : "") + '>' + V.REMOTE[k] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="two"><div class="field"><label for="p-remote">Arbeitsmodell</label>' + selectEl("p-remote", V.REMOTE, p.remote) + '</div>' +
         '<div class="field"><label for="p-loc">Ort <span class="opt">optional</span></label><input id="p-loc" value="' + esc(p.location) + '" placeholder="z. B. Köln"></div></div>' +
         '<div class="two"><div class="field"><label for="p-work">Auslastung in %</label><input id="p-work" type="number" inputmode="numeric" min="10" max="100" step="10" value="' + esc(p.workload) + '"></div>' +
-        '<div class="field"><label for="p-rate">Budget pro Tag in € <span class="opt">optional</span></label><input id="p-rate" type="number" inputmode="numeric" min="0" step="10" value="' + esc(p.rate_max) + '"></div></div>' +
-        '<div class="field"><label for="p-desc">Beschreibung</label><textarea id="p-desc" maxlength="4000" placeholder="Was ist das Ziel, wie sieht das Team aus, was ist schon da?">' + esc(p.description) + '</textarea><p class="err" id="e-desc"></p></div>' +
-        '<div class="actions"><button class="btn btn-primary" type="submit">' + (id ? "Speichern" : "Veröffentlichen") + '</button><a class="btn btn-plain" href="' + (id ? "#/projekt/" + esc(id) : "#/projekte") + '">Abbrechen</a></div></form>';
+        '<div class="field"><label for="p-rate">Budget pro Tag in €</label><input id="p-rate" type="number" inputmode="numeric" min="100" step="10" value="' + esc(p.rate_max) + '"><p class="hint">Pflicht: Berater sehen vorher, ob es passt.</p><p class="err" id="e-rate"></p></div></div>' +
+        '<div class="field"><label for="p-ind">Branche <span class="opt">optional</span></label>' + selectEl("p-ind", V.INDUSTRIES.reduce(function (o, i) { o[i] = i; return o; }, {}), p.industry, "Keine Angabe") + '</div>' +
+        '<div class="field"><label for="p-desc">Beschreibung</label><textarea id="p-desc" maxlength="4000" placeholder="Ziel, Team, Stand des Projekts">' + esc(p.description) + '</textarea><p class="err" id="e-desc"></p></div>' +
+        '<div class="actions"><button class="btn btn-primary" type="submit">' + (id ? "Speichern" : "Veröffentlichen") + '</button><a class="btn btn-plain" href="' + back + '">Abbrechen</a></div></form></div>';
       set(html);
-      $("p-mods").addEventListener("click", function (e) {
-        var b = e.target.closest("button[data-mod]"); if (!b) return;
-        var k = b.getAttribute("data-mod"), i = sel.indexOf(k);
-        if (i >= 0) sel.splice(i, 1); else sel.push(k);
-        b.setAttribute("aria-pressed", i < 0);
+      var form = $("pform");
+      bindPicks(form);
+      if ($("p-parse")) $("p-parse").addEventListener("click", function () {
+        var t = $("p-paste").value;
+        if (t.trim().length < 20) { toast("Bitte erst einen Ausschreibungstext einfügen."); $("p-paste").focus(); return; }
+        var cur = collect(), x = V.parseProject(t), list = [];
+        var merged = Object.assign({}, cur);
+        function take(k, label, show) { if (x[k] != null && x[k] !== "" && !(Array.isArray(x[k]) && !x[k].length)) { merged[k] = x[k]; list.push(show ? label + " " + show : label); } }
+        if (!cur.title) take("title", "Titel");
+        if (x.modules.length) { merged.modules = Array.from(new Set((cur.modules || []).concat(x.modules))); list.push("Module " + x.modules.join(", ")); }
+        take("role", "Rolle"); take("release", "Release"); take("skills", "Erfahrung"); take("start", "Start"); take("duration", "Dauer");
+        take("remote", "Arbeitsmodell"); take("location", "Ort"); take("workload", "Auslastung"); take("rate_max", "Budget"); take("language", "Sprache");
+        take("industry", "Branche"); take("client_type", "Auftraggeber");
+        if (!cur.description) merged.description = t.trim().slice(0, 4000);
+        var pasted = t;
+        render(merged, list);
+        if ($("p-paste")) $("p-paste").value = pasted;
       });
-      $("pform").addEventListener("submit", function (e) {
+      form.addEventListener("submit", function (e) {
         e.preventDefault();
-        var title = $("p-title").value.trim(), desc = $("p-desc").value.trim(), ok = true;
-        $("e-title").textContent = title.length < 5 ? "Bitte einen aussagekräftigen Titel eintragen." : "";
-        $("e-mods").textContent = sel.length ? "" : "Bitte mindestens ein Modul wählen.";
-        $("e-desc").textContent = desc.length < 30 ? "Bitte das Projekt in ein paar Sätzen beschreiben." : "";
-        $("p-title").setAttribute("aria-invalid", title.length < 5); $("p-desc").setAttribute("aria-invalid", desc.length < 30);
-        if (title.length < 5 || !sel.length || desc.length < 30) ok = false;
-        if (!ok) { var first = view.querySelector('.err:not(:empty)'); if (first) first.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); return; }
-        var num = function (id) { var v = $(id).value; return v ? Number(v) : null; };
-        var rec = {
-          owner: me.id, company: profile.company || "", title: title, modules: sel, skills: $("p-skills").value.trim(),
-          start: $("p-start").value || null, duration: num("p-dur"), remote: $("p-remote").value, location: $("p-loc").value.trim(),
-          workload: num("p-work"), rate_max: num("p-rate"), description: desc, status: p.status || "offen"
-        };
-        if (id) rec.id = id;
-        var btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;
-        api.saveProject(rec).then(function (saved) {
-          toast(id ? "Gespeichert" : "Projekt ist veröffentlicht");
+        var r = collect(), bad = false;
+        function err(k, msg) { $("e-" + k).textContent = msg || ""; if (msg) bad = true; }
+        err("title", r.title.length < 5 ? "Bitte einen aussagekräftigen Titel eintragen." : "");
+        err("client", r.client_type ? "" : "Bitte angeben, für wen das Projekt ist.");
+        err("role", r.role ? "" : "Bitte die gesuchte Rolle wählen.");
+        err("mods", r.modules.length ? "" : "Bitte mindestens ein Modul wählen.");
+        err("rate", r.rate_max ? "" : "Bitte ein Budget pro Tag angeben.");
+        err("desc", (r.description || "").length < 30 ? "Bitte das Projekt in ein paar Sätzen beschreiben." : "");
+        if (bad) { var first = view.querySelector('.err:not(:empty)'); if (first) first.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); return; }
+        r.owner = me.id; r.company = profile.company || ""; r.status = p.status || "offen";
+        if (id) r.id = id;
+        var btn = form.querySelector('[type="submit"]'); btn.disabled = true;
+        api.saveProject(r).then(function (saved) {
+          toast(id ? "Gespeichert" : "Veröffentlicht. Hier sind die passenden Berater.");
           location.hash = "#/projekt/" + saved.id;
-        }).catch(function (err) { btn.disabled = false; fail(err); });
+        }).catch(function (err2) { btn.disabled = false; fail(err2); });
       });
-    }).catch(fail);
+      function collect() {
+        return {
+          title: val("p-title"), client_type: val("p-client") || null, role: val("p-role") || null, modules: picked(form, "mods"),
+          release: val("p-release") || null, language: val("p-lang") || "de", skills: val("p-skills"), start: val("p-start") || null,
+          duration: num("p-dur"), remote: val("p-remote"), location: val("p-loc"), workload: num("p-work"), rate_max: num("p-rate"),
+          industry: val("p-ind") || null, description: val("p-desc")
+        };
+      }
+    }
   }
 
   /* ================= Profil ================= */
+  var pdfLib = null;
+  function readPdf(file) {
+    function go(lib) {
+      return file.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; }).then(function (doc) {
+        var pages = [];
+        for (var i = 1; i <= Math.min(doc.numPages, 8); i++) pages.push(doc.getPage(i).then(function (pg) { return pg.getTextContent(); }).then(function (c) { return c.items.map(function (it) { return it.str + (it.hasEOL ? "\n" : " "); }).join(""); }));
+        return Promise.all(pages).then(function (t) { return t.join("\n"); });
+      });
+    }
+    if (pdfLib) return go(pdfLib);
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      s.onload = function () { pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; res(go(pdfLib)); };
+      s.onerror = function () { rej(new Error("Das PDF konnte nicht gelesen werden. Bitte den Text kopieren und einfügen.")); };
+      document.head.appendChild(s);
+    });
+  }
+
   function viewProfile() {
-    var p = profile, sel = (p.modules || []).slice();
-    var html = '<div class="head"><div><h1>' + (isCompany() ? "Unternehmen" : "Ihr Profil") + '</h1><p>' +
-      (isCompany() ? "So erscheinen Sie bei Beratern." : "Je genauer, desto besser der Match Score.") + '</p></div></div>';
-    html += '<form class="card form" id="prof" novalidate>';
-    html += '<div class="field"><label for="f-name">' + (isCompany() ? "Ihr Name (Ansprechpartner/in)" : "Vor- und Nachname") + '</label><input id="f-name" autocomplete="name" value="' + esc(p.name) + '"><p class="err" id="e-name"></p></div>';
-    if (isCompany()) {
-      html += '<div class="field"><label for="f-company">Firmenname</label><input id="f-company" autocomplete="organization" value="' + esc(p.company) + '"><p class="err" id="e-company"></p></div>' +
-        '<div class="field"><label for="f-about">Über das Unternehmen <span class="opt">optional</span></label><textarea id="f-about" maxlength="2000">' + esc(p.about) + '</textarea></div>';
-    } else {
-      html += '<div class="field"><label for="f-head">Überschrift</label><input id="f-head" maxlength="120" value="' + esc(p.headline) + '" placeholder="z. B. SAP MM/SD Berater, S/4HANA, 8 Jahre Erfahrung"></div>' +
-        '<div class="field"><span class="lbl">SAP-Module</span><div class="pick" id="f-mods">' + V.MODULES.map(function (m) {
-          return '<button type="button" data-mod="' + m[0] + '" aria-pressed="' + (sel.indexOf(m[0]) >= 0) + '" title="' + esc(m[1]) + '">' + m[0] + '</button>';
-        }).join("") + '</div></div>' +
+    if (isCompany()) return companyProfile();
+    renderCons(profile, null);
+
+    function renderCons(p, found) {
+      var html = '<div class="head"><div><h1>Ihr Profil</h1><p>Je genauer, desto besser der Match Score.</p></div></div><div class="grid">';
+      html += '<section class="card"><h2>Lebenslauf importieren</h2><p class="sub">PDF hochladen oder Text einfügen. vlori füllt die Felder vor, Sie prüfen nur. Die Datei verlässt Ihr Gerät nicht.</p>' +
+        '<div class="row" style="margin-bottom:12px"><label class="btn btn-soft" for="cv-file" style="cursor:pointer">PDF wählen</label><input id="cv-file" type="file" accept="application/pdf,.pdf,.txt" class="sr"><span class="small muted" id="cv-name"></span></div>' +
+        '<div class="field"><label class="sr" for="cv-text">Lebenslauf als Text</label><textarea id="cv-text" style="min-height:96px" placeholder="… oder hier den Text aus Lebenslauf oder LinkedIn-Profil einfügen"></textarea></div>' +
+        '<div class="actions"><button class="btn btn-soft" type="button" id="cv-parse">Felder ausfüllen</button></div>' + (found ? '<div style="margin-top:14px">' + recognized(found) + '</div>' : '') + '</section>';
+      html += '<form class="card form" id="prof" novalidate>' +
+        '<div class="field"><label for="f-name">Vor- und Nachname</label><input id="f-name" autocomplete="name" value="' + esc(p.name) + '"><p class="err" id="e-name"></p></div>' +
+        '<div class="field"><label for="f-head">Überschrift</label><input id="f-head" maxlength="120" value="' + esc(p.headline) + '" placeholder="z. B. SAP MM/SD Berater, S/4HANA, 8 Jahre Erfahrung"></div>' +
+        '<div class="field"><span class="lbl">SAP-Module</span>' + pickGroup("mods", MODS, p.modules, "SAP-Module") + '</div>' +
+        '<div class="field"><span class="lbl">Rollen</span>' + pickGroup("roles", opts(V.ROLES), p.roles, "Rollen") + '</div>' +
+        '<div class="field"><span class="lbl">Releases</span>' + pickGroup("rels", opts(V.RELEASES), p.releases, "Releases") + '</div>' +
         '<div class="field"><label for="f-skills">Erfahrung in Stichworten</label><input id="f-skills" value="' + esc(p.skills) + '" placeholder="z. B. S/4HANA, IDoc, Chargen, Rollout, Fiori"><p class="hint">Diese Begriffe gleicht vlori mit den Projekten ab.</p></div>' +
         '<div class="two"><div class="field"><label for="f-rate">Tagessatz in €</label><input id="f-rate" type="number" inputmode="numeric" min="0" step="10" value="' + esc(p.rate) + '"></div>' +
         '<div class="field"><label for="f-avail">Verfügbar ab</label><input id="f-avail" type="date" value="' + esc(p.available_from) + '"></div></div>' +
-        '<div class="two"><div class="field"><label for="f-remote">Arbeitsmodell</label><select id="f-remote"><option value="">Bitte wählen</option>' + Object.keys(V.REMOTE).map(function (k) { return '<option value="' + k + '"' + (p.remote === k ? " selected" : "") + '>' + V.REMOTE[k] + '</option>'; }).join("") + '</select></div>' +
-        '<div class="field"><label for="f-loc">Wohnort <span class="opt">optional</span></label><input id="f-loc" value="' + esc(p.location) + '" placeholder="z. B. Köln"></div></div>' +
+        '<div class="two"><div class="field"><label for="f-load">Maximale Auslastung in %</label><input id="f-load" type="number" inputmode="numeric" min="10" max="100" step="10" value="' + esc(p.workload_max) + '" placeholder="100"></div>' +
+        '<div class="field"><label for="f-remote">Arbeitsmodell</label>' + selectEl("f-remote", V.REMOTE, p.remote, "Bitte wählen") + '</div></div>' +
+        '<div class="field"><label for="f-loc">Wohnort <span class="opt">optional</span></label><input id="f-loc" value="' + esc(p.location) + '" placeholder="z. B. Köln"></div>' +
+        '<div class="field"><span class="lbl">Sprachen</span>' + pickGroup("langs", opts(V.LANGS), p.languages, "Sprachen") + '</div>' +
+        '<div class="field"><span class="lbl">Branchen <span class="opt">optional</span></span>' + pickGroup("inds", INDS, p.industries, "Branchen") + '</div>' +
         '<div class="field"><label for="f-about">Über Sie</label><textarea id="f-about" maxlength="2000" placeholder="Branchen, Projekte, Stärken. Ein paar Sätze reichen.">' + esc(p.about) + '</textarea></div>' +
-        '<label class="check"><input type="checkbox" id="f-visible"' + (p.visible !== false ? " checked" : "") + '><span><b>Für Unternehmen sichtbar</b><span>Unternehmen können Sie zu passenden Projekten einladen. Ihre E-Mail sehen sie erst, wenn Sie annehmen.</span></span></label>' +
-        '<label class="check"><input type="checkbox" id="f-fest"' + (p.festanstellung ? " checked" : "") + '><span><b>Offen für Festanstellung</b><span>Nur für den vlori-Suchauftrag. Sie werden vorher immer gefragt.</span></span></label>';
+        '<label class="check"><input type="checkbox" id="f-visible"' + (p.visible !== false ? " checked" : "") + '><span><b>Für Unternehmen sichtbar</b><span>Unternehmen können Sie zu passenden Projekten einladen.</span></span></label>' +
+        '<label class="check"><input type="checkbox" id="f-anon"' + (p.anonymous ? " checked" : "") + '><span><b>Anonym bis zur Freigabe</b><span>Unternehmen sehen nur Ihre Initialen, Module und den Match Score. Name und E-Mail erst, wenn Sie zustimmen.</span></span></label>' +
+        '<label class="check"><input type="checkbox" id="f-fest"' + (p.festanstellung ? " checked" : "") + '><span><b>Offen für Festanstellung</b><span>Nur für den vlori-Suchauftrag. Sie werden vorher immer gefragt.</span></span></label>' +
+        '<div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div></form></div>';
+      set(html);
+      var form = $("prof");
+      bindPicks(form);
+      $("cv-file").addEventListener("change", function () {
+        var f = this.files && this.files[0]; if (!f) return;
+        $("cv-name").textContent = "Lese " + f.name + " …";
+        (/\.txt$/i.test(f.name) ? f.text() : readPdf(f)).then(function (t) {
+          $("cv-text").value = t.slice(0, 20000); $("cv-name").textContent = f.name;
+          $("cv-parse").click();
+        }).catch(function (e) { $("cv-name").textContent = ""; fail(e); });
+      });
+      $("cv-parse").addEventListener("click", function () {
+        var t = $("cv-text").value;
+        if (t.trim().length < 20) { toast("Bitte erst ein PDF wählen oder Text einfügen."); return; }
+        var cur = collect(), x = V.parseCv(t), list = [], m = Object.assign({}, cur);
+        function union(k, label, map) { if (x[k] && x[k].length) { var add = x[k].filter(function (v) { return (cur[k] || []).indexOf(v) < 0; }); m[k] = (cur[k] || []).concat(add); if (add.length) list.push(label + " " + add.map(function (v) { return map ? map[v] : v; }).join(", ")); } }
+        function fill(k, label) { if (!cur[k] && x[k]) { m[k] = x[k]; list.push(label); } }
+        union("modules", "Module"); union("roles", "Rollen", V.ROLES); union("releases", "Releases", V.RELEASES); union("languages", "Sprachen", V.LANGS); union("industries", "Branchen");
+        if (x.skills) { var have = (cur.skills || "").toLowerCase(); var add = x.skills.split(", ").filter(function (w) { return have.indexOf(w.toLowerCase()) < 0; }); if (add.length) { m.skills = [cur.skills].concat(add).filter(Boolean).join(", "); list.push("Erfahrung " + add.slice(0, 6).join(", ")); } }
+        fill("headline", "Überschrift"); fill("rate", "Tagessatz"); fill("available_from", "Verfügbarkeit"); fill("remote", "Arbeitsmodell"); fill("workload_max", "Auslastung");
+        var txt = t;
+        renderCons(Object.assign({}, profile, m), list);
+        $("cv-text").value = txt;
+      });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var r = collect();
+        $("e-name").textContent = r.name.length < 2 ? "Bitte Ihren Namen eintragen." : "";
+        if (r.name.length < 2) { $("f-name").focus(); return; }
+        var btn = form.querySelector('[type="submit"]'); btn.disabled = true;
+        api.saveProfile(Object.assign({}, profile, r)).then(function (saved) {
+          profile = saved; btn.disabled = false; renderNav(location.hash || "#/");
+          var brand = document.querySelector(".brand svg"); if (brand && !reduce) { V.setBloom(brand, 0.4); setTimeout(function () { V.setBloom(brand, 1); }, 220); }
+          toast("Profil gespeichert");
+        }).catch(function (err) { btn.disabled = false; fail(err); });
+      });
+      function collect() {
+        return {
+          name: val("f-name"), headline: val("f-head"), modules: picked(form, "mods"), roles: picked(form, "roles"), releases: picked(form, "rels"),
+          skills: val("f-skills"), rate: num("f-rate"), available_from: val("f-avail") || null, workload_max: num("f-load"), remote: val("f-remote") || null,
+          location: val("f-loc"), languages: picked(form, "langs"), industries: picked(form, "inds"), about: val("f-about"),
+          visible: $("f-visible").checked, anonymous: $("f-anon").checked, festanstellung: $("f-fest").checked
+        };
+      }
     }
-    html += '<div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div></form>';
-    set(html);
-    if ($("f-mods")) $("f-mods").addEventListener("click", function (e) {
-      var b = e.target.closest("button[data-mod]"); if (!b) return;
-      var k = b.getAttribute("data-mod"), i = sel.indexOf(k);
-      if (i >= 0) sel.splice(i, 1); else sel.push(k);
-      b.setAttribute("aria-pressed", i < 0);
-    });
+  }
+
+  function companyProfile() {
+    var p = profile;
+    set('<div class="head"><div><h1>Unternehmen</h1><p>So erscheinen Sie bei Beratern.</p></div></div>' +
+      '<form class="card form" id="prof" novalidate>' +
+      '<div class="field"><label for="f-name">Ihr Name (Ansprechpartner/in)</label><input id="f-name" autocomplete="name" value="' + esc(p.name) + '"><p class="err" id="e-name"></p></div>' +
+      '<div class="field"><label for="f-company">Firmenname</label><input id="f-company" autocomplete="organization" value="' + esc(p.company) + '"><p class="err" id="e-company"></p></div>' +
+      '<div class="field"><label for="f-about">Über das Unternehmen <span class="opt">optional</span></label><textarea id="f-about" maxlength="2000">' + esc(p.about) + '</textarea></div>' +
+      '<div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div></form>');
     $("prof").addEventListener("submit", function (e) {
       e.preventDefault();
-      var name = $("f-name").value.trim();
+      var name = val("f-name"), co = val("f-company");
       $("e-name").textContent = name.length < 2 ? "Bitte Ihren Namen eintragen." : "";
-      $("f-name").setAttribute("aria-invalid", name.length < 2);
-      if (name.length < 2) return;
-      var rec = Object.assign({}, profile, { name: name, about: $("f-about").value.trim() });
-      if (isCompany()) {
-        var co = $("f-company").value.trim();
-        $("e-company").textContent = co.length < 2 ? "Bitte den Firmennamen eintragen." : "";
-        if (co.length < 2) return;
-        rec.company = co;
-      } else {
-        rec.headline = $("f-head").value.trim(); rec.modules = sel; rec.skills = $("f-skills").value.trim();
-        rec.rate = $("f-rate").value ? Number($("f-rate").value) : null; rec.available_from = $("f-avail").value || null;
-        rec.remote = $("f-remote").value || null; rec.location = $("f-loc").value.trim();
-        rec.visible = $("f-visible").checked; rec.festanstellung = $("f-fest").checked;
-      }
-      var btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;
-      api.saveProfile(rec).then(function (saved) {
-        profile = saved; btn.disabled = false; renderNav(location.hash || "#/");
-        var brand = document.querySelector(".brand svg"); if (brand && !reduce) { V.setBloom(brand, 0.4); setTimeout(function () { V.setBloom(brand, 1); }, 220); }
-        toast("Profil gespeichert");
-        if (!isCompany() && completeness(profile).pct === 100 && /willkommen/.test(location.hash)) location.hash = "#/";
-      }).catch(function (err) { btn.disabled = false; fail(err); });
+      $("e-company").textContent = co.length < 2 ? "Bitte den Firmennamen eintragen." : "";
+      if (name.length < 2 || co.length < 2) return;
+      api.saveProfile(Object.assign({}, profile, { name: name, company: co, about: val("f-about") })).then(function (saved) { profile = saved; renderNav(location.hash); toast("Gespeichert"); }).catch(fail);
     });
   }
 
@@ -691,7 +871,7 @@ a.item:hover .t { color: var(--accent); }
   function viewAccount() {
     var html = '<div class="head"><div><h1>Konto</h1></div></div><div class="grid two"><div class="grid">';
     html += '<section class="card"><h2>Angemeldet</h2><div class="item" style="border:0;padding:0"><span class="avatar">' + esc(initials(profile.name)) + '</span><div class="body"><div class="t">' + esc(profile.name) + '</div><div class="m">' + esc(me.email) + ' · ' + (isCompany() ? "Unternehmen" : "SAP-Berater/in") + '</div></div></div>' +
-      '<div class="actions" style="margin-top:16px"><button class="btn btn-soft" data-act="logout">Abmelden</button></div></section>';
+      '<div class="actions" style="margin-top:16px">' + (isCompany() ? '<a class="btn btn-soft" href="#/profil">Unternehmensprofil</a>' : '') + '<button class="btn btn-soft" data-act="logout">Abmelden</button></div></section>';
     if (!V.live) html += '<section class="card"><h2>Testmodus</h2><p class="note warn" style="margin:0">Noch ist kein Anmeldedienst verbunden. Konten, Profile und Projekte liegen nur in diesem Browser und sind für niemanden sonst sichtbar. Zum Ausprobieren beider Seiten einfach abmelden und ein zweites Konto mit der anderen Rolle anlegen.</p></section>';
     html += '</div><div class="grid"><section class="card"><h2>Ihre Daten</h2><p class="sub">vlori speichert nur, was Sie selbst eintragen.</p>' +
       '<div class="actions"><button class="btn btn-soft" data-act="export">Daten herunterladen</button><button class="btn btn-danger" data-act="delete">Konto löschen</button></div></section>' +
@@ -744,7 +924,7 @@ a.item:hover .t { color: var(--accent); }
           s.querySelector("#i-send").addEventListener("click", function () {
             this.disabled = true;
             api.createInterest({ project_id: p.id, consultant_id: me.id, owner_id: p.owner, initiator: "berater", message: s.querySelector("#i-msg").value.trim(),
-              project_title: p.title, company_name: p.company, consultant_name: profile.name, consultant_email: me.email, status: "offen" })
+              project_title: p.title, company_name: p.company, consultant_name: V.publicName(profile, false), anonymous: !!profile.anonymous, consultant_email: null, status: "offen" })
               .then(function () { close(); toast("Gesendet. Das Unternehmen sieht Ihre Anfrage."); viewProject(p.id); })
               .catch(function (err) { close(); fail(err); });
           });
@@ -760,7 +940,7 @@ a.item:hover .t { color: var(--accent); }
         s.querySelector("#v-send").addEventListener("click", function () {
           this.disabled = true;
           api.createInterest({ project_id: p.id, consultant_id: id, owner_id: me.id, initiator: "unternehmen", message: s.querySelector("#v-msg").value.trim(),
-            project_title: p.title, company_name: p.company || profile.company, consultant_name: name, company_email: me.email, status: "offen" })
+            project_title: p.title, company_name: p.company || profile.company, consultant_name: name, status: "offen" })
             .then(function () { close(); toast("Einladung gesendet"); ownerProject(p); })
             .catch(function (err) { close(); fail(err); });
         });
@@ -768,11 +948,48 @@ a.item:hover .t { color: var(--accent); }
     }
     if (act === "accept" || act === "decline") {
       var patch = { status: act === "accept" ? "angenommen" : "abgelehnt" };
-      if (act === "accept") { if (isCompany()) patch.company_email = me.email; else patch.consultant_email = me.email; }
+      // E-Mail-Adressen und der echte Name kommen bei der Zustimmung von der Datenbank (Testmodus: vlori.js).
       b.disabled = true;
       api.updateInterest(id, patch).then(function () {
         toast(act === "accept" ? "Kontakt freigegeben" : "Abgelehnt");
         route();
+      }).catch(fail);
+    }
+    if (act === "avail") {
+      var days = b.getAttribute("data-days");
+      var apply = function (dateStr) {
+        api.saveProfile(Object.assign({}, profile, { available_from: dateStr })).then(function (saved) { profile = saved; toast("Verfügbarkeit gespeichert"); viewHome(); }).catch(fail);
+      };
+      if (days === "pick") {
+        sheet('<h2>Verfügbar ab</h2><div class="field" style="margin:12px 0 16px"><label class="sr" for="av-date">Datum</label><input id="av-date" type="date" value="' + esc(profile.available_from || "") + '"></div>' +
+          '<div class="actions"><button class="btn btn-primary" id="av-ok">Speichern</button><button class="btn btn-plain" data-close>Abbrechen</button></div>', function (sh, close) {
+          sh.querySelector("#av-ok").addEventListener("click", function () { var v = sh.querySelector("#av-date").value; if (!v) return; close(); apply(v); });
+        });
+      } else {
+        var d = new Date(); d.setDate(d.getDate() + Number(days)); apply(d.toISOString().slice(0, 10));
+      }
+    }
+    if (act === "compare") {
+      var ids = Array.prototype.map.call(view.querySelectorAll("[data-cmp]:checked"), function (x) { return x.getAttribute("data-cmp"); });
+      ids = ids.filter(function (v, i) { return ids.indexOf(v) === i; }).slice(0, 4);
+      var pj = view._project, people = view._people || {};
+      Promise.resolve(Object.keys(people).length ? people : api.listConsultants().then(function (l) { var o = {}; l.forEach(function (c) { o[c.id] = c; }); return o; })).then(function (byId) {
+        var cs = ids.map(function (i) { return byId[i]; }).filter(Boolean);
+        var rows = [
+          ["Match Score", function (c) { return V.match(c, pj).score + " / 100"; }],
+          ["Module", function (c) { return (c.modules || []).map(function (m) { return (pj.modules || []).indexOf(m) >= 0 ? m + " ✓" : m; }).join(", ") || "–"; }],
+          ["Rolle", function (c) { return (c.roles || []).map(function (r) { return V.ROLES[r]; }).join(", ") || "–"; }],
+          ["Release", function (c) { return (c.releases || []).map(function (r) { return V.RELEASES[r]; }).join(", ") || "–"; }],
+          ["Tagessatz", function (c) { return c.rate ? V.fmtEuro(c.rate) : "–"; }],
+          ["Verfügbar ab", function (c) { return c.available_from ? V.fmtDate(c.available_from) : "–"; }],
+          ["Auslastung", function (c) { return c.workload_max ? "bis " + c.workload_max + " %" : "–"; }],
+          ["Arbeitsmodell", function (c) { return c.remote ? V.REMOTE[c.remote] : "–"; }],
+          ["Sprachen", function (c) { return (c.languages || []).map(function (l) { return V.LANGS[l]; }).join(", ") || "–"; }]
+        ];
+        var head = '<tr><th scope="col"></th>' + cs.map(function (c) { return '<th scope="col">' + esc(shownName(c, false)) + '</th>'; }).join("") + '</tr>';
+        var body = rows.map(function (r) { return '<tr><th scope="row">' + r[0] + '</th>' + cs.map(function (c) { return '<td>' + esc(r[1](c)) + '</td>'; }).join("") + '</tr>'; }).join("");
+        sheet('<h2>Vergleich</h2><p class="muted small" style="margin:0 0 12px">für „' + esc(pj.title) + '“</p><div class="cmp-wrap"><table class="cmp">' + head + body + '</table></div>' +
+          '<div class="actions" style="margin-top:16px"><button class="btn btn-soft" data-close>Schließen</button></div>');
       }).catch(fail);
     }
     if (act === "toggle") {
