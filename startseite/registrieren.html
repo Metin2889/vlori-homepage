@@ -280,7 +280,8 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
     $("f-pass").setAttribute("autocomplete", reg ? "new-password" : "current-password");
     $("f-pass").setAttribute("placeholder", reg ? "Mindestens 8 Zeichen" : "Ihr Passwort");
     document.title = (reg ? "Kostenlos registrieren" : "Anmelden") + " | vlori";
-    document.querySelectorAll(".role").forEach(function (b) { b.setAttribute("aria-checked", b.getAttribute("data-role") === state.role); });
+    document.querySelectorAll(".role").forEach(function (b) { var on = b.getAttribute("data-role") === state.role; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
+    $("tab-reg").tabIndex = reg ? 0 : -1; $("tab-log").tabIndex = reg ? -1 : 0;
     $("firma-field").hidden = !(reg && state.role === "unternehmen");
     $("name-label").textContent = state.role === "unternehmen" ? "Ihr Name (Ansprechpartner/in)" : "Vor- und Nachname";
     var verb = reg ? "registrieren" : "anmelden";
@@ -299,6 +300,19 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
     b.addEventListener("click", function () { state.role = b.getAttribute("data-role"); render(); if (state.role === "unternehmen") $("f-firma").focus(); });
   });
   $("f-firma").addEventListener("input", render);
+
+  // Tastatur nach WAI-ARIA: Pfeiltasten wechseln im Umschalter und in der Rollenwahl
+  function arrows(group, items, pick) {
+    group.addEventListener("keydown", function (e) {
+      var i = items.indexOf(document.activeElement); if (i < 0) return;
+      var n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      var j = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : n ? (i + n + items.length) % items.length : -1;
+      if (j < 0) return;
+      e.preventDefault(); pick(items[j]); render(); items[j].focus();
+    });
+  }
+  arrows($("seg"), [$("tab-reg"), $("tab-log")], function (b) { state.mode = b.id === "tab-log" ? "login" : "register"; testNote(); });
+  arrows(document.querySelector(".roles"), Array.prototype.slice.call(document.querySelectorAll(".role")), function (b) { state.role = b.getAttribute("data-role"); });
 
   function meta(name) {
     return { account_type: state.role, company_name: state.role === "unternehmen" ? $("f-firma").value.trim() : null, display_name: name || null };

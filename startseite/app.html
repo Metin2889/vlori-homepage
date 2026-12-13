@@ -330,6 +330,11 @@ a.item:hover .t { color: var(--accent); }
     V.mountFlowers(view);
     animateRings();
     window.scrollTo(0, 0);
+    // Seitentitel im Browser-Tab und Fokus für Tastatur und Screenreader
+    var h1 = view.querySelector("h1");
+    document.title = (h1 ? h1.textContent.trim() + " | " : "") + "vlori";
+    var ae = document.activeElement;
+    if (h1 && (!ae || ae === document.body || !ae.isConnected)) { h1.tabIndex = -1; h1.style.outline = "none"; h1.focus({ preventScroll: true }); }
   }
   function loading() {
     view.innerHTML = '<div class="view"><div class="card"><div class="sk" style="height:26px;width:50%"></div><div class="sk" style="height:15px;width:85%;margin-top:14px"></div><div class="sk" style="height:15px;width:70%;margin-top:10px"></div></div></div>';
@@ -339,16 +344,37 @@ a.item:hover .t { color: var(--accent); }
   function sheet(html, onReady) {
     var s = document.createElement("div");
     s.className = "scrim";
-    s.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>' + html + '</div>';
+    var sid = "sheet-t-" + Date.now();
+    s.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="' + sid + '"><div class="grab" aria-hidden="true"></div>' + html + '</div>';
+    var h2 = s.querySelector("h2"); if (h2) h2.id = sid;
     document.body.appendChild(s);
     var last = document.activeElement;
+    // Hintergrund für Tastatur und Screenreader sperren, solange das Sheet offen ist
+    var behind = Array.prototype.filter.call(document.body.children, function (el) { return el !== s && el.tagName !== "SCRIPT" && el.id !== "toast"; });
+    behind.forEach(function (el) { el.inert = true; });
     requestAnimationFrame(function () { s.classList.add("open"); });
+    var closed = false;
     function close() {
+      if (closed) return; closed = true;
       s.classList.remove("open");
       document.removeEventListener("keydown", onKey);
-      setTimeout(function () { s.remove(); if (last && last.focus) last.focus(); }, reduce ? 0 : 300);
+      behind.forEach(function (el) { el.inert = false; });
+      setTimeout(function () {
+        s.remove();
+        // Fokus zurück zum Auslöser; gibt es ihn nicht mehr (Ansicht neu gezeichnet), auf den Inhalt
+        if (last && last.isConnected && last.focus) last.focus(); else view.focus();
+      }, reduce ? 0 : 300);
     }
-    function onKey(e) { if (e.key === "Escape") close(); }
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); close(); return; }
+      if (e.key === "Tab") {
+        var f = Array.prototype.filter.call(s.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'), function (x) { return !x.disabled && x.offsetParent !== null; });
+        if (!f.length) return;
+        var first = f[0], lastEl = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+        else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+      }
+    }
     document.addEventListener("keydown", onKey);
     s.addEventListener("click", function (e) { if (e.target === s || e.target.hasAttribute("data-close")) close(); });
     // Wischgeste nach unten schließt
@@ -360,7 +386,8 @@ a.item:hover .t { color: var(--accent); }
       var d = e.changedTouches[0].clientY - y0; y0 = null; sh.style.transform = "";
       if (d > 90) close();
     });
-    var f = s.querySelector("input, textarea, button:not([data-close])");
+    // Erster Fokus: ein Eingabefeld; bei gefährlichen Aktionen (Löschen) immer „Abbrechen“
+    var f = s.querySelector(".btn-danger") ? s.querySelector("[data-close]") : s.querySelector("input, textarea, select, button:not([data-close])") || s.querySelector("[data-close]");
     if (f) setTimeout(function () { f.focus(); }, 60);
     if (onReady) onReady(s, close);
   }
@@ -668,7 +695,7 @@ a.item:hover .t { color: var(--accent); }
 
   /* ================= Projekt anlegen / bearbeiten ================= */
   function viewProjectForm(id) {
-    if (!isCompany()) { location.hash = "#/"; return; }
+    if (!isCompany()) { toast("Projekte veröffentlichen nur Unternehmenskonten."); location.hash = "#/"; return; }
     var from = (location.hash.match(/[?&]von=([^&]+)/) || [])[1];
     loading();
     (id ? api.getProject(id) : from ? api.getProject(from) : Promise.resolve(null)).then(function (src) {
@@ -1061,8 +1088,16 @@ a.item:hover .t { color: var(--accent); }
   $("pill-test").hidden = V.live;
   V.mountFlowers(document.querySelector(".top"));
   api.user().then(function (u) {
-    if (!u) { location.replace("./registrieren.html?modus=login"); return; }
+    if (!u) {
+      // Ziel merken (z. B. Link aus einer Benachrichtigung) und nach der Anmeldung dorthin zurück
+      try { if (location.hash && location.hash !== "#/") sessionStorage.setItem("vlori_next", location.hash); } catch (e) {}
+      location.replace("./registrieren.html?modus=login"); return;
+    }
     me = u;
+    try {
+      var next = sessionStorage.getItem("vlori_next");
+      if (next) { sessionStorage.removeItem("vlori_next"); if (!location.hash || location.hash === "#/") location.hash = next; }
+    } catch (e) {}
     // Rolle aus der Registrierung übernehmen (Google/Apple/Microsoft liefern sie nicht mit).
     var pending = V.store.get("vlori_signup");
     if (pending && !(u.meta && u.meta.account_type)) {

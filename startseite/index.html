@@ -87,6 +87,18 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .top.on-dark .brand, .top.on-dark .nav a { color: var(--on-dark); }
 .top.on-dark .login { color: var(--accent-on-dark); }
 .top .brand, .top .nav a, .top .login { transition: color 200ms var(--ease-std), opacity 160ms var(--ease-std); }
+/* Menü unter 960 px: die Abschnitte bleiben auch mobil erreichbar */
+.top .wrap { position: relative; }
+.menu-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 12px; }
+.menu-btn svg { width: 22px; height: 22px; }
+.top.on-dark .menu-btn { color: var(--on-dark); }
+.nav.open { display: flex; flex-direction: column; gap: 0; position: absolute; top: 52px; left: 0; right: 0; padding: 6px 18px 14px; font-size: 17px;
+  background: rgba(255, 255, 255, 0.96); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08); animation: menu-in 240ms var(--ease-out) both; }
+.nav.open a, .top.on-dark .nav.open a { color: var(--fg); opacity: 1; padding: 12px 0; min-height: 44px; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.nav.open a:last-child { border-bottom: 0; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (min-width: 960px) { .menu-btn { display: none; } }
+@media (max-width: 380px) { .top-cta .login { display: none; } }
 
 /* ---------- Buttons: Pill, 44 px, Press 0.97 ---------- */
 .btn {
@@ -408,22 +420,22 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
 
 <header class="top" id="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="vlori Startseite">
+    <a class="brand" href="./" aria-label="vlori Startseite">
       <span data-flower="1" data-size="24" aria-hidden="true"></span>
       <b>vlori</b><i aria-hidden="true"></i>
     </a>
-    <nav class="nav" aria-label="Seitenabschnitte">
+    <nav class="nav" id="nav" aria-label="Seitenabschnitte">
       <a href="#rechnung">So rechnet der Score</a>
       <a href="#experten">Für Experten</a>
       <a href="#unternehmen">Für Unternehmen</a>
       <a href="#fragen">Fragen</a>
       <a href="suchauftrag.html">Suchauftrag</a>
     </nav>
-    <div class="top-cta"><a class="login" href="./registrieren.html?modus=login">Anmelden</a><a class="btn btn-primary btn-sm" href="./registrieren.html">Kostenlos starten</a></div>
+    <div class="top-cta"><a class="login" href="./registrieren.html?modus=login">Anmelden</a><a class="btn btn-primary btn-sm" href="./registrieren.html">Kostenlos starten</a><button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button></div>
   </div>
 </header>
 
-<main id="inhalt">
+<main id="inhalt" tabindex="-1" style="outline:none">
   <section class="hero" aria-labelledby="h1">
     <div class="wrap">
       <h1 id="h1"><span class="eyebrow">SAP-Projektnetzwerk für Freelancer und Unternehmen<span class="sr">. </span></span><span class="l l1">Erst wissen, ob es passt.</span> <span class="l l2">Dann reden.</span></h1>
@@ -982,6 +994,21 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     if (thin) showThin(); else showScore(best.score);
     return true;
   }
+
+  // Menü unter 960 px: öffnen, schließen mit Escape, Klick daneben oder auf einen Link
+  (function () {
+    var btn = $("menu-btn"), nav = $("nav");
+    function setOpen(o, focusBtn) {
+      nav.classList.toggle("open", o); btn.setAttribute("aria-expanded", o);
+      btn.setAttribute("aria-label", o ? "Menü schließen" : "Menü");
+      if (o) { var a = nav.querySelector("a"); if (a) a.focus(); } else if (focusBtn) btn.focus();
+    }
+    btn.addEventListener("click", function () { setOpen(!nav.classList.contains("open"), false); });
+    nav.addEventListener("click", function (e) { if (e.target.closest("a") && nav.classList.contains("open")) setOpen(false, false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) setOpen(false, true); });
+    document.addEventListener("click", function (e) { if (nav.classList.contains("open") && !e.target.closest("#nav, #menu-btn")) setOpen(false, false); });
+    window.addEventListener("resize", function () { if (window.innerWidth >= 960 && nav.classList.contains("open")) setOpen(false, false); });
+  })();
 
   var ask = $("ask");
   function fit() { ask.style.height = "auto"; ask.style.height = (ask.scrollHeight + 2) + "px"; }

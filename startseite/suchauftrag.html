@@ -77,6 +77,17 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .nav a:hover { opacity: 1; text-decoration: none; }
 .top-cta { display: flex; align-items: center; gap: 14px; font-size: 14px; }
 .top-cta .login { padding: 12px 2px; }
+/* Menü unter 960 px */
+.top .wrap { position: relative; }
+.menu-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 12px; }
+.menu-btn svg { width: 22px; height: 22px; }
+.top.on-dark .menu-btn { color: var(--on-dark); }
+.nav.open { display: flex; flex-direction: column; gap: 0; position: absolute; top: 52px; left: 0; right: 0; padding: 6px 18px 14px; font-size: 17px;
+  background: rgba(255, 255, 255, 0.96); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08); animation: menu-in 240ms var(--ease-out) both; }
+.nav.open a, .top.on-dark .nav.open a { color: var(--fg); opacity: 1; padding: 12px 0; min-height: 44px; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.nav.open a:last-child { border-bottom: 0; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (min-width: 960px) { .menu-btn { display: none; } }
 .top.on-dark.scrolled { background: rgba(22, 22, 23, 0.8); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08); }
 .top.on-dark .brand, .top.on-dark .nav a { color: var(--on-dark); }
 .top.on-dark .login { color: var(--accent-on-dark); }
@@ -488,17 +499,17 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       <span data-flower="1" data-size="24" aria-hidden="true"></span>
       <b>vlori</b><i aria-hidden="true"></i>
     </a>
-    <nav class="nav" aria-label="Seitenabschnitte">
+    <nav class="nav" id="nav" aria-label="Seitenabschnitte">
       <a href="#ablauf">Ablauf</a>
       <a href="#konditionen">Konditionen</a>
       <a href="#fragen">Fragen</a>
       <a href="./">Plattform</a>
     </nav>
-    <div class="top-cta"><a class="btn btn-primary btn-sm" href="#anfrage">Suchauftrag anfragen</a></div>
+    <div class="top-cta"><a class="btn btn-primary btn-sm" href="#anfrage">Suchauftrag anfragen</a><button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button></div>
   </div>
 </header>
 
-<main id="inhalt">
+<main id="inhalt" tabindex="-1" style="outline:none">
   <section class="hero" aria-labelledby="h1">
     <div class="wrap">
       <h1 id="h1"><span class="eyebrow">vlori Suchauftrag für SAP-Stellen in Festanstellung<span class="sr">. </span></span><span class="l l1">Wir suchen.</span> <span class="l l2">Sie stellen ein.</span></h1>
@@ -686,6 +697,19 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+  (function () {
+    var btn = $("menu-btn"), nav = $("nav");
+    function setOpen(o, focusBtn) {
+      nav.classList.toggle("open", o); btn.setAttribute("aria-expanded", o);
+      btn.setAttribute("aria-label", o ? "Menü schließen" : "Menü");
+      if (o) { var a = nav.querySelector("a"); if (a) a.focus(); } else if (focusBtn) btn.focus();
+    }
+    btn.addEventListener("click", function () { setOpen(!nav.classList.contains("open"), false); });
+    nav.addEventListener("click", function (e) { if (e.target.closest("a") && nav.classList.contains("open")) setOpen(false, false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) setOpen(false, true); });
+    document.addEventListener("click", function (e) { if (nav.classList.contains("open") && !e.target.closest("#nav, #menu-btn")) setOpen(false, false); });
+    window.addEventListener("resize", function () { if (window.innerWidth >= 960 && nav.classList.contains("open")) setOpen(false, false); });
+  })();
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var hasIO = "IntersectionObserver" in window;
   var PETAL = "M0 0 C -15 -16, -15 -44, 0 -58 C 15 -44, 15 -16, 0 0 Z";
@@ -812,12 +836,38 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     ];
     var first = ["f-name", "f-firma", "f-mail", "f-rolle", "f-ok"][ok.indexOf(false)];
     if (first) { $(first).focus(); return; }
-    var body = "Name: " + v("f-name") + "\nUnternehmen: " + v("f-firma") + "\nE-Mail: " + v("f-mail") + "\nTelefon: " + v("f-tel") +
-      "\nStelle: " + v("f-rolle") + "\nGehaltsrahmen: " + v("f-gehalt") + "\nStart: " + v("f-start") + "\n\n" + v("f-msg");
-    window.location.href = "mailto:" + CONTACT + "?subject=" + encodeURIComponent("Suchauftrag: " + v("f-rolle")) + "&body=" + encodeURIComponent(body);
+    // Nur ausgefüllte Angaben übernehmen
+    var body = [["Name", "f-name"], ["Unternehmen", "f-firma"], ["E-Mail", "f-mail"], ["Telefon", "f-tel"], ["Stelle", "f-rolle"], ["Gehaltsrahmen", "f-gehalt"], ["Start", "f-start"]]
+      .filter(function (r) { return v(r[1]); }).map(function (r) { return r[0] + ": " + v(r[1]); }).join("\n") + (v("f-msg") ? "\n\n" + v("f-msg") : "");
+    // Kein automatisches Öffnen: mailto scheitert in eingebetteten Ansichten und ohne Mailprogramm.
+    // Stattdessen eine klare Bestätigung mit Adresse, Link und Kopierknopf.
+    var subject = "Suchauftrag: " + v("f-rolle");
+    var ready = CONTACT.indexOf("DOMAIN") < 0;
     var done = $("req-done");
     done.hidden = false;
-    done.textContent = "Danke. Ihr E-Mail-Programm öffnet sich mit der fertigen Anfrage. Bitte senden Sie sie dort ab.";
+    done.textContent = "";
+    var p1 = document.createElement("p"); p1.style.margin = "0 0 10px";
+    p1.textContent = ready
+      ? "Ihre Anfrage ist fertig. Bitte senden Sie sie per E-Mail an " + CONTACT + "."
+      : "Ihre Anfrage ist fertig formuliert. Die Kontaktadresse wird gerade eingerichtet: Bitte kopieren Sie den Text und heben Sie ihn kurz auf.";
+    done.appendChild(p1);
+    var row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:10px";
+    if (ready) {
+      var mail = document.createElement("a"); mail.className = "btn btn-primary";
+      mail.href = "mailto:" + CONTACT + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      mail.textContent = "E-Mail-Programm öffnen"; row.appendChild(mail);
+    }
+    var copy = document.createElement("button"); copy.type = "button"; copy.className = "btn btn-soft"; copy.textContent = "Text kopieren";
+    copy.addEventListener("click", function () {
+      var full = (ready ? "An: " + CONTACT + "\n" : "") + "Betreff: " + subject + "\n\n" + body;
+      var okMsg = function () { copy.textContent = "Kopiert"; setTimeout(function () { copy.textContent = "Text kopieren"; }, 2000); };
+      try { navigator.clipboard.writeText(full).then(okMsg, function () { copy.textContent = "Bitte Text unten markieren"; }); }
+      catch (err) { copy.textContent = "Bitte Text unten markieren"; }
+    });
+    row.appendChild(copy); done.appendChild(row);
+    var pre = document.createElement("pre"); pre.style.cssText = "margin:12px 0 0;white-space:pre-wrap;font-family:inherit;font-size:15px;line-height:1.5;color:var(--fg);background:#fff;border-radius:10px;padding:12px";
+    pre.textContent = "Betreff: " + subject + "\n\n" + body; done.appendChild(pre);
+    done.setAttribute("tabindex", "-1"); done.focus();
   });
 })();
 </script>
