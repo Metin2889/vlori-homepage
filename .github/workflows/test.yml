@@ -1,0 +1,59 @@
+# vlori – automatische Prüfung bei jeder Änderung.
+# Läuft kostenlos auf GitHub (öffentliches Repo) und bricht ab, sobald etwas nicht stimmt.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Match Score in der Edge Function aktuell?
+        run: |
+          node tools/sync-core.mjs
+          git diff --exit-code supabase/functions/_shared/vlori-core.js
+
+      - name: Benachrichtigungen
+        run: node tools/test-notify.mjs
+
+      - name: Datenbankregeln
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f tests/schema/stub.sql -f supabase/schema.sql
+          psql -v ON_ERROR_STOP=1 -q -f tests/schema/rls-test.sql
+
+      - name: Browser installieren
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Website und App im Browser
+        run: |
+          (cd startseite && python3 -m http.server 8770 >/dev/null 2>&1 &)
+          sleep 2
+          BASE=http://localhost:8770/ node tests/e2e.cjs

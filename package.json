@@ -1,0 +1,15 @@
+{
+  "name": "vlori-homepage",
+  "private": true,
+  "type": "module",
+  "description": "vlori – SAP-Projektnetzwerk: Website, App und Supabase-Backend",
+  "scripts": {
+    "serve": "cd startseite && python3 -m http.server 8770",
+    "sync": "node tools/sync-core.mjs",
+    "test:notify": "node tools/test-notify.mjs",
+    "test:e2e": "node tests/e2e.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

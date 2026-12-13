@@ -57,3 +57,16 @@ vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, g
 **Stand 02.12.2026:** Die Startseite ist im ruhigen Apple-Stil überarbeitet: Systemschrift statt Webfonts (keine Verbindung zu Google mehr), Weiß und Hellgrau im Wechsel, Kobalt als einzige Akzentfarbe, Pill-Buttons, Bento-Kacheln, Milchglas-Navigation, eine Scroll-Szene, in der sich die Gewichtspunkte des Match Scores aufaddieren, und Bewegung nur über transform/opacity mit vollständigem Reduced-Motion-Fallback.
 
 Offene Punkte für `startseite/index.html` vor dem Livegang: Platzhalter `DOMAIN` und die Floot-Sandbox-Links ersetzen, `og:image` anlegen.
+
+## Tests
+
+Bei jeder Änderung auf `main` prüft GitHub automatisch (`.github/workflows/test.yml`):
+
+| Test | Was er absichert |
+| --- | --- |
+| `tools/test-notify.mjs` | alle E-Mail-Benachrichtigungen, keine doppelt, nichts Ungeprüftes im HTML |
+| `tests/schema/rls-test.sql` | Zugriffsregeln der Datenbank: Anonymität, Kontaktfreigabe, Rollen, Fremde |
+| `tests/e2e.cjs` | Website und App im echten Browser: Links, Tastatur, Fokus, beide Rollen, 390 und 1280 px |
+
+Lokal: `npm run serve` in einem Fenster, dann `npm run test:e2e` und `npm run test:notify`.
+Nach Änderungen an `startseite/vlori.js` zuerst `npm run sync`.
