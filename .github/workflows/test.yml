@@ -14,16 +14,6 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: test
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v5
 
@@ -43,12 +33,12 @@ jobs:
         run: node tools/test-notify.mjs
 
       - name: Datenbankregeln
-        env:
-          PGHOST: localhost
-          PGUSER: postgres
+        # Postgres ist auf den GitHub-Rechnern vorinstalliert; kein Download von Docker Hub nötig.
         run: |
-          psql -v ON_ERROR_STOP=1 -q -f tests/schema/stub.sql -f supabase/schema.sql
-          psql -v ON_ERROR_STOP=1 -q -f tests/schema/rls-test.sql
+          sudo systemctl start postgresql.service
+          cp tests/schema/stub.sql tests/schema/rls-test.sql supabase/schema.sql /tmp/ && chmod 644 /tmp/*.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -q -f /tmp/stub.sql -f /tmp/schema.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -q -f /tmp/rls-test.sql
 
       - name: Browser installieren
         run: |
