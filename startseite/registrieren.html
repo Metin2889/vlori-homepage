@@ -107,6 +107,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
 .consent { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; font-size: 14px; line-height: 1.45; color: var(--fg-2); cursor: pointer; }
 .consent input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
 .legal { margin: 16px 0 0; font-size: 12px; line-height: 1.5; color: var(--fg-2); text-align: center; }
+.consent a, .legal a { text-decoration: underline; text-underline-offset: 2px; }
 
 .note { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
 .note.info { background: var(--accent-soft); color: #173d93; }
@@ -176,7 +177,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
         </div>
         <div class="field" id="firma-field" hidden>
           <label for="f-firma">Firmenname</label>
-          <input id="f-firma" autocomplete="organization" placeholder="Musterfirma GmbH">
+          <input id="f-firma" autocomplete="organization" placeholder="Musterfirma GmbH" aria-describedby="firma-hint">
           <p class="hint" id="firma-hint">Bitte zuerst eintragen, dann geht es mit einem Tipp weiter.</p>
         </div>
       </div>
@@ -201,21 +202,21 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
       <form id="mail-form" novalidate>
         <div class="field" id="name-field">
           <label for="f-name" id="name-label">Vor- und Nachname</label>
-          <input id="f-name" autocomplete="name" placeholder="Max Mustermann">
+          <input id="f-name" autocomplete="name" placeholder="Max Mustermann" aria-describedby="e-name">
           <p class="f-err" id="e-name"></p>
         </div>
         <div class="field">
           <label for="f-mail">E-Mail-Adresse</label>
-          <input id="f-mail" type="email" autocomplete="email" inputmode="email" placeholder="name@firma.de">
+          <input id="f-mail" type="email" autocomplete="email" inputmode="email" placeholder="name@firma.de" aria-describedby="e-mail">
           <p class="f-err" id="e-mail"></p>
         </div>
         <div class="field">
           <label for="f-pass">Passwort</label>
-          <input id="f-pass" type="password" autocomplete="new-password" placeholder="Mindestens 8 Zeichen">
+          <input id="f-pass" type="password" autocomplete="new-password" placeholder="Mindestens 8 Zeichen" aria-describedby="e-pass">
           <p class="f-err" id="e-pass"></p>
         </div>
         <label class="consent" id="consent-row">
-          <input type="checkbox" id="f-consent">
+          <input type="checkbox" id="f-consent" aria-describedby="e-consent">
           <span>Ich akzeptiere die <a href="./nutzungsbedingungen.html">Nutzungsbedingungen</a> und habe die <a href="./datenschutz.html">Datenschutzerklärung</a> gelesen.</span>
         </label>
         <p class="f-err" id="e-consent"></p>
@@ -259,6 +260,9 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
     mode: params.get("modus") === "login" ? "login" : "register",
     role: params.get("typ") === "unternehmen" ? "unternehmen" : "berater"
   };
+  // Ziel nach der Anmeldung (Deep Link aus der App), nur für genau diesen Aufruf
+  var next = /^#\/[\w\/=?&-]*$/.test(params.get("weiter") || "") ? params.get("weiter") : "";
+  function appUrl() { return "./app.html" + next; }
 
   function note(text, kind) { var n = $("note"); n.textContent = text || ""; n.className = "note " + (kind || "info"); }
   function companyOk() { return state.role !== "unternehmen" || $("f-firma").value.trim().length >= 2; }
@@ -266,8 +270,14 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
     if (!V.live) note("Testmodus: Der Anmeldedienst ist noch nicht verbunden. Mit E-Mail können Sie alles ausprobieren, die Daten bleiben nur in diesem Browser.", "info");
   }
 
+  function clearErrs() {
+    ["name", "mail", "pass"].forEach(function (k) { fieldErr(k); });
+    $("f-firma").setAttribute("aria-invalid", "false");
+  }
   function render() {
     var reg = state.mode === "register";
+    if (companyOk()) $("f-firma").setAttribute("aria-invalid", "false");
+    if ((companyOk() || !reg) && /Firmennamen/.test($("note").textContent)) { testNote(); if (V.live) note(""); }
     $("seg").setAttribute("data-mode", state.mode);
     $("tab-reg").setAttribute("aria-selected", reg); $("tab-log").setAttribute("aria-selected", !reg);
     $("title").textContent = reg ? "Kostenlos registrieren" : "Willkommen zurück";
@@ -295,8 +305,8 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
     $("firma-hint").hidden = !block;
   }
 
-  $("tab-reg").addEventListener("click", function () { state.mode = "register"; testNote(); render(); });
-  $("tab-log").addEventListener("click", function () { state.mode = "login"; testNote(); render(); });
+  $("tab-reg").addEventListener("click", function () { state.mode = "register"; clearErrs(); testNote(); render(); });
+  $("tab-log").addEventListener("click", function () { state.mode = "login"; clearErrs(); testNote(); render(); });
   document.querySelectorAll(".role").forEach(function (b) {
     b.addEventListener("click", function () { state.role = b.getAttribute("data-role"); render(); if (state.role === "unternehmen") $("f-firma").focus(); });
   });
@@ -312,7 +322,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
       e.preventDefault(); pick(items[j]); render(); items[j].focus();
     });
   }
-  arrows($("seg"), [$("tab-reg"), $("tab-log")], function (b) { state.mode = b.id === "tab-log" ? "login" : "register"; testNote(); });
+  arrows($("seg"), [$("tab-reg"), $("tab-log")], function (b) { var m = b.id === "tab-log" ? "login" : "register"; if (m !== state.mode) clearErrs(); state.mode = m; testNote(); });
   arrows(document.querySelector(".roles"), Array.prototype.slice.call(document.querySelectorAll(".role")), function (b) { state.role = b.getAttribute("data-role"); });
 
   function meta(name) {
@@ -320,7 +330,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
   }
   function toApp() {
     grow(1);
-    setTimeout(function () { location.href = "./app.html"; }, reduce ? 0 : 450);
+    setTimeout(function () { location.href = appUrl(); }, reduce ? 0 : 450);
   }
 
   // Google, Apple, Microsoft: Rolle merken (die Anbieter liefern sie nicht), dann weiterleiten.
@@ -336,6 +346,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
       b.innerHTML = '<span class="spin" aria-hidden="true"></span><span>Verbinde …</span>';
       document.querySelectorAll(".sbtn").forEach(function (x) { x.disabled = true; });
       if (state.mode === "register") V.store.set("vlori_signup", JSON.stringify(meta()));
+      if (next) { try { sessionStorage.setItem("vlori_next", next); } catch (e) {} }
       api.oauth(b.getAttribute("data-provider")).catch(function (e) { b.innerHTML = old; render(); note(e.message, "err"); });
     });
   });
@@ -345,13 +356,19 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
     e.preventDefault();
     var reg = state.mode === "register", ok = true;
     var name = $("f-name").value.trim(), mail = $("f-mail").value.trim(), pass = $("f-pass").value;
-    fieldErr("name"); fieldErr("mail"); fieldErr("pass"); $("e-consent").textContent = "";
+    clearErrs(); $("e-consent").textContent = ""; testNote(); if (V.live) note("");
     if (reg && name.length < 2) { fieldErr("name", "Bitte Ihren Namen eintragen."); ok = false; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { fieldErr("mail", "Bitte eine gültige E-Mail-Adresse eintragen."); ok = false; }
     if (reg ? pass.length < 8 : pass.length < 1) { fieldErr("pass", reg ? "Das Passwort braucht mindestens 8 Zeichen." : "Bitte Ihr Passwort eintragen."); ok = false; }
-    if (reg && !companyOk()) { note("Bitte den Firmennamen eintragen.", "err"); $("f-firma").focus(); ok = false; }
+    if (reg && !companyOk()) { note("Bitte den Firmennamen eintragen.", "err"); $("f-firma").setAttribute("aria-invalid", "true"); ok = false; }
+    $("f-consent").setAttribute("aria-invalid", reg && !$("f-consent").checked ? "true" : "false");
     if (reg && !$("f-consent").checked) { $("e-consent").textContent = "Bitte AGB und Datenschutzerklärung bestätigen."; ok = false; }
-    if (!ok) return;
+    if (!ok) {
+      // Fokus ins erste fehlerhafte Feld; der Fehlertext ist per aria-describedby verknüpft
+      var first = ["f-firma", "f-name", "f-mail", "f-pass"].map($).filter(function (i) { return !i.closest("[hidden]") && i.getAttribute("aria-invalid") === "true"; })[0];
+      (first || $("f-consent")).focus();
+      return;
+    }
     var btn = $("submit"); btn.disabled = true; btn.textContent = reg ? "Konto wird erstellt …" : "Anmeldung …";
     if (captcha.on && !captcha.token) { note("Bitte kurz die Sicherheitsprüfung abwarten und erneut tippen.", "info"); btn.disabled = false; render(); return; }
     var tok = captcha.token;
@@ -392,8 +409,12 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
   }
 
   // Schon angemeldet? Direkt weiter.
-  api.user().then(function (u) { if (u) location.replace("./app.html"); }).catch(function () {});
+  api.user().then(function (u) { if (u) location.replace(appUrl()); }).catch(function () {});
   testNote();
+  // Testmodus braucht den Browser-Speicher: gesperrt? Dann gleich sagen, statt später still Daten zu verlieren.
+  if (!V.live && !(V.store.set("vlori_probe", "1") && (V.store.del("vlori_probe"), true))) {
+    note("Ihr Browser lässt vlori nichts speichern (privater Modus oder Speicher voll). Bitte Speicherung für diese Seite erlauben.", "err");
+  }
   render();
 })();
 </script>

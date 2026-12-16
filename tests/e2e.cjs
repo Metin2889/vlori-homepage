@@ -127,6 +127,225 @@ const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info });
   await login("anna@firma.test");
   check("Nach Anmeldung zurück zum verlinkten Projekt", p.url().endsWith("#/projekt/" + pid), p.url());
 
+  /* ---------- Teamtest T1: Startseite und Suchauftrag ---------- */
+  await logout();
+  await p.goto(B + "index.html"); await p.waitForTimeout(300);
+  await p.click("[data-ex]"); await p.waitForTimeout(500);
+  const weights = await p.$$eval("#rows li .w", (e) => e.map((x) => Number((x.textContent.match(/(\d+) Pkt\./) || [])[1])));
+  const rowNames = await p.$$eval("#rows li b", (e) => e.map((x) => x.textContent));
+  check("T1-1 Rechner nutzt die Plattform-Gewichte (zusammen 100)", weights.reduce((a, b) => a + b, 0) === 100 && rowNames.includes("Release") && !rowNames.includes("Senioritätslevel"), weights.join("+"));
+  check("T1-1 Rechner nennt 9 Kriterien", /von 9 Kriterien/.test(await p.textContent("#basis")));
+  await p.fill("#ask", "FI " + "lorem ".repeat(400)); await p.dispatchEvent("#ask", "input");
+  check("T1-3 Eingabefeld wächst nicht endlos", (await p.$eval("#ask", (e) => e.offsetHeight)) <= 242);
+  await p.click("#menu-btn"); await p.click('#nav a[href="#experten"]'); await p.waitForTimeout(1200);
+  check("T1-2 Sprungziel nicht unter der Kopfzeile", (await p.$eval("#experten", (e) => e.getBoundingClientRect().top)) >= 40);
+  await p.fill("#ask", "SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln, 1.100 €"); await p.press("#ask", "Enter"); await p.waitForTimeout(300);
+  await p.click("#next"); await p.waitForURL(/registrieren/);
+  await register("berater", "Tina Vorschau", "t1-prefill@test.de");
+  check("T1-4 Text aus der Vorschau landet im Profil", (await p.inputValue("#cv-text")).includes("FI/CO Senior"));
+  await logout();
+  await p.goto(B + "suchauftrag.html");
+  const ld = await p.$$eval('script[type="application/ld+json"]', (s) => s.map((x) => JSON.parse(x.textContent)));
+  const faq = ld.flatMap((x) => x["@graph"] || [x]).find((x) => x["@type"] === "FAQPage");
+  check("T1-5 Suchauftrag: JSON-LD enthält alle sichtbaren Fragen", faq && faq.mainEntity.length === (await p.locator("#fragen details, details").count()));
+  await p.fill("#f-name", "T1 Test"); await p.fill("#f-firma", "Test GmbH"); await p.fill("#f-mail", "t1@test.de"); await p.fill("#f-rolle", "SAP MM Inhouse Köln"); await p.check("#f-ok");
+  await p.click("#req button[type=submit]"); await p.fill("#f-name", ""); await p.click("#req button[type=submit]");
+  check("T1-6 Alte Bestätigung verschwindet bei neuem Fehler", !(await p.isVisible("#req-done")));
+  await p.goto(B + "registrieren.html?modus=login"); await login("anna@firma.test");
+
+  /* ---------- Teamtest T2: Registrierung ---------- */
+  await logout();
+  // T2-4: abgebrochener Deep Link darf eine spätere normale Anmeldung nicht umleiten
+  await p.goto(B + "app.html#/projekt/" + pid); await p.waitForURL(/registrieren/);
+  await p.goto(B + "registrieren.html?modus=login");
+  await p.fill("#f-mail", "anna@firma.test"); await p.fill("#f-pass", "geheim123"); await p.press("#f-pass", "Enter");
+  await p.waitForURL(/app\.html/); await p.waitForTimeout(700);
+  check("T2-4 Veralteter Deep Link leitet nicht um", !p.url().includes("#/projekt/"), p.url());
+  await logout();
+  await p.goto(B + "registrieren.html");
+  // T2-1: Fokus ins erste fehlerhafte Feld, Fehlertext verknüpft
+  await p.fill("#f-mail", "t2@test.de"); await p.fill("#f-pass", "geheim123"); await p.check("#f-consent");
+  await p.click("#submit");
+  check("T2-1 Fokus springt ins fehlerhafte Feld", (await p.evaluate(() => document.activeElement.id)) === "f-name");
+  check("T2-1 Fehlertext ist dem Feld zugeordnet", (await p.getAttribute("#f-name", "aria-describedby")) === "e-name");
+  // T2-2: Moduswechsel räumt alte Meldungen ab
+  await p.fill("#f-pass", "kurz"); await p.click("#submit"); await p.click("#tab-log");
+  check("T2-2 Moduswechsel löscht alte Feldfehler", (await p.textContent("#e-pass")) === "" && (await p.getAttribute("#f-name", "aria-invalid")) !== "true");
+  // T2-3: Firmen-Hinweis verschwindet beim Rollenwechsel
+  await p.goto(B + "registrieren.html?typ=unternehmen");
+  await p.fill("#f-name", "Test Person"); await p.fill("#f-mail", "t2b@test.de"); await p.fill("#f-pass", "geheim123"); await p.check("#f-consent");
+  await p.click("#submit");
+  const firmaFocus = await p.evaluate(() => document.activeElement.id);
+  await p.click(".role[data-role=berater]");
+  check("T2-3 Firmen-Hinweis verschwindet beim Rollenwechsel", firmaFocus === "f-firma" && !(await p.textContent("#note")).includes("Firmennamen"));
+
+  /* ---------- Teamtest T3, T4, T5: App, frischer Browser ---------- */
+  {
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const t = await c2.newPage();
+    t.on("pageerror", (e) => errors.push(e.message));
+    t.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const reg = async (role, name, mail, firma) => {
+      if (t.url().startsWith(B)) await t.evaluate(() => { try { const d = JSON.parse(localStorage.vlori_testmodus_v1); d.session = null; localStorage.vlori_testmodus_v1 = JSON.stringify(d); } catch (e) {} });
+      await t.goto(B + "registrieren.html?typ=" + role); if (firma) await t.fill("#f-firma", firma);
+      await t.fill("#f-name", name); await t.fill("#f-mail", mail); await t.fill("#f-pass", "geheim123"); await t.check("#f-consent");
+      await t.press("#f-pass", "Enter"); await t.waitForURL(/app\.html/); await t.waitForTimeout(600);
+    };
+    const out = async () => { await t.evaluate(() => { const d = JSON.parse(localStorage.vlori_testmodus_v1); d.session = null; localStorage.vlori_testmodus_v1 = JSON.stringify(d); }); };
+    const as = async (mail) => { await out(); await t.goto(B + "registrieren.html?modus=login"); await t.fill("#f-mail", mail); await t.fill("#f-pass", "geheim123"); await t.press("#f-pass", "Enter"); await t.waitForURL(/app\.html/); await t.waitForTimeout(600); };
+    const store = () => t.evaluate(() => JSON.parse(localStorage.vlori_testmodus_v1));
+    const fillProject = async (rate) => {
+      await t.fill("#p-title", "SAP MM Rollout Teamtest"); await t.selectOption("#p-client", "endkunde"); await t.selectOption("#p-role", "berater");
+      await t.click('[data-pick=mods] [data-key="MM"]'); await t.fill("#p-rate", rate); await t.fill("#p-desc", "Rollout eines MM-Templates in drei Werken, Team mit fünf Personen.");
+    };
+
+    await reg("unternehmen", "Udo Firma", "t4-firma@test.de", "Alt GmbH");
+    // T4-4 + T4-5 / T5-2: unsinniges Budget abgelehnt, Fokus und Markierung am Feld
+    await fillProject("5"); await t.click("#pform [type=submit]"); await t.waitForTimeout(300);
+    check("T4-4 Budget unter 100 € wird abgelehnt", t.url().includes("#/neu") && (await t.textContent("#e-rate")).length > 0);
+    check("T4-5 Fokus und aria-invalid am fehlerhaften Feld", (await t.evaluate(() => document.activeElement.id)) === "p-rate" && (await t.getAttribute("#p-rate", "aria-invalid")) === "true" && (await t.getAttribute("#p-rate", "aria-describedby")) === "e-rate");
+    await t.fill("#p-rate", "1000"); await t.click("#pform [type=submit]"); await t.waitForTimeout(800);
+    const tp = (t.url().split("/projekt/")[1] || "").split("?")[0];
+    const created = (await store()).projects.find((x) => x.id === tp).created_at;
+    // T4-1: Bearbeiten behält das Anlagedatum
+    await t.goto(B + "app.html#/projekt/" + tp + "/bearbeiten"); await t.waitForTimeout(500);
+    await t.fill("#p-title", "SAP MM Rollout Teamtest neu"); await t.click("#pform [type=submit]"); await t.waitForTimeout(800);
+    check("T4-1 Bearbeiten behält das Anlagedatum", (await store()).projects.find((x) => x.id === tp).created_at === created);
+    // 13 passende Berater direkt in den Testspeicher legen (T4-2)
+    await t.evaluate(() => {
+      const d = JSON.parse(localStorage.vlori_testmodus_v1);
+      for (let i = 0; i < 13; i++) d.profiles.push({ id: "seed" + i, role: "berater", name: "Seed Person" + i, modules: ["MM"], roles: ["berater"], rate: 900, visible: true });
+      localStorage.vlori_testmodus_v1 = JSON.stringify(d);
+    });
+    await t.goto(B + "app.html#/projekt/" + tp); await t.reload(); await t.waitForTimeout(800);
+    check("T4-2 Bis zu zehn passende Berater", (await t.locator("[data-act=invite]").count()) === 10, String(await t.locator("[data-act=invite]").count()));
+    // T4-6: fünftes Häkchen wird abgewiesen, Knopf zählt richtig
+    const cbs = t.locator("[data-cmp]");
+    for (let i = 0; i < 5; i++) await cbs.nth(i).click();
+    check("T4-6 Vergleich zählt höchstens vier", (await t.textContent("#cmp-btn")).trim() === "Vergleichen (4)");
+    check("T5-13 Vergleichs-Häkchen mit 44 px Ziel", (await t.$eval("label:has(> [data-cmp])", (e) => e.getBoundingClientRect().height)) >= 44);
+    // T4-7: neuer Firmenname landet im Projekt
+    await t.goto(B + "app.html#/profil"); await t.waitForTimeout(400);
+    await t.fill("#f-company", "Neu AG"); await t.click("#prof [type=submit]"); await t.waitForTimeout(800);
+    check("T4-7 Firmenname wird ins Projekt übernommen", (await store()).projects.find((x) => x.id === tp).company === "Neu AG");
+    check("T3-9 Unternehmensprofil markiert Konto", (await t.locator('.tabbar a[aria-current="page"]').getAttribute("href")) === "#/konto");
+
+    await reg("berater", "Anna Bauer", "t3-anna@test.de");
+    await t.check("#f-anon"); await t.fill("#f-rate", "-50"); await t.click("#prof [type=submit]"); await t.waitForTimeout(300);
+    check("T3-4 Negativer Tagessatz wird abgelehnt", (await t.textContent("#e-rate")).length > 0 && (await t.evaluate(() => document.activeElement.id)) === "f-rate");
+    await t.fill("#f-rate", "900"); await t.click('[data-pick=mods] [data-key="MM"]'); await t.click("#prof [type=submit]"); await t.waitForTimeout(500);
+    // T5-1: Skip-Link bleibt auf der Route
+    await t.goto(B + "app.html#/konto"); await t.waitForTimeout(400);
+    await t.focus("#skip");
+    check("T5-1 Skip-Link ist sichtbar", (await t.evaluate(() => document.activeElement.getBoundingClientRect().width)) > 40);
+    await t.keyboard.press("Enter"); await t.waitForTimeout(300);
+    check("T5-1 Skip-Link wechselt die Route nicht", t.url().endsWith("#/konto") && (await t.evaluate(() => document.activeElement.id)) === "view");
+    check("T5-7 Tab-Leiste mit ausreichendem Kontrast", (await t.$eval('.tabbar a:not([aria-current])', (e) => getComputedStyle(e).color)) === "rgb(110, 110, 115)");
+    // T3-1: zweiter Tab sieht die Anfrage aus dem ersten
+    const t2 = await c2.newPage();
+    await t.goto(B + "app.html#/projekt/" + tp); await t2.goto(B + "app.html#/projekt/" + tp); await t.waitForTimeout(600); await t2.waitForTimeout(600);
+    await t.click("[data-act=interest]"); await t.waitForTimeout(200);
+    check("T3-2 Fenster verspricht keine E-Mail vor der Freigabe", !(await t.textContent(".sheet")).includes("und Ihre E-Mail-Adresse."));
+    await t.fill("#i-msg", "ERSTE"); await t.click("#i-send"); await t.waitForTimeout(600);
+    await t2.click("[data-act=interest]"); await t2.waitForTimeout(200); await t2.fill("#i-msg", "ZWEITE"); await t2.click("#i-send"); await t2.waitForTimeout(600);
+    const ints = (await store()).interests.filter((x) => x.project_id === tp && x.initiator === "berater");
+    check("T3-1 Zwei Tabs: keine doppelte Anfrage, nichts überschrieben", ints.length === 1 && ints[0].message === "ERSTE", ints.map((x) => x.message).join());
+    check("T3-5 Fehler bleibt im offenen Fenster sichtbar", (await t2.isVisible("#i-err")) && (await t2.inputValue("#i-msg")) === "ZWEITE");
+    await t2.close();
+    // T3-9: Projektdetail markiert „Projekte“
+    check("T3-9 Projektdetail markiert Projekte", (await t.locator('.tabbar a[aria-current="page"]').getAttribute("href")) === "#/projekte");
+    // T3-11 / T5-6: Fokus bleibt nach Filter auf dem Filter
+    await t.goto(B + "app.html#/projekte"); await t.waitForTimeout(500);
+    await t.focus('[data-filter="all"]'); await t.keyboard.press("Enter"); await t.waitForTimeout(500);
+    check("T3-11 Filter behält den Fokus", (await t.evaluate(() => document.activeElement.dataset.filter)) === "all");
+    check("T5-11 Projektkarten mit h2 nach h1", (await t.locator(".pcard h3").count()) === 0 && (await t.locator(".pcard h2").count()) > 0);
+    // T3-8: leeres Datum gibt Rückmeldung
+    await t.goto(B + "app.html#/"); await t.waitForTimeout(500);
+    await t.click('[data-days="pick"]'); await t.waitForTimeout(200); await t.fill("#av-date", ""); await t.click("#av-ok");
+    check("T3-8 Leeres Datum: Hinweis im Fenster", (await t.textContent("#av-err")).length > 0); await t.keyboard.press("Escape");
+    // T5-3: Fokus nie unter der Tab-Leiste
+    await t.goto(B + "app.html#/profil"); await t.waitForTimeout(500);
+    let hidden = 0;
+    for (let i = 0; i < 45; i++) {
+      await t.keyboard.press("Tab");
+      hidden += await t.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return r.height && (r.bottom > innerHeight - 64 || r.top < 52) ? 1 : 0; });
+    }
+    check("T5-3 Fokus nie unter Tab-Leiste oder Kopfzeile", hidden === 0, String(hidden));
+
+    // T4-3: Übersicht des Unternehmens zeigt anonyme Initialen einmal maskiert
+    await as("t4-firma@test.de");
+    await t.goto(B + "app.html#/"); await t.waitForTimeout(600);
+    const homeText = await t.textContent("#view");
+    check("T4-3 Anonymer Name in der Übersicht richtig", homeText.includes("Berater/in A. B.") && !homeText.includes("B. A. B."));
+    // T3-3: besetztes Projekt nimmt keine Anfragen
+    await t.goto(B + "app.html#/projekt/" + tp); await t.waitForTimeout(600); await t.click("[data-act=toggle]"); await t.waitForTimeout(600);
+    await reg("berater", "Carl Spät", "t3-carl@test.de");
+    await t.goto(B + "app.html#/projekt/" + tp); await t.waitForTimeout(600);
+    check("T3-3 Besetztes Projekt ohne Interesse-Knopf", (await t.locator("[data-act=interest]").count()) === 0);
+    await c2.close();
+  }
+  /* ---------- Teamtest T6: Grenzfälle ---------- */
+  {
+    const c3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const t = await c3.newPage();
+    t.on("pageerror", (e) => errors.push(e.message));
+    t.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const reg = async (role, name, mail, firma) => {
+      if (t.url().startsWith(B)) await t.evaluate(() => { try { const d = JSON.parse(localStorage.vlori_testmodus_v1); d.session = null; localStorage.vlori_testmodus_v1 = JSON.stringify(d); } catch (e) {} });
+      await t.goto(B + "registrieren.html?typ=" + role); if (firma) await t.fill("#f-firma", firma);
+      await t.fill("#f-name", name); await t.fill("#f-mail", mail); await t.fill("#f-pass", "geheim123"); await t.check("#f-consent");
+      await t.press("#f-pass", "Enter"); await t.waitForURL(/app\.html/); await t.waitForTimeout(600);
+    };
+    // Anonyme Beraterin mit Namen in der Überschrift
+    await reg("berater", "Maria Musterfrau", "t6-maria@test.de");
+    await t.fill("#f-head", "Maria Musterfrau – SAP MM Beraterin"); await t.click('[data-pick=mods] [data-key="MM"]'); await t.check("#f-anon");
+    await t.click("#prof [type=submit]"); await t.waitForTimeout(500);
+    await reg("unternehmen", "Udo Lang", "t6-firma@test.de", "Lang GmbH");
+    await t.fill("#p-paste", "SAP MM Berater, Start 01.03., 9 Monate, Einsatzort: Köln");
+    await t.click("#p-parse"); await t.waitForTimeout(300);
+    check("T6-11 Startdatum ohne Jahr und Ort erkannt", /^\d{4}-03-01$/.test(await t.inputValue("#p-start")) && (await t.inputValue("#p-loc")) === "Köln");
+    const longWord = "SAP-S/4HANA-Materialwirtschaftsberatungsprojektverantwortliche";
+    await t.fill("#p-title", longWord); await t.selectOption("#p-client", "endkunde"); await t.selectOption("#p-role", "berater");
+    await t.fill("#p-rate", "1000"); await t.fill("#p-desc", "https://example.com/" + "sehr-langer-pfad-ohne-leerzeichen-".repeat(6));
+    await t.click("#pform [type=submit]"); await t.waitForTimeout(800);
+    const pid6 = (t.url().split("/projekt/")[1] || "").split("?")[0];
+    let wide = 0;
+    for (const r of ["#/", "#/projekte", "#/projekt/" + pid6]) {
+      await t.goto(B + "app.html" + r); await t.reload(); await t.waitForTimeout(500);
+      wide = Math.max(wide, await t.evaluate(() => document.documentElement.scrollWidth));
+    }
+    check("T6-1 Lange Wörter: kein seitliches Scrollen", wide <= 390, String(wide));
+    check("T6-7 Anonyme Überschrift ohne Namen", !(await t.textContent("#view")).includes("Musterfrau"));
+    // T6-9 / T6-8: Doppelklicks
+    await t.evaluate(() => { const b = document.querySelector("[data-act=invite]"); b.click(); b.click(); });
+    await t.waitForTimeout(300);
+    check("T6-9 Doppelklick öffnet nur ein Fenster", (await t.locator(".scrim").count()) === 1);
+    await t.fill("#v-msg", "Hallo"); await t.click("#v-send"); await t.waitForTimeout(800);
+    await t.evaluate(() => { const b = document.querySelector("[data-act=toggle]"); b.click(); b.click(); });
+    await t.waitForTimeout(800);
+    const st = await t.evaluate((id) => JSON.parse(localStorage.vlori_testmodus_v1).projects.find((x) => x.id === id).status, pid6);
+    check("T6-8 Doppelklick auf „Als besetzt markieren“ schaltet nur einmal", st === "besetzt", st);
+    check("Besetztes Projekt bietet kein Einladen an", (await t.locator("[data-act=invite]").count()) === 0);
+    // T6-12: Export für Unternehmen enthält die Anfragen
+    await t.goto(B + "app.html#/konto"); await t.waitForTimeout(400);
+    const [dl] = await Promise.all([t.waitForEvent("download"), t.click("[data-act=export]")]);
+    const json = JSON.parse(require("fs").readFileSync(await dl.path(), "utf8"));
+    check("T6-12 Datenexport des Unternehmens enthält Anfragen", json.anfragen.length === 1 && json.anfragen[0].message === "Hallo");
+    // T6-2: gesperrter Speicher
+    const c4 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await c4.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException("voll", "QuotaExceededError"); }; });
+    const u = await c4.newPage();
+    await u.goto(B + "registrieren.html"); await u.waitForTimeout(300);
+    const n1 = await u.textContent("#note");
+    await u.fill("#f-name", "Kein Speicher"); await u.fill("#f-mail", "t6-voll@test.de"); await u.fill("#f-pass", "geheim123"); await u.check("#f-consent");
+    await u.press("#f-pass", "Enter"); await u.waitForTimeout(800);
+    check("T6-2 Gesperrter Speicher: klare Meldung, kein stiller Datenverlust", /nichts speichern/.test(n1) && u.url().includes("registrieren") && /nichts speichern/.test(await u.textContent("#note")));
+    await c4.close(); await c3.close();
+  }
+
+  await p.goto(B + "registrieren.html"); await p.waitForTimeout(300);
+  check("T5-8 Links im Einwilligungstext unterstrichen", (await p.$eval(".consent a", (e) => getComputedStyle(e).textDecorationLine)) === "underline");
+
   /* ---------- Desktop und reduzierte Bewegung ---------- */
   await p.setViewportSize({ width: 1280, height: 860 });
   for (const pg of ["index.html", "app.html#/", "app.html#/projekt/" + pid]) {

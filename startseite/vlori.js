@@ -175,13 +175,22 @@ window.VLORI_CONFIG = {
    * schon angefragt oder eingeladen wurden. Herausgegeben wird nur, was die Ansicht braucht;
    * anonyme Profile tragen bis zur Freigabe nur Initialen. */
   V.TOP_N = 10;
+  // Anonyme Profile: den eigenen Namen aus der Überschrift entfernen ("Maria Musterfrau – SAP MM" → "SAP MM")
+  function withoutName(text, name) {
+    var t = String(text || "");
+    String(name || "").split(/\s+/).filter(function (w) { return w.length >= 2; }).forEach(function (w) {
+      t = t.replace(new RegExp("(^|[^\\wÄÖÜäöüß])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\wÄÖÜäöüß])", "gi"), "$1");
+    });
+    return t.replace(/^[\s,–—:|-]+|[\s,–—:|-]+$/g, "").replace(/\s{2,}/g, " ");
+  }
   V.rankForProject = function (project, consultants, interests, viewerId) {
     var byConsultant = {};
     (interests || []).forEach(function (i) { byConsultant[i.consultant_id] = i; });
     function pub(c, m) {
       var i = byConsultant[c.id];
       return {
-        id: c.id, name: V.publicName(c, !!(i && i.status === "angenommen")), headline: c.headline || "",
+        id: c.id, name: V.publicName(c, !!(i && i.status === "angenommen")),
+        headline: c.anonymous && !(i && i.status === "angenommen") ? withoutName(c.headline, c.name) : c.headline || "",
         modules: c.modules || [], roles: c.roles || [], releases: c.releases || [], skills: c.skills || "",
         rate: c.rate || null, available_from: c.available_from || null, workload_max: c.workload_max || null,
         remote: c.remote || null, languages: c.languages || [], industries: c.industries || [],
@@ -221,6 +230,9 @@ window.VLORI_CONFIG = {
   function findDate(t) {
     var m = t.match(/(?:start|beginn|ab|verfügbar ab|available from)[^0-9a-zä]{0,12}(\d{1,2})\.(\d{1,2})\.(\d{2,4})/i);
     if (m) { var y = Number(m[3]); if (y < 100) y += 2000; return iso(y, Number(m[2]), Number(m[1])); }
+    // Ohne Jahr ("Start 01.03."): nächstes Vorkommen dieses Datums
+    m = t.match(/(?:start|beginn|ab|verfügbar ab)[^0-9a-zä]{0,12}(\d{1,2})\.(\d{1,2})\.(?!\d)/i);
+    if (m) { var n0 = new Date(), y0 = n0.getFullYear(), cand = new Date(y0, Number(m[2]) - 1, Number(m[1])); if (cand < new Date(y0, n0.getMonth(), n0.getDate())) y0 += 1; return iso(y0, Number(m[2]), Number(m[1])); }
     m = t.match(/(?:start|beginn|ab|verfügbar ab)[^0-9a-zä]{0,12}(\d{1,2})\/(\d{4})/i);
     if (m) return iso(Number(m[2]), Number(m[1]), 1);
     m = t.match(/(?:start|beginn|ab|verfügbar ab)[^a-zä]{0,6}([a-zä]{3,9})\.?\s+(\d{4})/i);
@@ -317,14 +329,16 @@ window.VLORI_CONFIG = {
   /* ---------------- Testmodus: alles im Browser ---------------- */
   var KEY = "vlori_testmodus_v1";
   var mem = null;
+  // Bei jedem Zugriff frisch lesen: Ein zweiter Tab kann inzwischen geschrieben haben.
   function db() {
-    if (mem) return mem;
     var raw = V.store.get(KEY);
     try { mem = raw ? JSON.parse(raw) : null; } catch (e) { mem = null; }
     if (!mem) mem = { users: [], profiles: [], projects: [], interests: [], session: null };
     return mem;
   }
-  function save() { V.store.set(KEY, JSON.stringify(mem)); }
+  // Schreibt den Testspeicher. Ist der Speicher gesperrt oder voll, wird geworfen statt still Daten zu verlieren.
+  var STORAGE_ERR = "Ihr Browser lässt vlori nichts speichern (privater Modus oder Speicher voll). Bitte Speicherung für diese Seite erlauben.";
+  function save() { if (!V.store.set(KEY, JSON.stringify(mem))) throw new Error(STORAGE_ERR); }
   function sha(s) {
     if (window.crypto && crypto.subtle && window.TextEncoder) {
       return crypto.subtle.digest("SHA-256", new TextEncoder().encode("vlori:" + s)).then(function (b) {
@@ -407,6 +421,11 @@ window.VLORI_CONFIG = {
     saveProject: function (p) {
       var d = db();
       if (!p.id) { var lim = limit(d.projects.filter(by("owner", p.owner)), 10); if (lim) return Promise.reject(lim); p.id = V.uid(); p.created_at = now(); }
+      else {
+        // Bearbeiten ändert nur die übergebenen Felder; Anlagedatum und Eigentümer bleiben
+        var old = d.projects.filter(by("id", p.id))[0];
+        if (old) p = Object.assign({}, old, p, { created_at: old.created_at, owner: old.owner });
+      }
       p.updated_at = now();
       d.projects = d.projects.filter(function (x) { return x.id !== p.id; }).concat([p]); save();
       return Promise.resolve(p);
@@ -417,6 +436,8 @@ window.VLORI_CONFIG = {
       var d = db();
       if (d.interests.some(function (x) { return x.project_id === i.project_id && x.consultant_id === i.consultant_id; }))
         return Promise.reject(new Error("Dafür gibt es schon eine Anfrage."));
+      var pj = d.projects.filter(by("id", i.project_id))[0];
+      if (!pj || pj.status !== "offen") return Promise.reject(new Error("Das Projekt ist nicht mehr offen."));
       var lim = i.initiator === "berater"
         ? limit(d.interests.filter(function (x) { return x.consultant_id === i.consultant_id && x.initiator === "berater"; }), 30)
         : limit(d.interests.filter(function (x) { return x.owner_id === i.owner_id && x.initiator === "unternehmen"; }), 50);
@@ -524,7 +545,12 @@ window.VLORI_CONFIG = {
     getProject: function (id) { return sb().then(function (c) { return q(c.from("projects").select("*").eq("id", id).maybeSingle()); }); },
     saveProject: function (p) {
       p.updated_at = now();
-      return sb().then(function (c) { return q(c.from("projects").upsert(p).select().single()); });
+      // Bearbeiten als UPDATE, nicht als Upsert: sonst liefe der Insert-Trigger (Tageslimit, Anlagedatum) mit.
+      if (p.id) {
+        var patch = Object.assign({}, p); delete patch.id; delete patch.created_at; delete patch.owner;
+        return sb().then(function (c) { return q(c.from("projects").update(patch).eq("id", p.id).select().single()); });
+      }
+      return sb().then(function (c) { return q(c.from("projects").insert(p).select().single()); });
     },
     interestsForProject: function (pid) {
       return sb().then(function (c) { return q(c.from("interests").select("*").eq("project_id", pid).order("created_at", { ascending: false })); });
@@ -542,6 +568,11 @@ window.VLORI_CONFIG = {
     }
   };
 
+  // Testmodus: Fehler beim Speichern (z. B. gesperrter Speicher) als abgelehntes Promise melden, nie als stiller Erfolg
+  Object.keys(local).forEach(function (k) {
+    var fn = local[k];
+    if (typeof fn === "function") local[k] = function () { try { return fn.apply(local, arguments); } catch (e) { return Promise.reject(e); } };
+  });
   V.api = V.live ? live : local;
 
   /* ---------------- Kornblume ---------------- */

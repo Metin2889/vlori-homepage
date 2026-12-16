@@ -425,7 +425,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
 .c-why { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .c-why li { font-size: 13px; padding: 4px 10px; border-radius: 980px; }
 .c-why .ok { background: #e7f4ec; color: var(--ok); }
-.c-why .part { background: #fbf1e3; color: var(--warn); }
+.c-why .part { background: #fbf1e3; color: #96560b; }
 .c-why .miss { background: #fbe9e8; color: var(--bad); }
 
 .timeline { position: relative; margin: 56px auto 0; padding: 0; list-style: none; max-width: 720px; }
@@ -689,8 +689,12 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
 {"@type":"Service","name":"vlori Suchauftrag","serviceType":"Personalvermittlung für SAP-Stellen in Festanstellung","provider":{"@type":"Organization","name":"vlori","url":"https://DOMAIN/"},"areaServed":["DE","AT"],"description":"Drei geprüfte Kandidaten mit Match Score und Begründung. Honorar nur bei Einstellung."},
 {"@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"Was kostet ein Suchauftrag?","acceptedAnswer":{"@type":"Answer","text":"15 % des ersten Bruttojahresgehalts der eingestellten Person. Vorher fallen keine Kosten an, auch nicht bei Abbruch der Suche."}},
+{"@type":"Question","name":"Wann wird das Honorar fällig?","acceptedAnswer":{"@type":"Answer","text":"Mit der Unterschrift des Arbeitsvertrags. Stellen Sie einen von uns vorgestellten Kandidaten innerhalb von 12 Monaten ein, gilt das ebenfalls als Vermittlung."}},
+{"@type":"Question","name":"Was passiert, wenn der Kandidat in der Probezeit geht?","acceptedAnswer":{"@type":"Answer","text":"Verlässt die Person das Unternehmen innerhalb von drei Monaten, suchen wir kostenlos einen Ersatz."}},
+{"@type":"Question","name":"Woher kommen die Kandidaten?","acceptedAnswer":{"@type":"Answer","text":"Aus dem vlori-Netzwerk, aber nur von Personen, die in ihrem Profil „offen für Festanstellung“ aktiviert haben, und aus gezielter Direktansprache. Namen geben wir erst weiter, wenn der Kandidat zustimmt."}},
 {"@type":"Question","name":"Zahlen Kandidaten etwas?","acceptedAnswer":{"@type":"Answer","text":"Nein. Das Honorar zahlt ausschließlich der Arbeitgeber."}},
-{"@type":"Question","name":"Woher kommen die Kandidaten?","acceptedAnswer":{"@type":"Answer","text":"Aus dem vlori-Netzwerk, nur von Personen, die „offen für Festanstellung“ aktiviert haben, und aus gezielter Direktansprache."}}
+{"@type":"Question","name":"Wir suchen einen Freelancer für ein Projekt. Ist das hier richtig?","acceptedAnswer":{"@type":"Answer","text":"Für Projekte nutzen Sie die vlori-Plattform: Projekt kostenlos veröffentlichen, Rangliste nach Match Score ansehen, Experten direkt ansprechen. Ohne Provision."}},
+{"@type":"Question","name":"Ersetzt der Match Score die Auswahl?","acceptedAnswer":{"@type":"Answer","text":"Nein. Er macht die Vorauswahl nachvollziehbar. Wen Sie einladen und einstellen, entscheiden Sie."}}
 ]}]}
 </script>
 <script>
@@ -835,7 +839,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       check("f-ok", "e-ok", $("f-ok").checked, "Bitte bestätigen Sie die Einwilligung.")
     ];
     var first = ["f-name", "f-firma", "f-mail", "f-rolle", "f-ok"][ok.indexOf(false)];
-    if (first) { $(first).focus(); return; }
+    if (first) { $("req-done").hidden = true; $(first).focus(); return; }
     // Nur ausgefüllte Angaben übernehmen
     var body = [["Name", "f-name"], ["Unternehmen", "f-firma"], ["E-Mail", "f-mail"], ["Telefon", "f-tel"], ["Stelle", "f-rolle"], ["Gehaltsrahmen", "f-gehalt"], ["Start", "f-start"]]
       .filter(function (r) { return v(r[1]); }).map(function (r) { return r[0] + ": " + v(r[1]); }).join("\n") + (v("f-msg") ? "\n\n" + v("f-msg") : "");
@@ -865,7 +869,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       catch (err) { copy.textContent = "Bitte Text unten markieren"; }
     });
     row.appendChild(copy); done.appendChild(row);
-    var pre = document.createElement("pre"); pre.style.cssText = "margin:12px 0 0;white-space:pre-wrap;font-family:inherit;font-size:15px;line-height:1.5;color:var(--fg);background:#fff;border-radius:10px;padding:12px";
+    var pre = document.createElement("pre"); pre.style.cssText = "margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:15px;line-height:1.5;color:var(--fg);background:#fff;border-radius:10px;padding:12px";
     pre.textContent = "Betreff: " + subject + "\n\n" + body; done.appendChild(pre);
     done.setAttribute("tabindex", "-1"); done.focus();
   });

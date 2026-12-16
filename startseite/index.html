@@ -153,8 +153,9 @@ section.s { padding-block: 80px; }
 .bench-out { padding: 22px 20px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); min-width: 0; }
 .label { display: block; margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--fg-2); }
 .bench-in label.label { margin-bottom: 8px; }
+[id] { scroll-margin-top: 68px; }
 .ask {
-  display: block; width: 100%; min-height: 96px; resize: none; padding: 14px 16px;
+  display: block; width: 100%; min-height: 96px; max-height: 240px; overflow-y: auto; resize: none; padding: 14px 16px;
   border: 1px solid var(--line); border-radius: 14px; background: #fff;
   font: 400 19px/1.4 var(--font); letter-spacing: -0.01em; color: var(--fg);
   transition: border-color 160ms var(--ease-std), box-shadow 160ms var(--ease-std);
@@ -453,7 +454,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
           <div class="bench-in">
             <form id="ask-form" novalidate>
               <label class="label" for="ask">Ihr Profil oder Ihr Projekt in einem Satz</label>
-              <textarea class="ask" id="ask" name="ask" rows="2" aria-describedby="ask-hint" placeholder="z. B. SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln"></textarea>
+              <textarea class="ask" id="ask" name="ask" rows="2" maxlength="2000" aria-describedby="ask-hint" placeholder="z. B. SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln"></textarea>
               <div class="ask-row">
                 <button class="btn btn-dark" type="submit" id="ask-go">Passung zeigen</button>
                 <p class="hint" id="ask-hint" role="status">Erkannt werden Module, Erfahrung, Level, Remote-Anteil, Ort und Tagessatz.</p>
@@ -565,12 +566,12 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
           <li class="step" data-w="30"><span class="pts">30 Punkte</span><h3>SAP-Module</h3><p>Wie viele der geforderten Module das Profil abdeckt. Das schwerste Kriterium.</p></li>
           <li class="step" data-w="15"><span class="pts">15 Punkte</span><h3>Rolle</h3><p>Berater, Entwickler, Architektin, Projektleitung oder Support: passt die gesuchte Rolle?</p></li>
           <li class="step" data-w="10"><span class="pts">10 Punkte</span><h3>Release</h3><p>S/4HANA, S/4HANA Cloud, ECC oder Migration. Verwandte Releases zählen zum Teil.</p></li>
-          <li class="step" data-w="10"><span class="pts">10 Punkte</span><h3>Erfahrung</h3><p>Die Stichworte aus der Ausschreibung, zum Beispiel IDoc, Chargen oder Rollout.</p></li>
+          <li class="step" data-w="10"><span class="pts">10 Punkte</span><h3>Erfahrung</h3><p>Die Stichworte aus der Ausschreibung, zum Beispiel IDoc, Chargen oder Rollout. Die Vorschau oben nimmt dafür Jahre und Level.</p></li>
           <li class="step" data-w="10"><span class="pts">10 Punkte</span><h3>Tagessatz</h3><p>Im Budget zählt voll, bis zehn Prozent darüber zur Hälfte.</p></li>
           <li class="step" data-w="10"><span class="pts">10 Punkte</span><h3>Verfügbarkeit</h3><p>Startdatum und Auslastung im Abgleich.</p></li>
           <li class="step" data-w="5"><span class="pts">5 Punkte</span><h3>Arbeitsmodell</h3><p>Remote, hybrid oder vor Ort.</p></li>
-          <li class="step" data-w="5"><span class="pts">5 Punkte</span><h3>Sprache</h3><p>Die Projektsprache, falls nicht Deutsch.</p></li>
-          <li class="step" data-w="5"><span class="pts">5 Punkte</span><h3>Branche</h3><p>Erfahrung in der Branche des Projekts. Ein Bonus, nie ein Ausschluss.</p></li>
+          <li class="step" data-w="5"><span class="pts">5 Punkte</span><h3>Sprache</h3><p>Die Projektsprache, zum Beispiel Deutsch oder Englisch.</p></li>
+          <li class="step" data-w="5"><span class="pts">5 Punkte</span><h3>Branche</h3><p>Erfahrung in der Branche des Projekts. Ohne sie fehlen nur diese Punkte, ausgeschlossen wird niemand.</p></li>
         </ol>
       </div>
       <div class="bento">
@@ -593,7 +594,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
           <h3>Vom Lebenslauf zur passenden Projektanfrage.</h3>
           <ol>
             <li><div><h4>Profil in zwei Minuten</h4><p>Lebenslauf als PDF hochladen oder Text einfügen. vlori erkennt Module, Rollen, Releases, Sprachen und Branchen und füllt das Profil vor. Die Datei verlässt Ihr Gerät nicht.</p></div></li>
-            <li><div><h4>Sichtbar, wie Sie wollen</h4><p>Auf Wunsch anonym: Unternehmen sehen Initialen, Module und Score. Name und E-Mail erst, wenn Sie zustimmen.</p></div></li>
+            <li><div><h4>Sichtbar, wie Sie wollen</h4><p>Auf Wunsch anonym: Unternehmen sehen Ihr fachliches Profil mit Initialen statt Namen. Name und E-Mail erst, wenn Sie zustimmen.</p></div></li>
             <li><div><h4>Passende Projekte, klare Antworten</h4><p>Projekte erscheinen nach Ihrem Match Score sortiert, mit Begründung. Auf jede Anfrage antwortet das Unternehmen innerhalb von fünf Werktagen.</p></div></li>
           </ol>
           <p class="qa"><b>Kostet mich das etwas?</b> Nein. Es gibt keine Vermittlungsprovision, und die Kernfunktionen sind kostenlos.</p>
@@ -640,9 +641,9 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
         <details open><summary>Was ist vlori?</summary><p>vlori ist ein unabhängiges SAP-Projektnetzwerk für den DACH-Raum, für alle SAP-Module von Logistik über Finanzen und HCM bis Entwicklung, BTP und Analytics. Statt einer klassischen Projektbörse mit Vermittler bringt vlori SAP-Freelancer und Unternehmen direkt zusammen: Ein Match Score mit Begründung zeigt beiden Seiten vorab, was passt und was fehlt. Es gibt keine Vermittlungsprovision.</p></details>
         <details><summary>Was kostet vlori?</summary><p>Profil, Projekte veröffentlichen, Match Score, Einladungen und Anfragen sind kostenlos. Berater zahlen nie, und es gibt keine Provision auf den Tagessatz.</p></details>
         <details><summary>Wie verdient vlori Geld?</summary><p>Für Festanstellungen bietet vlori einen Suchauftrag an: Das Honorar zahlt nur der Arbeitgeber, und nur bei Einstellung. Später kommen optionale Zusatzleistungen für Unternehmen hinzu, etwa Team-Zugänge. Der Match Score ist nie käuflich.</p></details>
-        <details><summary>Wie wird der Match Score berechnet?</summary><p>Nach festen Regeln mit neun Kriterien und zusammen 100 Punkten: SAP-Module 30, Rolle 15, Release 10, Erfahrung 10, Tagessatz 10, Verfügbarkeit 10, Arbeitsmodell 5, Sprache 5, Branche 5. Fehlt eine Angabe, zählen 60 Prozent der Punkte. Zu jedem Ergebnis sehen beide Seiten, was passt und was fehlt. Der Score sortiert, die Entscheidung treffen immer Menschen.</p></details>
+        <details><summary>Wie wird der Match Score berechnet?</summary><p>Nach festen Regeln mit neun Kriterien und zusammen 100 Punkten: SAP-Module 30, Rolle 15, Release 10, Erfahrung 10, Tagessatz 10, Verfügbarkeit 10, Arbeitsmodell 5, Sprache 5, Branche 5. Fehlt eine Angabe, zählen 60 Prozent der Punkte. Ausnahme: Ohne SAP-Module im Profil gibt es für die Module keine Punkte. Zu jedem Ergebnis sehen beide Seiten, was passt und was fehlt. Der Score sortiert, die Entscheidung treffen immer Menschen.</p></details>
         <details><summary>Für wen ist vlori gedacht?</summary><p>Für selbstständige SAP-Beraterinnen und -Berater, Entwickler, Architekten und Projektleiter in allen SAP-Modulen. Und für Unternehmen, Beratungshäuser und Personaldienstleister, die SAP-Expertise suchen.</p></details>
-        <details><summary>Kann ich anonym bleiben?</summary><p>Ja. Mit der Einstellung „Anonym bis zur Freigabe“ sehen Unternehmen nur Ihre Initialen, Module und den Match Score. Name und E-Mail-Adresse erscheinen erst, wenn Sie einer Anfrage zustimmen oder ein Unternehmen Ihre Anfrage annimmt.</p></details>
+        <details><summary>Kann ich anonym bleiben?</summary><p>Ja. Mit der Einstellung „Anonym bis zur Freigabe“ sehen Unternehmen Ihr fachliches Profil mit Initialen statt Namen und den Match Score. Name und E-Mail-Adresse erscheinen erst, wenn Sie einer Anfrage zustimmen oder ein Unternehmen Ihre Anfrage annimmt.</p></details>
         <details><summary>Wie schnell bekomme ich eine Antwort?</summary><p>Auf jede Anfrage und Einladung antwortet die andere Seite innerhalb von fünf Werktagen. Danach gilt sie als abgesagt, und Sie sehen das sofort.</p></details>
         <details><summary>Was passiert mit meinem Lebenslauf?</summary><p>Der Lebenslauf wird direkt in Ihrem Browser gelesen und nicht hochgeladen. Gespeichert wird nur, was Sie danach im Profil bestätigen.</p></details>
         <details><summary>Gehört vlori zur SAP SE?</summary><p>Nein. vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, gesponsert oder offiziell unterstützt. SAP-Produktnamen dienen nur der Beschreibung fachlicher Spezialisierungen.</p></details>
@@ -676,7 +677,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
 </footer>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://DOMAIN/#organization", "name": "vlori", "url": "https://DOMAIN/", "description": "Unabhängiges SAP-Projektnetzwerk für den DACH-Raum, das SAP-Freelancer und Unternehmen direkt zusammenbringt, mit Match Score und ohne Vermittlungsprovision.", "areaServed": ["DE", "AT", "CH"]}, {"@type": "WebSite", "@id": "https://DOMAIN/#website", "url": "https://DOMAIN/", "name": "vlori", "inLanguage": "de", "publisher": {"@id": "https://DOMAIN/#organization"}}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Was ist vlori?", "acceptedAnswer": {"@type": "Answer", "text": "vlori ist ein unabhängiges SAP-Projektnetzwerk für den DACH-Raum, für alle SAP-Module von Logistik über Finanzen und HCM bis Entwicklung, BTP und Analytics. Statt einer klassischen Projektbörse mit Vermittler bringt vlori SAP-Freelancer und Unternehmen direkt zusammen: Ein Match Score mit Begründung zeigt beiden Seiten vorab, was passt und was fehlt. Es gibt keine Vermittlungsprovision."}}, {"@type": "Question", "name": "Was kostet vlori?", "acceptedAnswer": {"@type": "Answer", "text": "Profil, Projekte veröffentlichen, Match Score, Einladungen und Anfragen sind kostenlos. Berater zahlen nie, und es gibt keine Provision auf den Tagessatz."}}, {"@type": "Question", "name": "Wie verdient vlori Geld?", "acceptedAnswer": {"@type": "Answer", "text": "Für Festanstellungen bietet vlori einen Suchauftrag an: Das Honorar zahlt nur der Arbeitgeber, und nur bei Einstellung. Später kommen optionale Zusatzleistungen für Unternehmen hinzu, etwa Team-Zugänge. Der Match Score ist nie käuflich."}}, {"@type": "Question", "name": "Wie wird der Match Score berechnet?", "acceptedAnswer": {"@type": "Answer", "text": "Nach festen Regeln mit neun Kriterien und zusammen 100 Punkten: SAP-Module 30, Rolle 15, Release 10, Erfahrung 10, Tagessatz 10, Verfügbarkeit 10, Arbeitsmodell 5, Sprache 5, Branche 5. Fehlt eine Angabe, zählen 60 Prozent der Punkte. Zu jedem Ergebnis sehen beide Seiten, was passt und was fehlt. Der Score sortiert, die Entscheidung treffen immer Menschen."}}, {"@type": "Question", "name": "Für wen ist vlori gedacht?", "acceptedAnswer": {"@type": "Answer", "text": "Für selbstständige SAP-Beraterinnen und -Berater, Entwickler, Architekten und Projektleiter in allen SAP-Modulen. Und für Unternehmen, Beratungshäuser und Personaldienstleister, die SAP-Expertise suchen."}}, {"@type": "Question", "name": "Kann ich anonym bleiben?", "acceptedAnswer": {"@type": "Answer", "text": "Ja. Mit der Einstellung „Anonym bis zur Freigabe“ sehen Unternehmen nur Ihre Initialen, Module und den Match Score. Name und E-Mail-Adresse erscheinen erst, wenn Sie einer Anfrage zustimmen oder ein Unternehmen Ihre Anfrage annimmt."}}, {"@type": "Question", "name": "Wie schnell bekomme ich eine Antwort?", "acceptedAnswer": {"@type": "Answer", "text": "Auf jede Anfrage und Einladung antwortet die andere Seite innerhalb von fünf Werktagen. Danach gilt sie als abgesagt, und Sie sehen das sofort."}}, {"@type": "Question", "name": "Was passiert mit meinem Lebenslauf?", "acceptedAnswer": {"@type": "Answer", "text": "Der Lebenslauf wird direkt in Ihrem Browser gelesen und nicht hochgeladen. Gespeichert wird nur, was Sie danach im Profil bestätigen."}}, {"@type": "Question", "name": "Gehört vlori zur SAP SE?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, gesponsert oder offiziell unterstützt. SAP-Produktnamen dienen nur der Beschreibung fachlicher Spezialisierungen."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Was ist vlori?", "acceptedAnswer": {"@type": "Answer", "text": "vlori ist ein unabhängiges SAP-Projektnetzwerk für den DACH-Raum, für alle SAP-Module von Logistik über Finanzen und HCM bis Entwicklung, BTP und Analytics. Statt einer klassischen Projektbörse mit Vermittler bringt vlori SAP-Freelancer und Unternehmen direkt zusammen: Ein Match Score mit Begründung zeigt beiden Seiten vorab, was passt und was fehlt. Es gibt keine Vermittlungsprovision."}}, {"@type": "Question", "name": "Was kostet vlori?", "acceptedAnswer": {"@type": "Answer", "text": "Profil, Projekte veröffentlichen, Match Score, Einladungen und Anfragen sind kostenlos. Berater zahlen nie, und es gibt keine Provision auf den Tagessatz."}}, {"@type": "Question", "name": "Wie verdient vlori Geld?", "acceptedAnswer": {"@type": "Answer", "text": "Für Festanstellungen bietet vlori einen Suchauftrag an: Das Honorar zahlt nur der Arbeitgeber, und nur bei Einstellung. Später kommen optionale Zusatzleistungen für Unternehmen hinzu, etwa Team-Zugänge. Der Match Score ist nie käuflich."}}, {"@type": "Question", "name": "Wie wird der Match Score berechnet?", "acceptedAnswer": {"@type": "Answer", "text": "Nach festen Regeln mit neun Kriterien und zusammen 100 Punkten: SAP-Module 30, Rolle 15, Release 10, Erfahrung 10, Tagessatz 10, Verfügbarkeit 10, Arbeitsmodell 5, Sprache 5, Branche 5. Fehlt eine Angabe, zählen 60 Prozent der Punkte. Ausnahme: Ohne SAP-Module im Profil gibt es für die Module keine Punkte. Zu jedem Ergebnis sehen beide Seiten, was passt und was fehlt. Der Score sortiert, die Entscheidung treffen immer Menschen."}}, {"@type": "Question", "name": "Für wen ist vlori gedacht?", "acceptedAnswer": {"@type": "Answer", "text": "Für selbstständige SAP-Beraterinnen und -Berater, Entwickler, Architekten und Projektleiter in allen SAP-Modulen. Und für Unternehmen, Beratungshäuser und Personaldienstleister, die SAP-Expertise suchen."}}, {"@type": "Question", "name": "Kann ich anonym bleiben?", "acceptedAnswer": {"@type": "Answer", "text": "Ja. Mit der Einstellung „Anonym bis zur Freigabe“ sehen Unternehmen Ihr fachliches Profil mit Initialen statt Namen und den Match Score. Name und E-Mail-Adresse erscheinen erst, wenn Sie einer Anfrage zustimmen oder ein Unternehmen Ihre Anfrage annimmt."}}, {"@type": "Question", "name": "Wie schnell bekomme ich eine Antwort?", "acceptedAnswer": {"@type": "Answer", "text": "Auf jede Anfrage und Einladung antwortet die andere Seite innerhalb von fünf Werktagen. Danach gilt sie als abgesagt, und Sie sehen das sofort."}}, {"@type": "Question", "name": "Was passiert mit meinem Lebenslauf?", "acceptedAnswer": {"@type": "Answer", "text": "Der Lebenslauf wird direkt in Ihrem Browser gelesen und nicht hochgeladen. Gespeichert wird nur, was Sie danach im Profil bestätigen."}}, {"@type": "Question", "name": "Gehört vlori zur SAP SE?", "acceptedAnswer": {"@type": "Answer", "text": "Nein. vlori ist eine unabhängige Plattform und wird nicht von der SAP SE betrieben, gesponsert oder offiziell unterstützt. SAP-Produktnamen dienen nur der Beschreibung fachlicher Spezialisierungen."}}]}</script>
 
 <script>
 (function () {
@@ -823,7 +824,10 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     return out;
   }
 
-  /* ---------- Rechnen: Gewichte wie in der vlori-Match-Engine ---------- */
+  /* ---------- Rechnen: gleiche Gewichte und Regeln wie die vlori-Match-Engine (vlori.js) ----------
+     Aus einem Satz lassen sich fünf der neun Kriterien lesen. Fehlt eine Angabe, zählen wie auf
+     der Plattform 60 % der Punkte; Rolle, Verfügbarkeit, Sprache und Branche fehlen im Satz immer. */
+  var UNREAD = 15 + 10 + 5 + 5; // Rolle, Verfügbarkeit, Sprache, Branche
   function match(project, profile) {
     var rows = [];
     function add(label, weight, ratio, detail) { rows.push({ label: label, weight: weight, ratio: ratio, detail: detail }); }
@@ -833,37 +837,35 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     add("SAP-Module", 30, project.modules.length ? hit.length / project.modules.length : null,
       miss.length ? hit.length + " von " + project.modules.length + " abgedeckt, fehlt: " + miss.join(", ") : project.modules.join(", ") + " abgedeckt");
 
-    if (project.s4) add("S/4HANA-Erfahrung", 8, profile.s4 === null ? null : profile.s4 ? 1 : 0,
-      profile.s4 === null ? "Nicht angegeben" : profile.s4 ? "Vorhanden" : "Gefordert, nicht vorhanden");
+    if (project.s4 && profile.s4 !== null) add("Release", 10, profile.s4 ? 1 : 0, profile.s4 ? "S/4HANA-Erfahrung vorhanden" : "S/4HANA gefordert, nicht angegeben");
+    else add("Release", 10, null, project.s4 ? "S/4HANA gefordert, im Profil nicht angegeben" : "Kein Release genannt");
 
-    if (project.years !== null) add("Projekterfahrung", 8, profile.years === null ? null : Math.min(1, profile.years / project.years),
-      profile.years === null ? "Nicht angegeben" : profile.years + " Jahre, gefordert " + project.years + "+");
-
-    if (project.level && profile.level) {
+    // Erfahrung: in der Vorschau aus Jahren und Level, auf der Plattform aus den Fachbegriffen
+    if (project.years !== null && profile.years !== null) {
+      add("Erfahrung", 10, Math.min(1, profile.years / project.years), profile.years + " Jahre, gefordert " + project.years + "+");
+    } else if (project.level && profile.level) {
       var d = LEVELS[profile.level] - LEVELS[project.level];
-      add("Senioritätslevel", 7, d >= 2 ? 0.3 : d >= 0 ? 1 : d === -1 ? 0.5 : 0,
-        d >= 2 ? "Deutlich über dem geforderten Level" : d >= 0 ? LEVEL_NAME[profile.level] + " passt" : "Unter dem geforderten Level " + LEVEL_NAME[project.level]);
-    } else if (project.level) add("Senioritätslevel", 7, null, "Nicht angegeben");
+      add("Erfahrung", 10, d >= 0 ? 1 : d === -1 ? 0.5 : 0, d >= 0 ? LEVEL_NAME[profile.level] + " passt" : "Unter dem geforderten Level " + LEVEL_NAME[project.level]);
+    } else add("Erfahrung", 10, null, "Jahre oder Level nicht auf beiden Seiten angegeben");
+
+    if (project.rate !== null && profile.rate !== null) {
+      var over = profile.rate / project.rate;
+      add("Tagessatz", 10, over <= 1 ? 1 : over <= 1.1 ? 0.5 : 0, profile.rate.toLocaleString("de-DE") + "\u00a0€ bei Budget bis " + project.rate.toLocaleString("de-DE") + "\u00a0€");
+    } else add("Tagessatz", 10, null, (profile.chf || project.chf) ? "In CHF angegeben, die Beispiele rechnen in Euro" : "Nicht angegeben");
 
     var sameRegion = !!(project.region && profile.region && project.region === profile.region);
     if (project.remote !== null && profile.remote !== null) {
       var gap = profile.remote - project.remote;
-      var ratio = project.remote >= 80 || sameRegion ? 1 : gap > 30 ? 0.5 : 1;
-      add("Standort und Remote", 6, ratio,
-        project.remote >= 80 ? project.remote + "\u00a0% remote, Standort kaum relevant" : sameRegion ? "Gleiche Region, " + project.remote + "\u00a0% remote" : gap > 30 ? "Projekt bietet " + project.remote + "\u00a0% remote, gewünscht " + profile.remote + "\u00a0%" : project.remote + "\u00a0% remote passt zum Wunsch");
-    } else if (sameRegion) add("Standort und Remote", 6, 1, "Gleiche Region");
-    else add("Standort und Remote", 6, null, "Nicht angegeben");
+      add("Arbeitsmodell", 5, project.remote >= 80 || sameRegion || gap <= 30 ? 1 : 0,
+        project.remote >= 80 ? project.remote + "\u00a0% remote" : sameRegion ? "Gleiche Region, " + project.remote + "\u00a0% remote" : gap > 30 ? "Projekt bietet " + project.remote + "\u00a0% remote, gewünscht " + profile.remote + "\u00a0%" : project.remote + "\u00a0% remote passt zum Wunsch");
+    } else if (sameRegion) add("Arbeitsmodell", 5, 1, "Gleiche Region");
+    else add("Arbeitsmodell", 5, null, "Nicht angegeben");
 
-    if (project.rate !== null && profile.rate !== null) {
-      var over = profile.rate / project.rate;
-      add("Tagessatz", 5, over <= 1 ? 1 : over <= 1.1 ? 0.5 : 0, profile.rate.toLocaleString("de-DE") + "\u00a0€ bei Budget bis " + project.rate.toLocaleString("de-DE") + "\u00a0€");
-    } else add("Tagessatz", 5, null, (profile.chf || project.chf) ? "In CHF angegeben, die Beispiele rechnen in Euro" : "Nicht angegeben");
+    add("Rolle, Verfügbarkeit, Sprache, Branche", UNREAD, null, "Stehen nicht im Satz. Auf der Plattform kommen sie aus Profil und Projekt.");
 
-    var total = 0, points = 0, used = 0;
-    rows.forEach(function (r) { if (r.ratio !== null) { total += r.weight; points += r.weight * r.ratio; used += 1; } });
-    var score = total ? Math.round(points / total * 100) : 0;
-    if (project.modules.length && hit.length === 0) score = Math.min(score, 45);
-    return { score: score, rows: rows, used: used, hit: hit.length };
+    var points = 0, used = 0;
+    rows.forEach(function (r) { points += r.weight * (r.ratio === null ? 0.6 : r.ratio); if (r.ratio !== null) used += 1; });
+    return { score: Math.round(points), rows: rows, used: used, hit: hit.length };
   }
 
   /* ---------- Anzeigen ---------- */
@@ -979,17 +981,17 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     $("best-meta").textContent = meta(best.item);
     var thin = best.used < 3;
     $("grade").textContent = thin ? "Vorläufig" : grade(best.score);
-    $("basis").textContent = thin ? "Noch kein Score: nur " + best.used + " von " + best.rows.length + " Kriterien angegeben. Ergänzen Sie Erfahrung, Level oder Tagessatz." : "Berechnet aus " + best.used + " von " + best.rows.length + " Kriterien";
+    $("basis").textContent = thin ? "Noch kein Score: nur " + best.used + " von 9 Kriterien angegeben. Ergänzen Sie Erfahrung, Level oder Tagessatz." : "Vorschau: " + best.used + " von 9 Kriterien aus dem Satz, fehlende zählen mit 60 % wie auf der Plattform";
     setList($("rows"), best.rows.map(function (r) {
       var k = r.ratio === null ? "na" : r.ratio >= 0.999 ? "ok" : r.ratio > 0 ? "part" : "miss";
-      return "<li>" + ICON[k] + "<div><b>" + esc(r.label) + '</b><span class="d">' + esc(r.detail) + '</span></div><span class="w">' + (r.ratio === null ? "zählt nicht" : r.ratio >= 0.999 ? r.weight + " Pkt." : (Math.round(r.weight * r.ratio * 10) / 10).toLocaleString("de-DE") + " von " + r.weight + " Pkt.") + "</span></li>";
+      return "<li>" + ICON[k] + "<div><b>" + esc(r.label) + '</b><span class="d">' + esc(r.detail) + '</span></div><span class="w">' + (r.ratio === null ? (Math.round(r.weight * 6) / 10).toLocaleString("de-DE") + " von " + r.weight + " Pkt." : r.ratio >= 0.999 ? r.weight + " Pkt." : (Math.round(r.weight * r.ratio * 10) / 10).toLocaleString("de-DE") + " von " + r.weight + " Pkt.") + "</span></li>";
     }).join(""));
     $("more").innerHTML = list.slice(1, 3).filter(function (x) { return x.hit; }).map(function (x) {
       return '<li><span class="n">' + (x.used < 3 ? "–" : x.score + "\u00a0%") + '</span><span class="t">' + esc(x.item.title) + "<small>" + esc(meta(x.item)) + "</small></span></li>";
     }).join("");
     $("live").textContent = thin
-      ? "Bester Treffer: " + best.item.title + ". Noch kein Score, nur " + best.used + " von " + best.rows.length + " Kriterien angegeben."
-      : "Bester Treffer: " + best.item.title + ", " + best.score + " Prozent Match, berechnet aus " + best.used + " von " + best.rows.length + " Kriterien.";
+      ? "Bester Treffer: " + best.item.title + ". Noch kein Score, nur " + best.used + " von 9 Kriterien angegeben."
+      : "Bester Treffer: " + best.item.title + ", " + best.score + " Prozent Match, berechnet aus " + best.used + " von 9 Kriterien.";
     $("best").classList.toggle("thin", thin);
     if (thin) showThin(); else showScore(best.score);
     return true;
@@ -1011,7 +1013,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
   })();
 
   var ask = $("ask");
-  function fit() { ask.style.height = "auto"; ask.style.height = (ask.scrollHeight + 2) + "px"; }
+  function fit() { ask.style.height = "auto"; ask.style.height = Math.min(ask.scrollHeight + 2, 240) + "px"; }
   ask.addEventListener("input", fit);
   ask.addEventListener("focus", function once() { ask.select(); ask.removeEventListener("focus", once); });
   window.addEventListener("resize", fit);
@@ -1025,6 +1027,10 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
     var now = $("flip-text").textContent.indexOf("Projekt") !== -1 ? "projekt" : "profil";
     forced = now === "projekt" ? "profil" : "projekt";
     run(ask.value, false);
+  });
+  // Eingabe in die App mitnehmen, damit „Mit diesem Profil registrieren“ hält, was es verspricht
+  $("next").addEventListener("click", function () {
+    try { sessionStorage.setItem("vlori_prefill", JSON.stringify({ kind: $("flip-text").textContent.indexOf("Projekt") !== -1 ? "projekt" : "profil", text: ask.value.trim() })); } catch (e) {}
   });
   document.querySelectorAll("[data-ex]").forEach(function (b) {
     b.addEventListener("click", function () { ask.value = b.getAttribute("data-ex"); fit(); forced = null; run(ask.value, false); });
@@ -1106,7 +1112,7 @@ details[open] p { animation: chip 420ms var(--ease-out) both; }
       active = i;
       var cum = 0;
       steps.forEach(function (s, j) { s.classList.toggle("on", j <= i); if (j <= i) cum += weights[j]; });
-      nowEl.textContent = i >= 0 ? "+ " + weights[i] + " · " + steps[i].querySelector("h3").textContent : "Alle neun Kriterien";
+      nowEl.textContent = i >= 0 ? "+ " + weights[i] + " · " + steps[i].querySelector("h3").textContent : "Scrollen, um die neun Kriterien zu addieren";
       meter.style.transform = "scaleX(" + (cum / totalW) + ")";
       setBloom(miniSvg, Math.max(0.05, cum / totalW));
       setSum(cum);

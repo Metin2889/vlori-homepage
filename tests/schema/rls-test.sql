@@ -55,6 +55,13 @@ select pg_temp.expect((select title from projects where id='11111111-1111-1111-1
 set request.jwt.uid = '00000000-0000-0000-0000-00000000000a';
 insert into projects(owner,company,title) select '00000000-0000-0000-0000-00000000000a','Firma GmbH','Projekt Nummer ' || g from generate_series(1, 9) g;
 select pg_temp.must_fail($$insert into projects(owner,company,title) values ('00000000-0000-0000-0000-00000000000a','Firma GmbH','Projekt Nummer 11')$$, 'Elftes Projekt am Tag wird abgewiesen');
+-- Bearbeiten ist kein Neuanlegen: auch nach 10 Projekten möglich, Anlagedatum bleibt
+update projects set title='SAP MM Projekt Neu', created_at = now() - interval '3 days' where id='11111111-1111-1111-1111-111111111111';
+select pg_temp.expect((select title from projects where id='11111111-1111-1111-1111-111111111111') = 'SAP MM Projekt Neu', 'Bearbeiten trotz Tageslimit möglich');
+select pg_temp.expect((select created_at > now() - interval '1 hour' from projects where id='11111111-1111-1111-1111-111111111111'), 'Anlagedatum lässt sich nicht zurückdatieren');
+-- Neuer Firmenname kommt in den eigenen Projekten an
+update profiles set company='Neue Firma AG' where id='00000000-0000-0000-0000-00000000000a';
+select pg_temp.expect((select count(*) from projects where owner='00000000-0000-0000-0000-00000000000a' and company <> 'Neue Firma AG') = 0, 'Firmenname wird in die Projekte übernommen');
 
 -- Fehlerprotokoll: ohne Anmeldung schreiben ja, lesen nein
 reset role; set role anon;

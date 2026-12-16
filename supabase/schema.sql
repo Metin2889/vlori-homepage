@@ -238,6 +238,27 @@ drop trigger if exists interests_rate_limit on public.interests;
 create trigger interests_rate_limit before insert on public.interests for each row execute function public.rate_limit();
 
 -- ---------------------------------------------------------------------------
+-- Projekte: Firmenname immer aus dem Profil des Eigentümers; Anlagedatum und Eigentümer fest.
+create or replace function public.projects_company() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- Anlagedatum und Eigentümer lassen sich nachträglich nicht ändern (sonst ließe sich das Tageslimit umgehen)
+  if tg_op = 'UPDATE' then new.created_at := old.created_at; new.owner := old.owner; end if;
+  new.company := coalesce((select company from public.profiles where id = new.owner), new.company, '');
+  return new;
+end $$;
+drop trigger if exists projects_company on public.projects;
+create trigger projects_company before insert or update on public.projects for each row execute function public.projects_company();
+create or replace function public.profiles_company_sync() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.projects set company = coalesce(new.company, '') where owner = new.id and company is distinct from coalesce(new.company, '');
+  return null;
+end $$;
+drop trigger if exists profiles_company_sync on public.profiles;
+create trigger profiles_company_sync after update of company on public.profiles for each row execute function public.profiles_company_sync();
+
+-- ---------------------------------------------------------------------------
 -- Fehlerprotokoll aus dem Browser: nur schreiben, nicht lesen (lesen nur im Supabase-Dashboard).
 create table if not exists public.client_errors (
   id bigint generated always as identity primary key,
