@@ -76,3 +76,25 @@ node tools/sync-core.mjs      # überträgt vlori.js in die Funktion
 node tools/test-notify.mjs    # prüft alle Benachrichtigungen ohne Server
 supabase functions deploy notify --no-verify-jwt
 ```
+
+## 6. Matching auf dem Server
+Unternehmen lesen keine Beraterprofile direkt. Die Rangliste zu einem eigenen Projekt
+(die besten zehn ab Score 50 plus alle Angefragten, anonyme Profile maskiert) liefert die Edge Function `match`:
+```
+supabase functions deploy match
+```
+Ohne `--no-verify-jwt`: Supabase prüft das Anmelde-Token, die Funktion prüft, dass das Projekt dem Aufrufer gehört.
+Optional `supabase secrets set APP_ORIGIN=https://DEINE-DOMAIN`, damit nur die eigene Seite sie aufrufen darf.
+
+## 7. Schutz vor Missbrauch
+- Tageslimits stehen in der Datenbank (Trigger `rate_limit`): 10 Projekte, 30 Anfragen, 50 Einladungen pro Konto und Tag.
+- Bot-Schutz bei Registrierung und Anmeldung (kostenlos): bei Cloudflare ein Turnstile-Widget anlegen,
+  den **Site Key** in `startseite/vlori.js` bei `turnstileSiteKey` eintragen und den **Secret Key** in Supabase unter
+  Authentication → Attack Protection → Captcha (Anbieter Turnstile). Danach den Absatz in der Datenschutzerklärung behalten,
+  sonst streichen.
+
+## 8. Fristablauf und Fehlerprotokoll
+- Der tägliche Lauf (Abschnitt 5, `?job=reminders`) verschickt Erinnerungen, setzt danach abgelaufene Anfragen
+  auf `abgelaufen` (`expire_interests`) und löscht Fehlermeldungen, die älter als 30 Tage sind.
+- Fehler aus der App landen in der Tabelle `client_errors`. Lesen im Supabase-Dashboard unter Table Editor.
+

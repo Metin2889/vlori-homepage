@@ -63,7 +63,7 @@ create table if not exists public.interests (
   consultant_id uuid not null references auth.users (id) on delete cascade,
   owner_id uuid not null references auth.users (id) on delete cascade,
   initiator text not null check (initiator in ('berater', 'unternehmen')),
-  status text not null default 'offen' check (status in ('offen', 'angenommen', 'abgelehnt')),
+  status text not null default 'offen' check (status in ('offen', 'angenommen', 'abgelehnt', 'abgelaufen')),
   message text check (message is null or char_length(message) <= 600),
   project_title text,
   company_name text,
@@ -134,6 +134,11 @@ begin
   end if;
   if new.status <> old.status then
     if old.status <> 'offen' then raise exception 'Bereits entschieden'; end if;
+    -- Ablauf setzt nur der tägliche Lauf (expire_interests, ohne angemeldeten Nutzer)
+    if new.status = 'abgelaufen' then
+      if auth.uid() is not null then raise exception 'Nicht erlaubt'; end if;
+      return new;
+    end if;
     if old.initiator = 'berater' and auth.uid() <> old.owner_id then raise exception 'Nicht erlaubt'; end if;
     if old.initiator = 'unternehmen' and auth.uid() <> old.consultant_id then raise exception 'Nicht erlaubt'; end if;
   end if;
@@ -156,20 +161,9 @@ end $$;
 drop trigger if exists interests_reveal on public.interests;
 create trigger interests_reveal before update on public.interests for each row execute function public.interests_reveal();
 
--- Beraterliste für Unternehmen: nur sichtbare Profile, anonyme ohne Namen bis zur Freigabe.
-create or replace view public.consultant_directory as
-select p.id,
-  case when not p.anonymous
-         or exists (select 1 from public.interests i where i.consultant_id = p.id and i.owner_id = auth.uid() and i.status = 'angenommen')
-       then p.name
-       else 'Berater/in ' || (select string_agg(upper(left(w, 1)) || '.', ' ') from regexp_split_to_table(trim(p.name), '\s+') as w)
-  end as name,
-  p.headline, p.modules, p.roles, p.releases, p.skills, p.rate, p.available_from, p.workload_max,
-  p.remote, p.location, p.languages, p.industries, p.about
-from public.profiles p
-where p.role = 'berater' and p.visible and auth.uid() is not null;
-revoke all on public.consultant_directory from public, anon;
-grant select on public.consultant_directory to authenticated;
+-- Beraterliste für Unternehmen: gibt es bewusst nicht. Unternehmen lesen keine Beraterprofile;
+-- die Rangliste für ein eigenes Projekt liefert die Edge Function "match" (nur Top 10, maskiert).
+drop view if exists public.consultant_directory;
 
 -- Konto löschen (DSGVO): entfernt alle eigenen Daten und das Login.
 create or replace function public.delete_my_account() returns void
@@ -187,3 +181,91 @@ create table if not exists public.notifications_log (
   sent_at timestamptz not null default now()
 );
 alter table public.notifications_log enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- Antwortfrist: fünf Werktage (Mo–Fr, deutsche Zeit), gleiche Regel wie V.deadline in vlori.js.
+create or replace function public.add_workdays(start_at timestamptz, days integer) returns timestamptz
+language plpgsql immutable as $$
+declare t timestamp := start_at at time zone 'Europe/Berlin'; n integer := 0;
+begin
+  while n < days loop
+    t := t + interval '1 day';
+    if extract(isodow from t) < 6 then n := n + 1; end if;
+  end loop;
+  return t at time zone 'Europe/Berlin';
+end $$;
+
+-- Setzt offene Anfragen nach Fristende auf "abgelaufen". Aufruf täglich (Edge Function notify).
+create or replace function public.expire_interests() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  update public.interests set status = 'abgelaufen', updated_at = now()
+  where status = 'offen' and public.add_workdays(created_at, 5) < now();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.expire_interests() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Schutz vor Missbrauch: Tageslimits je Konto (großzügig für echte Nutzung, eng für Spam).
+create or replace function public.rate_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n integer; lim integer; who uuid := auth.uid();
+begin
+  if who is null then return new; end if;
+  -- Zeitpunkt und Anfangsstatus bestimmt die Datenbank, nicht der Nutzer
+  new.created_at := now();
+  if tg_table_name = 'interests' then new.status := 'offen'; end if;
+  if tg_table_name = 'projects' then
+    lim := 10;
+    select count(*) into n from public.projects where owner = who and created_at > now() - interval '1 day';
+  elsif new.initiator = 'berater' then
+    lim := 30;
+    select count(*) into n from public.interests where consultant_id = who and initiator = 'berater' and created_at > now() - interval '1 day';
+  else
+    lim := 50;
+    select count(*) into n from public.interests where owner_id = who and initiator = 'unternehmen' and created_at > now() - interval '1 day';
+  end if;
+  if n >= lim then
+    raise exception 'Tageslimit erreicht (% pro Tag). Bitte morgen weitermachen.', lim using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+drop trigger if exists projects_rate_limit on public.projects;
+create trigger projects_rate_limit before insert on public.projects for each row execute function public.rate_limit();
+drop trigger if exists interests_rate_limit on public.interests;
+create trigger interests_rate_limit before insert on public.interests for each row execute function public.rate_limit();
+
+-- ---------------------------------------------------------------------------
+-- Fehlerprotokoll aus dem Browser: nur schreiben, nicht lesen (lesen nur im Supabase-Dashboard).
+create table if not exists public.client_errors (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  user_id uuid default auth.uid(),
+  page text check (char_length(page) <= 300),
+  message text not null check (char_length(message) <= 1000),
+  stack text check (char_length(stack) <= 4000),
+  user_agent text check (char_length(user_agent) <= 300)
+);
+alter table public.client_errors enable row level security;
+drop policy if exists client_errors_insert on public.client_errors;
+create policy client_errors_insert on public.client_errors for insert to anon, authenticated
+  with check (user_id is null or user_id = auth.uid());
+-- Höchstens 20 Meldungen pro Minute insgesamt, damit niemand die Tabelle flutet.
+create or replace function public.client_errors_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.client_errors where created_at > now() - interval '1 minute') >= 20 then
+    return null;
+  end if;
+  return new;
+end $$;
+drop trigger if exists client_errors_limit on public.client_errors;
+create trigger client_errors_limit before insert on public.client_errors for each row execute function public.client_errors_limit();
+-- Alte Meldungen nach 30 Tagen löschen (Aufruf täglich mit expire_interests).
+create or replace function public.prune_client_errors() returns void
+language sql security definer set search_path = public as $$
+  delete from public.client_errors where created_at < now() - interval '30 days';
+$$;
+revoke all on function public.prune_client_errors() from public, anon, authenticated;

@@ -219,6 +219,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
           <span>Ich akzeptiere die <a href="./nutzungsbedingungen.html">Nutzungsbedingungen</a> und habe die <a href="./datenschutz.html">Datenschutzerklärung</a> gelesen.</span>
         </label>
         <p class="f-err" id="e-consent"></p>
+        <div id="captcha" style="margin:4px 0 8px;min-height:0"></div>
         <button class="primary" type="submit" id="submit">Kostenlos registrieren</button>
       </form>
 
@@ -352,7 +353,10 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
     if (reg && !$("f-consent").checked) { $("e-consent").textContent = "Bitte AGB und Datenschutzerklärung bestätigen."; ok = false; }
     if (!ok) return;
     var btn = $("submit"); btn.disabled = true; btn.textContent = reg ? "Konto wird erstellt …" : "Anmeldung …";
-    var p = reg ? api.signUp(mail, pass, meta(name)) : api.signIn(mail, pass);
+    if (captcha.on && !captcha.token) { note("Bitte kurz die Sicherheitsprüfung abwarten und erneut tippen.", "info"); btn.disabled = false; render(); return; }
+    var tok = captcha.token;
+    var p = reg ? api.signUp(mail, pass, meta(name), tok) : api.signIn(mail, pass, tok);
+    p.then(function () { captcha.reset(); }, function () { captcha.reset(); });
     p.then(function (u) {
       if (u && u.pendingConfirm) {
         $("form-pane").hidden = true; $("done-pane").hidden = false;
@@ -369,6 +373,23 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
       if (/schon ein Konto/.test(err.message)) { state.mode = "login"; render(); }
     });
   });
+
+  // Bot-Schutz (Cloudflare Turnstile), nur wenn ein Site Key eingetragen ist.
+  var captcha = { on: false, token: null, id: null, reset: function () {} };
+  if (V.live && V.config && V.config.turnstileSiteKey) {
+    captcha.on = true;
+    window.onVloriTurnstile = function () {
+      captcha.id = window.turnstile.render("#captcha", {
+        sitekey: V.config.turnstileSiteKey, language: "de", appearance: "interaction-only",
+        callback: function (t) { captcha.token = t; },
+        "expired-callback": function () { captcha.token = null; }
+      });
+      captcha.reset = function () { captcha.token = null; try { window.turnstile.reset(captcha.id); } catch (e) {} };
+    };
+    var ts = document.createElement("script");
+    ts.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onVloriTurnstile";
+    ts.async = true; document.head.appendChild(ts);
+  }
 
   // Schon angemeldet? Direkt weiter.
   api.user().then(function (u) { if (u) location.replace("./app.html"); }).catch(function () {});

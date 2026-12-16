@@ -68,9 +68,18 @@ Deno.serve(async (req) => {
   }
   try {
     const url = new URL(req.url);
-    const result = url.searchParams.get("job") === "reminders"
-      ? await notifier.runReminders()
-      : await notifier.handleWebhook(await req.json());
+    let result: unknown;
+    if (url.searchParams.get("job") === "reminders") {
+      // Erst erinnern und über Fristablauf informieren, dann den Status in der Datenbank setzen.
+      const sent = await notifier.runReminders();
+      const exp = await sb.rpc("expire_interests");
+      if (exp.error) throw exp.error;
+      const prune = await sb.rpc("prune_client_errors");
+      if (prune.error) throw prune.error;
+      result = { mails: sent, abgelaufen_gesetzt: exp.data };
+    } else {
+      result = await notifier.handleWebhook(await req.json());
+    }
     return Response.json({ ok: true, result });
   } catch (e) {
     console.error(e);

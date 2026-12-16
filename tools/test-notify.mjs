@@ -62,6 +62,14 @@ clock = new Date(+due + 36e5);
 await n.runReminders(); await n.runReminders();
 assert.equal(outbox.length, before + 2); assert.equal(outbox.at(-1).to, users.ben); assert.match(outbox.at(-1).subject, /Keine Antwort/);
 
+// 5b Status "abgelaufen" aus der Datenbank: Mail nur, wenn der Tageslauf sie nicht schon geschickt hat
+const n5 = outbox.length;
+await n.handleWebhook({ type: "UPDATE", table: "interests", record: { ...i3, status: "abgelaufen" }, old_record: i3 });
+assert.equal(outbox.length, n5, "keine doppelte Ablauf-Mail");
+const i4 = { ...i3, id: "i4" };
+await n.handleWebhook({ type: "UPDATE", table: "interests", record: { ...i4, status: "abgelaufen" }, old_record: i4 });
+assert.equal(outbox.length, n5 + 1); assert.match(outbox.at(-1).subject, /Keine Antwort/);
+
 // 6 HTML ist escaped, Links zeigen auf die App
 const evil = { ...i1, id: "i9", consultant_name: "<script>x</script>", status: "offen" };
 await n.handleWebhook({ type: "INSERT", table: "interests", record: evil });

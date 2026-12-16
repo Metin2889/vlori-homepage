@@ -11,7 +11,10 @@
  */
 window.VLORI_CONFIG = {
   supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseAnonKey: "",
+  // Optional: Cloudflare Turnstile gegen Bots bei Registrierung und Anmeldung.
+  // Site Key hier, Secret Key in Supabase unter Authentication > Attack Protection.
+  turnstileSiteKey: ""
 };
 
 (function () {
@@ -19,6 +22,7 @@ window.VLORI_CONFIG = {
   var cfg = window.VLORI_CONFIG;
   var V = (window.V = {});
   V.live = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  V.config = cfg;
 
   /* ---------------- Hilfen ---------------- */
   V.esc = function (s) {
@@ -166,6 +170,32 @@ window.VLORI_CONFIG = {
     var parts = String(p.name || "").trim().split(/\s+/);
     return "Berater/in " + parts.map(function (x) { return (x[0] || "").toUpperCase() + "."; }).join(" ");
   };
+  /* Rangliste für ein Projekt (läuft im Testmodus im Browser, im Live-Betrieb in der
+   * Edge Function "match"): die besten zehn passenden Berater ab Score 50 plus alle, die
+   * schon angefragt oder eingeladen wurden. Herausgegeben wird nur, was die Ansicht braucht;
+   * anonyme Profile tragen bis zur Freigabe nur Initialen. */
+  V.TOP_N = 10;
+  V.rankForProject = function (project, consultants, interests, viewerId) {
+    var byConsultant = {};
+    (interests || []).forEach(function (i) { byConsultant[i.consultant_id] = i; });
+    function pub(c, m) {
+      var i = byConsultant[c.id];
+      return {
+        id: c.id, name: V.publicName(c, !!(i && i.status === "angenommen")), headline: c.headline || "",
+        modules: c.modules || [], roles: c.roles || [], releases: c.releases || [], skills: c.skills || "",
+        rate: c.rate || null, available_from: c.available_from || null, workload_max: c.workload_max || null,
+        remote: c.remote || null, languages: c.languages || [], industries: c.industries || [],
+        score: m.score, reasons: m.reasons, asked: !!i
+      };
+    }
+    var scored = (consultants || []).filter(function (c) { return c.id !== viewerId; })
+      .map(function (c) { return { c: c, m: V.match(c, project) }; });
+    var asked = scored.filter(function (x) { return byConsultant[x.c.id]; });
+    var top = scored.filter(function (x) { return !byConsultant[x.c.id] && x.m.score >= 50; })
+      .sort(function (a, b) { return b.m.score - a.m.score; }).slice(0, V.TOP_N);
+    return asked.concat(top).map(function (x) { return pub(x.c, x.m); });
+  };
+
 
   /* ---------------- Erkennung aus Text (ohne KI, läuft im Browser) ----------------
    * Erkennt aus einer eingefügten Ausschreibung oder einem Lebenslauf die Felder.
@@ -306,6 +336,13 @@ window.VLORI_CONFIG = {
   function now() { return new Date().toISOString(); }
   function by(field, val) { return function (r) { return r[field] === val; }; }
   function newest(a, b) { return (b.created_at || "").localeCompare(a.created_at || ""); }
+  // Gleiche Tageslimits wie der Trigger rate_limit in schema.sql
+  function limit(list, max) {
+    var since = Date.now() - 864e5;
+    if (list.filter(function (x) { return new Date(x.created_at) > since; }).length >= max)
+      return new Error("Tageslimit erreicht (" + max + " pro Tag). Bitte morgen weitermachen.");
+    return null;
+  }
 
   var local = {
     mode: "test",
@@ -356,15 +393,20 @@ window.VLORI_CONFIG = {
       d.profiles = d.profiles.filter(function (x) { return x.id !== p.id; }).concat([p]); save();
       return Promise.resolve(p);
     },
-    listConsultants: function () {
-      return Promise.resolve(db().profiles.filter(function (p) { return p.role === "berater" && p.visible !== false; }));
+    matchForProject: function (pid) {
+      var d = db(), p = d.projects.filter(by("id", pid))[0];
+      if (!p || p.owner !== d.session) return Promise.reject(new Error("Nur für das eigene Projekt."));
+      var ints = d.interests.filter(by("project_id", pid));
+      var asked = ints.map(function (i) { return i.consultant_id; });
+      var people = d.profiles.filter(function (c) { return c.role === "berater" && (c.visible !== false || asked.indexOf(c.id) >= 0); });
+      return Promise.resolve(V.rankForProject(p, people, ints, d.session));
     },
     listProjects: function () { return Promise.resolve(db().projects.filter(by("status", "offen")).sort(newest)); },
     myProjects: function (owner) { return Promise.resolve(db().projects.filter(by("owner", owner)).sort(newest)); },
     getProject: function (id) { return Promise.resolve(db().projects.filter(by("id", id))[0] || null); },
     saveProject: function (p) {
       var d = db();
-      if (!p.id) { p.id = V.uid(); p.created_at = now(); }
+      if (!p.id) { var lim = limit(d.projects.filter(by("owner", p.owner)), 10); if (lim) return Promise.reject(lim); p.id = V.uid(); p.created_at = now(); }
       p.updated_at = now();
       d.projects = d.projects.filter(function (x) { return x.id !== p.id; }).concat([p]); save();
       return Promise.resolve(p);
@@ -375,6 +417,10 @@ window.VLORI_CONFIG = {
       var d = db();
       if (d.interests.some(function (x) { return x.project_id === i.project_id && x.consultant_id === i.consultant_id; }))
         return Promise.reject(new Error("Dafür gibt es schon eine Anfrage."));
+      var lim = i.initiator === "berater"
+        ? limit(d.interests.filter(function (x) { return x.consultant_id === i.consultant_id && x.initiator === "berater"; }), 30)
+        : limit(d.interests.filter(function (x) { return x.owner_id === i.owner_id && x.initiator === "unternehmen"; }), 50);
+      if (lim) return Promise.reject(lim);
       i.id = V.uid(); i.created_at = now(); i.status = i.status || "offen";
       d.interests.push(i); save();
       return Promise.resolve(i);
@@ -418,6 +464,8 @@ window.VLORI_CONFIG = {
     if (/Invalid login/i.test(m)) return new Error("E-Mail oder Passwort stimmt nicht.");
     if (/already registered/i.test(m)) return new Error("Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.");
     if (/Email not confirmed/i.test(m)) return new Error("Bitte bestätigen Sie zuerst den Link in Ihrer E-Mail.");
+    if (/captcha/i.test(m)) return new Error("Die Sicherheitsprüfung ist abgelaufen. Bitte noch einmal versuchen.");
+    if (/rate limit|too many/i.test(m)) return new Error("Zu viele Versuche. Bitte in ein paar Minuten noch einmal.");
     return new Error(m || "Das hat nicht geklappt.");
   }
   var here = function (page, extra) {
@@ -426,17 +474,17 @@ window.VLORI_CONFIG = {
 
   var live = {
     mode: "live",
-    signUp: function (email, password, meta) {
+    signUp: function (email, password, meta, captchaToken) {
       return sb().then(function (c) {
-        return c.auth.signUp({ email: email, password: password, options: { data: meta, emailRedirectTo: here("app.html") } });
+        return c.auth.signUp({ email: email, password: password, options: { data: meta, emailRedirectTo: here("app.html"), captchaToken: captchaToken || undefined } });
       }).then(function (r) {
         if (r.error) throw germanAuth(r.error);
         if (!r.data.session) return { pendingConfirm: true };
         return mapUser(r.data.user);
       });
     },
-    signIn: function (email, password) {
-      return sb().then(function (c) { return c.auth.signInWithPassword({ email: email, password: password }); })
+    signIn: function (email, password, captchaToken) {
+      return sb().then(function (c) { return c.auth.signInWithPassword({ email: email, password: password, options: { captchaToken: captchaToken || undefined } }); })
         .then(function (r) { if (r.error) throw germanAuth(r.error); return mapUser(r.data.user); });
     },
     oauth: function (provider) {
@@ -462,8 +510,10 @@ window.VLORI_CONFIG = {
       p.updated_at = now();
       return sb().then(function (c) { return q(c.from("profiles").upsert(p).select().single()); });
     },
-    listConsultants: function () {
-      return sb().then(function (c) { return q(c.from("consultant_directory").select("*")); });
+    // Rangliste kommt vom Server: Unternehmen sehen nie die ganze Beraterliste.
+    matchForProject: function (pid) {
+      return sb().then(function (c) { return c.functions.invoke("match", { body: { project_id: pid } }); })
+        .then(function (r) { if (r.error) throw new Error("Die passenden Berater konnten nicht geladen werden."); return r.data.people || []; });
     },
     listProjects: function () {
       return sb().then(function (c) { return q(c.from("projects").select("*").eq("status", "offen").order("created_at", { ascending: false })); });
@@ -532,4 +582,26 @@ window.VLORI_CONFIG = {
       host.appendChild(V.flower(parseFloat(host.getAttribute("data-flower")), host.getAttribute("data-size") || 24));
     });
   };
+
+  /* ---------------- Fehlerprotokoll ----------------
+   * Unerwartete Fehler im Browser landen im Live-Betrieb in der Tabelle client_errors
+   * (nur Seite, Meldung, Stack, Browser; keine Formularinhalte). Höchstens 5 pro Seitenaufruf. */
+  var reported = 0, seen = {};
+  V.reportError = function (message, stack) {
+    try {
+      var msg = String(message || "Unbekannter Fehler").slice(0, 1000);
+      if (seen[msg] || reported >= 5) return;
+      seen[msg] = 1; reported++;
+      if (!V.live) { console.warn("[vlori Fehler]", msg); return; }
+      fetch(cfg.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/client_errors", {
+        method: "POST", keepalive: true,
+        headers: { apikey: cfg.supabaseAnonKey, Authorization: "Bearer " + cfg.supabaseAnonKey, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ page: (location.pathname + location.hash).slice(0, 300), message: msg, stack: String(stack || "").slice(0, 4000), user_agent: navigator.userAgent.slice(0, 300) })
+      }).catch(function () {});
+    } catch (e) {}
+  };
+  if (typeof window.addEventListener === "function") { // nur im Browser, nicht in der Edge Function
+    window.addEventListener("error", function (e) { V.reportError(e.message, e.error && e.error.stack); });
+    window.addEventListener("unhandledrejection", function (e) { var r = e.reason || {}; V.reportError(r.message || String(r), r.stack); });
+  }
 })();

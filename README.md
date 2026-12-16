@@ -64,6 +64,7 @@ Bei jeder Änderung auf `main` prüft GitHub automatisch (`.github/workflows/tes
 
 | Test | Was er absichert |
 | --- | --- |
+| `tools/test-match.mjs` | Rangliste für Unternehmen: nur Top 10, Maskierung, keine überflüssigen Felder; Frist |
 | `tools/test-notify.mjs` | alle E-Mail-Benachrichtigungen, keine doppelt, nichts Ungeprüftes im HTML |
 | `tests/schema/rls-test.sql` | Zugriffsregeln der Datenbank: Anonymität, Kontaktfreigabe, Rollen, Fremde |
 | `tests/e2e.cjs` | Website und App im echten Browser: Links, Tastatur, Fokus, beide Rollen, 390 und 1280 px |

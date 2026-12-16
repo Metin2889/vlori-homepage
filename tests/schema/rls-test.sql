@@ -1,6 +1,8 @@
 -- vlori: Zugriffsregeln prüfen. Jeder Verstoß bricht mit einem Fehler ab.
 \set ON_ERROR_STOP on
-grant select, insert, update, delete on public.profiles, public.projects, public.interests, public.notifications_log to authenticated, service_role;
+grant select, insert, update, delete on public.profiles, public.projects, public.interests, public.notifications_log, public.client_errors to authenticated, service_role;
+grant insert on public.client_errors to anon;
+grant usage on all sequences in schema public to anon, authenticated, service_role;
 
 create or replace function pg_temp.expect(ok boolean, msg text) returns void language plpgsql as $$
 begin if not ok then raise exception 'FEHL: %', msg; end if; raise notice 'ok   %', msg; end $$;
@@ -25,27 +27,50 @@ set request.jwt.uid = '00000000-0000-0000-0000-00000000000b';
 insert into profiles(id,role,name,modules,anonymous,notify_projects) values ('00000000-0000-0000-0000-00000000000b','berater','Ben Berater','{MM}',true,true);
 select pg_temp.must_fail($$insert into projects(owner,title) values ('00000000-0000-0000-0000-00000000000b','Berater-Projekt')$$, 'Berater kann kein Projekt anlegen');
 select pg_temp.must_fail($$insert into interests(project_id,consultant_id,owner_id,initiator,consultant_email) values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000a','berater','x@x.de')$$, 'Keine E-Mail beim Anlegen einer Anfrage');
-insert into interests(project_id,consultant_id,owner_id,initiator,consultant_name,anonymous)
-  values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000a','berater','Berater/in B. B.',true);
+insert into interests(project_id,consultant_id,owner_id,initiator,consultant_name,anonymous,status,created_at)
+  values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000a','berater','Berater/in B. B.',true,'angenommen','2020-01-01');
+select pg_temp.expect((select status from interests) = 'offen', 'Neue Anfrage startet immer offen');
+select pg_temp.expect((select created_at from interests) > now() - interval '1 minute', 'Erstellungszeit setzt die Datenbank');
+select pg_temp.must_fail($$update interests set status='abgelaufen'$$, 'Nutzer kann keinen Fristablauf setzen');
 select pg_temp.must_fail($$update interests set status='angenommen'$$, 'Berater kann eigene Anfrage nicht annehmen');
 select pg_temp.must_fail($$insert into notifications_log(key) values ('x')$$, 'Nutzer schreibt kein Versandprotokoll');
 
 set request.jwt.uid = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.expect((select count(*) from profiles where role='berater') = 0, 'Firma liest keine Beraterprofile direkt');
-select pg_temp.expect((select name from consultant_directory) = 'Berater/in B. B.', 'Verzeichnis zeigt anonymen Berater maskiert');
+
 select pg_temp.expect((select consultant_email from interests) is null, 'Vor Freigabe keine Berater-Mail in der Anfrage');
 select pg_temp.must_fail($$update interests set consultant_email='hack@x.de'$$, 'Firma kann Berater-Mail nicht setzen');
 update interests set status='angenommen';
-select pg_temp.expect((select name from consultant_directory) = 'Ben Berater', 'Nach Freigabe echter Name im Verzeichnis');
+
 select pg_temp.expect((select consultant_email || '|' || company_email || '|' || consultant_name from interests) = 'berater@x.de|firma@x.de|Ben Berater', 'Freigabe trägt beide Mails und den Namen ein');
 select pg_temp.must_fail($$update interests set status='abgelehnt'$$, 'Entschiedene Anfrage bleibt entschieden');
 
 set request.jwt.uid = '00000000-0000-0000-0000-00000000000c';
 select pg_temp.expect((select count(*) from interests) = 0, 'Fremde sehen keine Anfragen');
-select pg_temp.expect((select name from consultant_directory) = 'Berater/in B. B.', 'Für Fremde bleibt der Berater anonym');
+select pg_temp.expect((select count(*) from profiles where role = 'berater') = 0, 'Fremde lesen keine Beraterprofile');
 update projects set title='Gekapert' where id='11111111-1111-1111-1111-111111111111';
 select pg_temp.expect((select title from projects where id='11111111-1111-1111-1111-111111111111') = 'SAP MM Projekt Test', 'Fremde ändern keine Projekte');
 
+-- Tageslimit: höchstens 10 neue Projekte pro Tag
+set request.jwt.uid = '00000000-0000-0000-0000-00000000000a';
+insert into projects(owner,company,title) select '00000000-0000-0000-0000-00000000000a','Firma GmbH','Projekt Nummer ' || g from generate_series(1, 9) g;
+select pg_temp.must_fail($$insert into projects(owner,company,title) values ('00000000-0000-0000-0000-00000000000a','Firma GmbH','Projekt Nummer 11')$$, 'Elftes Projekt am Tag wird abgewiesen');
+
+-- Fehlerprotokoll: ohne Anmeldung schreiben ja, lesen nein
 reset role; set role anon;
-select pg_temp.must_fail($$select * from consultant_directory$$, 'Ohne Anmeldung kein Zugriff aufs Verzeichnis');
+insert into client_errors(page, message) values ('/app.html', 'Testfehler');
+select pg_temp.must_fail($$select * from client_errors$$, 'Fehlerprotokoll ist nicht lesbar');
+reset role; set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.expect((select count(*) from client_errors) = 0, 'Angemeldete lesen das Fehlerprotokoll nicht');
 reset role;
+select pg_temp.expect((select count(*) from client_errors) = 1, 'Fehlermeldung ist gespeichert');
+
+-- Fristablauf: fünf Werktage, danach setzt der tägliche Lauf "abgelaufen"
+reset request.jwt.uid;  -- der tägliche Lauf läuft ohne angemeldeten Nutzer
+select pg_temp.expect(add_workdays('2026-12-04 10:00+01', 5) = '2026-12-11 10:00+01', 'Frist Fr → Fr (Wochenende zählt nicht)');
+insert into interests(project_id,consultant_id,owner_id,initiator,consultant_name)
+  values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000c','00000000-0000-0000-0000-00000000000a','unternehmen','Fremd');
+update interests set created_at = now() - interval '20 days' where consultant_id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect(expire_interests() = 1, 'Tageslauf setzt genau eine Anfrage auf abgelaufen');
+select pg_temp.expect((select status from interests where consultant_id = '00000000-0000-0000-0000-00000000000c') = 'abgelaufen', 'Status ist abgelaufen');
+select pg_temp.expect((select status from interests where consultant_id = '00000000-0000-0000-0000-00000000000b') = 'angenommen', 'Entschiedene Anfrage bleibt unberührt');

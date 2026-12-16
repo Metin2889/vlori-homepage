@@ -87,6 +87,7 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
         ))
       ];
     }
+    if (i.status === "abgelaufen") return [await expiredMail(i)];
     if (i.status === "abgelehnt") {
       const toConsultant = i.initiator === "berater";
       return [await once(`absage:${i.id}`, async () => compose(
@@ -126,6 +127,22 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
     return out;
   }
 
+  /* ---------- Fristablauf: die anfragende Seite erfährt einmal, dass keine Antwort kam ---------- */
+  function expiredMail(i) {
+    const responderIsOwner = i.initiator === "berater";
+    return once(`abgelaufen:${i.id}`, async () => compose(
+      await db.getUserEmail(responderIsOwner ? i.consultant_id : i.owner_id),
+      `Keine Antwort: „${i.project_title}“`,
+      [
+        responderIsOwner
+          ? `${i.company_name} hat auf Ihre Anfrage zu „${i.project_title}“ nicht innerhalb der Frist geantwortet. Sie gilt als abgesagt.`
+          : `${i.consultant_name} hat auf Ihre Einladung zu „${i.project_title}“ nicht innerhalb der Frist geantwortet.`,
+        responderIsOwner ? "Weitere passende Projekte finden Sie in vlori." : "Unter dem Projekt sehen Sie weitere passende Berater."
+      ],
+      responderIsOwner ? { label: "Projekte ansehen", url: link("/projekte") } : { label: "Projekt ansehen", url: link(`/projekt/${i.project_id}`) }
+    ));
+  }
+
   /* ---------- Täglicher Lauf: Erinnerung und Fristablauf ---------- */
   async function runReminders() {
     const t = now();
@@ -147,18 +164,7 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
           { label: "Jetzt antworten", url: link(`/projekt/${i.project_id}`) }
         )));
       } else if (hoursLeft <= 0) {
-        // Die anfragende Seite erfährt einmal, dass keine Antwort kam.
-        out.push(await once(`abgelaufen:${i.id}`, async () => compose(
-          await db.getUserEmail(responderIsOwner ? i.consultant_id : i.owner_id),
-          `Keine Antwort: „${i.project_title}“`,
-          [
-            responderIsOwner
-              ? `${i.company_name} hat auf Ihre Anfrage zu „${i.project_title}“ nicht innerhalb der Frist geantwortet. Sie gilt als abgesagt.`
-              : `${i.consultant_name} hat auf Ihre Einladung zu „${i.project_title}“ nicht innerhalb der Frist geantwortet.`,
-            responderIsOwner ? "Weitere passende Projekte finden Sie in vlori." : "Unter dem Projekt sehen Sie weitere passende Berater."
-          ],
-          responderIsOwner ? { label: "Projekte ansehen", url: link("/projekte") } : { label: "Projekt ansehen", url: link(`/projekt/${i.project_id}`) }
-        )));
+        out.push(await expiredMail(i));
       }
     }
     return out;

@@ -36,6 +36,9 @@ jobs:
           node tools/sync-core.mjs
           git diff --exit-code supabase/functions/_shared/vlori-core.js
 
+      - name: Rangliste und Frist
+        run: node tools/test-match.mjs
+
       - name: Benachrichtigungen
         run: node tools/test-notify.mjs
 
