@@ -186,6 +186,13 @@ a.item:hover .t { color: var(--accent); }
 .field .err { margin: 6px 0 0; font-size: 13px; color: var(--bad); }
 .field .err:empty { display: none; }
 .check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.todo { box-shadow: 0 0 0 3px rgba(227, 168, 59, .55) !important; }
+fieldset.vis { border: 0; padding: 0; margin: 0 0 8px; display: grid; gap: 10px; }
+fieldset.vis legend { margin-bottom: 8px; }
+/* Speichern bleibt in Daumenreichweite, sobald etwas geändert wurde */
+.savebar { gap: 12px; align-items: center; }
+.savebar.on { position: sticky; bottom: calc(var(--tabbar) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); margin: 8px -12px 0; padding: 10px 12px; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+@media (min-width: 900px) { .savebar.on { bottom: 16px; } }
 .check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
 .check b { display: block; font-weight: 600; }
 .check span span { color: var(--fg-2); font-size: 14px; }
@@ -295,7 +302,9 @@ a.item:hover .t { color: var(--accent); }
     }
     if (!prefill || prefill.kind !== kind || !prefill.text || !el || el.value) return;
     el.value = String(prefill.text).slice(0, 4000);
-    if (prefill.fresh) { prefill.fresh = false; toast("Ihr Text von der Startseite ist eingefügt. Tippen Sie auf „Felder ausfüllen“."); }
+    var first = prefill.fresh; prefill.fresh = false;
+    if (first && kind === "projekt") toast("Ihr Text von der Startseite ist eingefügt. Tippen Sie auf „Felder ausfüllen“.");
+    return first;
   }
   function toast(t) {
     var el = $("toast"); el.textContent = t; el.classList.add("show");
@@ -726,6 +735,8 @@ a.item:hover .t { color: var(--accent); }
       var b = e.target.closest("[data-pick] button"); if (!b) return;
       var grp = b.closest("[data-pick]");
       if (single && single.indexOf(grp.getAttribute("data-pick")) >= 0) grp.querySelectorAll("button").forEach(function (x) { if (x !== b) x.setAttribute("aria-pressed", "false"); });
+      var max = Number(grp.getAttribute("data-max") || 0);
+      if (max && b.getAttribute("aria-pressed") !== "true" && grp.querySelectorAll('[aria-pressed="true"]').length >= max) { toast("Höchstens " + max + " auswählen."); return; }
       b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
     });
   }
@@ -733,8 +744,9 @@ a.item:hover .t { color: var(--accent); }
   var INDS = V.INDUSTRIES.map(function (i) { return [i, i]; });
   function val(id) { var el = $(id); return el ? el.value.trim() : ""; }
   function num(id) { var v = val(id); return v ? Number(v) : null; }
-  function recognized(list) {
-    return list.length ? '<p class="note ok" style="margin:0">Erkannt: ' + esc(list.join(", ")) + '. Bitte kurz prüfen und ergänzen.</p>' : '<p class="note warn" style="margin:0">Im Text war nichts Eindeutiges zu erkennen. Bitte die Felder von Hand ausfüllen.</p>';
+  function recognized(list, missing) {
+    var miss = missing && missing.length ? '<p class="note warn" style="margin:8px 0 0">Nicht erkannt: ' + esc(missing.join(", ")) + '. Bitte ergänzen.</p>' : "";
+    return list.length ? '<p class="note ok" style="margin:0">Erkannt: ' + esc(list.join(", ")) + '. Noch nicht gespeichert: bitte kurz prüfen und speichern.</p>' + miss : '<p class="note warn" style="margin:0">Im Text war nichts Eindeutiges zu erkennen. Bitte die Felder von Hand ausfüllen.</p>';
   }
 
   /* ================= Projekt anlegen / bearbeiten ================= */
@@ -746,19 +758,23 @@ a.item:hover .t { color: var(--accent); }
       if (id && (!src || src.owner !== me.id)) { location.hash = "#/projekte"; return; }
       var p;
       if (id) p = src;
-      else if (src && src.owner === me.id) { p = Object.assign({}, src); delete p.id; delete p.created_at; p.status = "offen"; p.title = src.title + " (Kopie)"; }
+      else if (src && src.owner === me.id) {
+        p = Object.assign({}, src); delete p.id; delete p.created_at; p.status = "offen"; p.title = src.title + " (Kopie)"; p._copyOf = src.title;
+        if (p.start && p.start < localDay(new Date())) p.start = ""; // vergangener Start wird nicht still übernommen
+      }
       else p = { modules: [], remote: "hybrid", workload: 100, language: "de" };
       render(p, null);
     }).catch(fail);
 
-    function render(p, found) {
+    function render(p, found, missing) {
       var back = id ? "#/projekt/" + esc(id) : "#/projekte";
       var html = '<a class="back" href="' + back + '">‹ Zurück</a><div class="head"><div><h1>' + (id ? "Projekt bearbeiten" : "Neues Projekt") + '</h1>' +
-        (id ? '' : '<p>Passende Berater sehen sofort ihren Match Score. Kostenlos.</p>') + '</div></div><div class="grid">';
-      if (!id) html += '<section class="card"><h2>Ausschreibung einfügen</h2><p class="sub">Text aus E-Mail oder Dokument einfügen. vlori füllt die Felder vor, Sie prüfen nur.</p>' +
+        (id ? '' : '<p>Beschreiben Sie Ihr SAP-Projekt. Passende Berater sehen sofort ihren Match Score. Kostenlos.</p>') + '</div></div><div class="grid">';
+      if (p._copyOf) html += '<p class="note warn" style="margin:0">Kopie von „' + esc(p._copyOf) + '“. Bitte Titel und Start prüfen.</p>';
+      if (!id && !p._copyOf) html += '<section class="card"><h2>Ausschreibung einfügen</h2><p class="sub">Text aus E-Mail oder Dokument einfügen. vlori füllt die Felder vor, Sie prüfen nur.</p>' +
         '<div class="field"><label class="sr" for="p-paste">Ausschreibungstext</label><textarea id="p-paste" style="min-height:110px" placeholder="z. B. SAP MM/SD Berater für S/4HANA-Einführung, Start 01.03., 9 Monate, 80 % Auslastung, 60 % remote, Einsatzort: Köln …"></textarea></div>' +
-        '<div class="actions"><button class="btn btn-soft" type="button" id="p-parse">Felder ausfüllen</button></div>' + (found ? '<div style="margin-top:14px">' + recognized(found) + '</div>' : '') + '</section>';
-      html += '<form class="card form" id="pform" novalidate>' +
+        '<div class="actions"><button class="btn btn-soft" type="button" id="p-parse">Felder ausfüllen</button></div>' + (found ? '<div style="margin-top:14px">' + recognized(found, missing) + '</div>' : '') + '</section>';
+      html += '<form class="card form" id="pform" novalidate><div id="p-errs" role="alert"></div>' +
         '<div class="field"><label for="p-title">Titel</label><input id="p-title" maxlength="120" value="' + esc(p.title) + '" placeholder="z. B. SAP MM/SD Berater für S/4HANA-Einführung"><p class="err" id="e-title"></p></div>' +
         '<div class="two"><div class="field"><label for="p-client">Auftraggeber</label>' + selectEl("p-client", V.CLIENT, p.client_type, "Bitte wählen") + '<p class="hint">Berater sehen, ob sie direkt beim Endkunden arbeiten.</p><p class="err" id="e-client"></p></div>' +
         '<div class="field"><label for="p-role">Gesuchte Rolle</label>' + selectEl("p-role", V.ROLES, p.role, "Bitte wählen") + '<p class="err" id="e-role"></p></div></div>' +
@@ -771,14 +787,25 @@ a.item:hover .t { color: var(--accent); }
         '<div class="two"><div class="field"><label for="p-remote">Arbeitsmodell</label>' + selectEl("p-remote", V.REMOTE, p.remote) + '</div>' +
         '<div class="field"><label for="p-loc">Ort <span class="opt">optional</span></label><input id="p-loc" value="' + esc(p.location) + '" placeholder="z. B. Köln"></div></div>' +
         '<div class="two"><div class="field"><label for="p-work">Auslastung in %</label><input id="p-work" type="number" inputmode="numeric" min="10" max="100" step="10" value="' + esc(p.workload) + '"><p class="err" id="e-work"></p></div>' +
-        '<div class="field"><label for="p-rate">Budget pro Tag in €</label><input id="p-rate" type="number" inputmode="numeric" min="100" step="10" value="' + esc(p.rate_max) + '"><p class="hint">Pflicht: Berater sehen vorher, ob es passt.</p><p class="err" id="e-rate"></p></div></div>' +
+        '<div class="field"><label for="p-rate">Budget pro Tag in €</label><input id="p-rate" type="number" inputmode="numeric" min="100" step="10" value="' + esc(p.rate_max) + '"><p class="hint" id="rate-hint">' + (p._hourly ? "Aus " + esc(p._hourly) + " € pro Stunde umgerechnet (8 Stunden). Bitte prüfen." : "Pflicht: Berater sehen vorher, ob es passt.") + '</p><p class="err" id="e-rate"></p></div></div>' +
         '<div class="field"><label for="p-ind">Branche <span class="opt">optional</span></label>' + selectEl("p-ind", V.INDUSTRIES.reduce(function (o, i) { o[i] = i; return o; }, {}), p.industry, "Keine Angabe") + '</div>' +
         '<div class="field"><label for="p-desc">Beschreibung</label><textarea id="p-desc" maxlength="4000" placeholder="Ziel, Team, Stand des Projekts">' + esc(p.description) + '</textarea><p class="err" id="e-desc"></p></div>' +
         '<div class="actions"><button class="btn btn-primary" type="submit">' + (id ? "Speichern" : "Veröffentlichen") + '</button><a class="btn btn-plain" href="' + back + '">Abbrechen</a></div></form></div>';
       set(html);
-      var form = $("pform");
+      var form = $("pform"), lowOk = false;
       bindPicks(form);
-      if (!id && !found) usePrefill("projekt", $("p-paste"));
+      form.addEventListener("click", function (e) {
+        var g = e.target.closest("[data-goto]"); if (!g) return; e.preventDefault();
+        var c = $(g.getAttribute("data-goto")).closest(".field").querySelector("input, select, textarea, button"); if (c) c.focus();
+      });
+      if (!id && !found && $("p-paste")) usePrefill("projekt", $("p-paste"));
+      form.addEventListener("input", function () { setDirty(true); }); form.addEventListener("change", function () { setDirty(true); });
+      form.addEventListener("click", function (e) { if (e.target.closest("[data-pick] button")) setDirty(true); });
+      if (found) setDirty(true);
+      if (missing && missing.length) {
+        var ids = { "Titel": "p-title", "Auftraggeber": "p-client", "Rolle": "p-role", "Budget": "p-rate", "Module": "p-mods" };
+        missing.forEach(function (k) { var el = $(ids[k]) || form.querySelector('[data-pick="mods"] button'); if (el) el.classList.add("todo"); });
+      }
       if ($("p-parse")) $("p-parse").addEventListener("click", function () {
         var t = $("p-paste").value;
         prefill = null;
@@ -791,9 +818,13 @@ a.item:hover .t { color: var(--accent); }
         take("role", "Rolle"); take("release", "Release"); take("skills", "Erfahrung"); take("start", "Start"); take("duration", "Dauer");
         take("remote", "Arbeitsmodell"); take("location", "Ort"); take("workload", "Auslastung"); take("rate_max", "Budget"); take("language", "Sprache");
         take("industry", "Branche"); take("client_type", "Auftraggeber");
+        if (x.rate_hourly && !cur.rate_max) { merged._hourly = x.rate_hourly; list[list.indexOf("Budget")] = "Budget (aus Stundensatz)"; }
         if (!cur.description) merged.description = t.trim().slice(0, 4000);
+        var missing = [];
+        if (!merged.title) missing.push("Titel"); if (!merged.client_type) missing.push("Auftraggeber"); if (!merged.role) missing.push("Rolle");
+        if (!(merged.modules || []).length) missing.push("Module"); if (!merged.rate_max) missing.push("Budget");
         var pasted = t;
-        render(merged, list);
+        render(merged, list, missing);
         if ($("p-paste")) $("p-paste").value = pasted;
       });
       form.addEventListener("submit", function (e) {
@@ -809,12 +840,26 @@ a.item:hover .t { color: var(--accent); }
         err("dur", r.duration != null && (r.duration < 1 || r.duration > 60) ? "Bitte eine Dauer zwischen 1 und 60 Monaten angeben." : "");
         err("desc", (r.description || "").length < 30 ? "Bitte das Projekt in ein paar Sätzen beschreiben." : "");
         markErrors(form);
+        // Übersicht über alle fehlenden Angaben, jeder Punkt springt zum Feld
+        var errs = Array.prototype.filter.call(form.querySelectorAll(".err"), function (x) { return x.textContent; });
+        $("p-errs").innerHTML = errs.length > 1 ? '<p class="note warn" style="margin:0 0 4px">Es fehlen noch ' + errs.length + ' Angaben: ' + errs.map(function (x) {
+          var lab = x.closest(".field").querySelector("label, .lbl"); return '<a href="#" data-goto="' + x.id + '">' + esc((lab ? lab.firstChild.textContent : "").trim()) + '</a>'; }).join(", ") + '.</p>' : "";
         if (bad) return;
+        if (r.rate_max < 300 && !lowOk) {
+          sheet('<h2>Budget unter 300 € pro Tag?</h2><p class="muted" style="margin:0 0 14px">Das sieht nach einem Stundensatz aus. Berater rechnen mit Tagessätzen.</p>' +
+            '<div class="actions"><button class="btn btn-primary" id="lr-fix">Korrigieren</button><button class="btn btn-plain" id="lr-ok">Stimmt so</button></div>', function (sh, close) {
+            sh.querySelector("#lr-fix").addEventListener("click", function () { close(); setTimeout(function () { $("p-rate").focus(); }, 320); });
+            sh.querySelector("#lr-ok").addEventListener("click", function () { close(); lowOk = true; form.requestSubmit(); });
+          });
+          return;
+        }
         r.owner = me.id; r.company = profile.company || ""; r.status = p.status || "offen";
         // Beim Bearbeiten bleiben Felder wie das Anlagedatum erhalten
         if (id) { r = Object.assign({}, p, r, { id: id }); }
         var btn = form.querySelector('[type="submit"]'); btn.disabled = true;
+        delete r._hourly; delete r._copyOf;
         api.saveProject(r).then(function (saved) {
+          setDirty(false);
           toast(id ? "Gespeichert" : "Veröffentlicht. Hier sind die passenden Berater.");
           location.hash = "#/projekt/" + saved.id;
         }).catch(function (err2) { btn.disabled = false; fail(err2); });
@@ -861,11 +906,15 @@ a.item:hover .t { color: var(--accent); }
         '<div class="field"><label class="sr" for="cv-text">Lebenslauf als Text</label><textarea id="cv-text" style="min-height:96px" placeholder="… oder hier den Text aus Lebenslauf oder LinkedIn-Profil einfügen"></textarea></div>' +
         '<div class="actions"><button class="btn btn-soft" type="button" id="cv-parse">Felder ausfüllen</button></div>' + (found ? '<div style="margin-top:14px">' + recognized(found) + '</div>' : '') + '</section>';
       html += '<form class="card form" id="prof" novalidate>' +
+        '<fieldset class="field vis"><legend class="lbl">Wie sehen Unternehmen Sie?</legend>' +
+        '<label class="check"><input type="radio" name="f-vis" id="f-named" value="named"' + (p.anonymous ? "" : " checked") + '><span><b>Mit Namen</b><span>Unternehmen sehen Ihren Namen und Ihr Profil.</span></span></label>' +
+        '<label class="check"><input type="radio" name="f-vis" id="f-anon" value="anon"' + (p.anonymous ? " checked" : "") + '><span><b>Anonym bis zur Freigabe</b><span>Unternehmen sehen Ihr fachliches Profil mit Initialen und den Match Score. Name und E-Mail erst nach der Freigabe.</span></span></label></fieldset>' +
         '<div class="field"><label for="f-name">Vor- und Nachname</label><input id="f-name" autocomplete="name" value="' + esc(p.name) + '"><p class="err" id="e-name"></p></div>' +
         '<div class="field"><label for="f-head">Überschrift</label><input id="f-head" maxlength="120" value="' + esc(p.headline) + '" placeholder="z. B. SAP MM/SD Berater, S/4HANA, 8 Jahre Erfahrung"></div>' +
         '<div class="field"><span class="lbl">SAP-Module</span>' + pickGroup("mods", MODS, p.modules, "SAP-Module") + '</div>' +
-        '<div class="field"><span class="lbl">Rollen</span>' + pickGroup("roles", opts(V.ROLES), p.roles, "Rollen") + '</div>' +
-        '<div class="field"><span class="lbl">Releases</span>' + pickGroup("rels", opts(V.RELEASES), p.releases, "Releases") + '</div>' +
+        '<div class="two"><div class="field"><label for="f-role1">Hauptrolle</label>' + selectEl("f-role1", V.ROLES, (p.roles || [])[0], "Bitte wählen") + '<p class="hint">Zählt im Match Score voll.</p></div>' +
+        '<div class="field"><label for="f-role2">Weitere Rolle <span class="opt">optional</span></label>' + selectEl("f-role2", V.ROLES, (p.roles || [])[1], "Keine") + '</div></div>' +
+        '<div class="field"><span class="lbl">Releases <span class="opt">höchstens drei</span></span>' + pickGroup("rels", opts(V.RELEASES), p.releases, "Releases").replace('data-pick="rels"', 'data-pick="rels" data-max="3"') + '</div>' +
         '<div class="field"><label for="f-skills">Erfahrung in Stichworten</label><input id="f-skills" value="' + esc(p.skills) + '" placeholder="z. B. S/4HANA, IDoc, Chargen, Rollout, Fiori"><p class="hint">Diese Begriffe gleicht vlori mit den Projekten ab.</p></div>' +
         '<div class="two"><div class="field"><label for="f-rate">Tagessatz in €</label><input id="f-rate" type="number" inputmode="numeric" min="0" max="10000" step="10" value="' + esc(p.rate) + '"><p class="err" id="e-rate"></p></div>' +
         '<div class="field"><label for="f-avail">Verfügbar ab</label><input id="f-avail" type="date" value="' + esc(p.available_from) + '"></div></div>' +
@@ -876,16 +925,21 @@ a.item:hover .t { color: var(--accent); }
         '<div class="field"><span class="lbl">Branchen <span class="opt">optional</span></span>' + pickGroup("inds", INDS, p.industries, "Branchen") + '</div>' +
         '<div class="field"><label for="f-about">Über Sie</label><textarea id="f-about" maxlength="2000" placeholder="Branchen, Projekte, Stärken. Ein paar Sätze reichen.">' + esc(p.about) + '</textarea></div>' +
         '<label class="check"><input type="checkbox" id="f-visible"' + (p.visible !== false ? " checked" : "") + '><span><b>Für Unternehmen sichtbar</b><span>Unternehmen können Sie zu passenden Projekten einladen.</span></span></label>' +
-        '<label class="check"><input type="checkbox" id="f-anon"' + (p.anonymous ? " checked" : "") + '><span><b>Anonym bis zur Freigabe</b><span>Unternehmen sehen Ihr fachliches Profil mit Initialen statt Namen und den Match Score. Name und E-Mail erst, wenn Sie zustimmen.</span></span></label>' +
         '<label class="check"><input type="checkbox" id="f-fest"' + (p.festanstellung ? " checked" : "") + '><span><b>Offen für Festanstellung</b><span>Nur für den vlori-Suchauftrag. Sie werden vorher immer gefragt.</span></span></label>' +
         '<label class="check"><input type="checkbox" id="f-notify"' + (p.notify_projects ? " checked" : "") + '><span><b>Neue passende Projekte per E-Mail</b><span>Eine kurze Mail, sobald ein Projekt erscheint, das zu Ihnen passt. Jederzeit hier abschaltbar.' + (V.live ? "" : " Im Testmodus werden keine E-Mails verschickt.") + '</span></span></label>' +
         '<div class="field" id="f-min-wrap" style="padding-left:32px;max-width:320px"' + (p.notify_projects ? "" : " hidden") + '><label for="f-min">Ab Match Score</label>' +
         selectEl("f-min", { "60": "60 von 100", "70": "70 von 100", "80": "80 von 100", "90": "90 von 100" }, String(p.notify_min_score || 70)) + '</div>' +
-        '<div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div></form></div>';
+        '<div class="actions savebar"><button class="btn btn-primary" type="submit">Speichern</button><span class="small muted" id="dirty-note"></span></div>' +
+        '<div id="saved-next" role="status"></div></form></div>';
       set(html);
       var form = $("prof");
       bindPicks(form);
-      usePrefill("profil", $("cv-text"));
+      // Ungespeicherte Änderungen merken (Speichern-Leiste, Rückfrage beim Verlassen)
+      function markDirty() { setDirty(true); $("dirty-note").textContent = "Nicht gespeichert"; form.querySelector(".savebar").classList.add("on"); }
+      form.addEventListener("input", markDirty); form.addEventListener("change", markDirty);
+      form.addEventListener("click", function (e) { if (e.target.closest("[data-pick] button")) markDirty(); });
+      if (found) markDirty();
+      if (usePrefill("profil", $("cv-text"))) $("cv-parse").click();
       if (cvName && found) $("cv-name").textContent = cvName + " gelesen";
       $("f-notify").addEventListener("change", function () { $("f-min-wrap").hidden = !this.checked; });
       $("cv-file").addEventListener("change", function () {
@@ -903,9 +957,11 @@ a.item:hover .t { color: var(--accent); }
         var cur = collect(), x = V.parseCv(t), list = [], m = Object.assign({}, cur);
         function union(k, label, map) { if (x[k] && x[k].length) { var add = x[k].filter(function (v) { return (cur[k] || []).indexOf(v) < 0; }); m[k] = (cur[k] || []).concat(add); if (add.length) list.push(label + " " + add.map(function (v) { return map ? map[v] : v; }).join(", ")); } }
         function fill(k, label) { if (!cur[k] && x[k]) { m[k] = x[k]; list.push(label); } }
-        union("modules", "Module"); union("roles", "Rollen", V.ROLES); union("releases", "Releases", V.RELEASES); union("languages", "Sprachen", V.LANGS); union("industries", "Branchen");
+        x.roles = (x.roles || []).slice(0, 2); x.releases = (x.releases || []).slice(0, 3);
+        union("modules", "Module"); union("roles", "Rollen", V.ROLES); union("releases", "Releases", V.RELEASES);
+        m.roles = (m.roles || []).slice(0, 2); m.releases = (m.releases || []).slice(0, 3); union("languages", "Sprachen", V.LANGS); union("industries", "Branchen");
         if (x.skills) { var have = (cur.skills || "").toLowerCase(); var add = x.skills.split(", ").filter(function (w) { return have.indexOf(w.toLowerCase()) < 0; }); if (add.length) { m.skills = [cur.skills].concat(add).filter(Boolean).join(", "); list.push("Erfahrung " + add.slice(0, 6).join(", ")); } }
-        fill("headline", "Überschrift"); fill("rate", "Tagessatz"); fill("available_from", "Verfügbarkeit"); fill("remote", "Arbeitsmodell"); fill("workload_max", "Auslastung");
+        fill("headline", "Überschrift"); fill("rate", "Tagessatz"); fill("available_from", "Verfügbarkeit"); fill("remote", "Arbeitsmodell"); fill("workload_max", "Auslastung"); fill("location", "Wohnort");
         var txt = t;
         renderCons(Object.assign({}, profile, m), list);
         $("cv-text").value = txt;
@@ -919,14 +975,21 @@ a.item:hover .t { color: var(--accent); }
         if (!markErrors(form)) return;
         var btn = form.querySelector('[type="submit"]'); btn.disabled = true;
         api.saveProfile(Object.assign({}, profile, r)).then(function (saved) {
-          profile = saved; btn.disabled = false; renderNav(location.hash || "#/");
+          profile = saved; btn.disabled = false; renderNav(location.hash || "#/"); setDirty(false);
+          $("dirty-note").textContent = ""; form.querySelector(".savebar").classList.remove("on");
           var brand = document.querySelector(".brand svg"); if (brand && !reduce) { V.setBloom(brand, 0.4); setTimeout(function () { V.setBloom(brand, 1); }, 220); }
           toast("Profil gespeichert");
+          // Nächster Schritt: wie viele offene Projekte jetzt gut passen
+          return api.listProjects().then(function (l) {
+            var good = l.filter(function (x) { return x.status === "offen" && V.match(saved, x).score >= 70; }).length;
+            $("saved-next").innerHTML = '<p class="note ok" style="margin:14px 0 0">Gespeichert. ' + (good ? (good === 1 ? "1 offenes Projekt passt" : good + " offene Projekte passen") + ' mit 70 oder mehr. <a href="#/projekte">Projekte ansehen</a>' : "Noch kein offenes Projekt mit 70 oder mehr. Neue passende Projekte sehen Sie zuerst in Ihrer Übersicht.") + '</p>';
+          });
         }).catch(function (err) { btn.disabled = false; fail(err); });
       });
       function collect() {
         return {
-          name: val("f-name"), headline: val("f-head"), modules: picked(form, "mods"), roles: picked(form, "roles"), releases: picked(form, "rels"),
+          name: val("f-name"), headline: val("f-head"), modules: picked(form, "mods"),
+          roles: [val("f-role1"), val("f-role2")].filter(function (x, i, a) { return x && a.indexOf(x) === i; }), releases: picked(form, "rels").slice(0, 3),
           skills: val("f-skills"), rate: num("f-rate"), available_from: val("f-avail") || null, workload_max: num("f-load"), remote: val("f-remote") || null,
           location: val("f-loc"), languages: picked(form, "langs"), industries: picked(form, "inds"), about: val("f-about"),
           visible: $("f-visible").checked, anonymous: $("f-anon").checked, festanstellung: $("f-fest").checked,
@@ -1127,8 +1190,23 @@ a.item:hover .t { color: var(--accent); }
   });
 
   /* ---------- Router ---------- */
+  // Ungespeicherte Änderungen: vor dem Verlassen nachfragen
+  var dirty = false, here = location.hash || "#/";
+  function setDirty(v) { dirty = !!v; }
+  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   function route() {
     var h = location.hash || "#/";
+    if (dirty && h !== here) {
+      var target = h;
+      history.replaceState(null, "", here);
+      sheet('<h2 id="sheet-title">Änderungen verwerfen?</h2><p class="muted" style="margin:0 0 14px">Ihre Änderungen sind noch nicht gespeichert.</p>' +
+        '<div class="actions"><button class="btn btn-soft" id="d-stay">Weiter bearbeiten</button><button class="btn btn-plain" id="d-go">Verwerfen</button></div>', function (sh, close) {
+        sh.querySelector("#d-stay").addEventListener("click", close);
+        sh.querySelector("#d-go").addEventListener("click", function () { close(); dirty = false; location.hash = target; });
+      });
+      return;
+    }
+    dirty = false; here = h;
     renderNav(h.replace(/\?.*$/, ""));
     var m;
     if (h === "#/" || h === "#" || /^#\/\?/.test(h)) return viewHome();

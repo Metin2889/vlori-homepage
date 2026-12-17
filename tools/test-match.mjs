@@ -35,4 +35,29 @@ assert.equal(out.find((p) => p.id === "anon").name, "Anna Anonym");
 // Frist: fünf Werktage, Wochenende zählt nicht (gleiche Regel wie add_workdays in schema.sql)
 assert.equal(V.fmtDate(V.deadline("2026-12-04T09:00:00Z")), "11.12.2026"); // Fr → Fr
 assert.equal(V.fmtDate(V.deadline("2026-12-07T09:00:00Z")), "14.12.2026"); // Mo → Mo
-console.log("Rangliste und Frist: alle Prüfungen bestanden");
+
+// ---------- Matching-Regeln (Teamvorschläge P5) ----------
+const proj = (x) => ({ modules: ["FI", "CO"], role: "berater", release: "s4", rate_max: 1000, ...x });
+const full = (x) => ({ modules: ["FI", "CO"], roles: ["berater"], releases: ["s4"], rate: 950, languages: ["de"], ...x });
+const sc = (pr, pj) => V.match(pr, pj).score;
+// Erkennung
+const cv = V.parseCv("SAP FICO Berater, S4 HANA, Tagessatz 1.050,- EUR");
+assert.deepEqual(cv.modules, ["FI", "CO"], "FICO = FI und CO");
+assert.deepEqual(cv.releases, ["s4"], "S4 HANA mit Leerzeichen");
+assert.equal(cv.rate, 1050, "Betrag mit ,-");
+assert.deepEqual(V.parseCv("Müller GmbH & Co. KG, Termin 3 pm, auf Basis von Erfahrung, MM").modules, ["MM"], "keine Fehltreffer CO, PM, BASIS");
+assert.deepEqual(V.parseCv("Business Warehouse").modules, ["BW"], "Business Warehouse ist BW, nicht EWM");
+assert.deepEqual(V.parseCv("EWM Berater, keine S/4-Erfahrung, kein ECC").releases, [], "Verneinung wird beachtet");
+const pj = V.parseProject("ABAP Entwickler (m/w/d)\nProjektleitung erfolgt durch den Kunden\nStart 3.2027, Stundensatz bis 120 €/h, Englisch von Vorteil\nEinsatz: Ludwigshafen");
+assert.equal(pj.title, "ABAP Entwickler"); assert.equal(pj.role, "entwickler"); assert.equal(pj.start, "2027-03-01");
+assert.equal(pj.rate_max, 960); assert.equal(pj.rate_hourly, 120); assert.notEqual(pj.language, "en", "Englisch von Vorteil ist keine Projektsprache"); assert.equal(pj.location, "Ludwigshafen");
+// Rechnung
+assert.ok(sc(full({ modules: ["MM"] }), proj()) < 50, "ohne passendes Modul unter 50");
+assert.ok(sc({ modules: ["ABAP"] }, { modules: ["MM"] }) <= 45, "Deckel 45 ohne Modul-Treffer");
+assert.ok(sc(full({ rate: 1300 }), proj()) >= sc(full({ rate: null }), proj()), "Ehrlich über Budget nicht schlechter als Schweigen");
+assert.ok(sc(full({ industries: ["Handel"] }), proj({ industry: "Chemie und Pharma" })) === sc(full(), proj({ industry: "Chemie und Pharma" })), "falsche Branche = keine Angabe");
+assert.ok(sc(full({ languages: ["de"] }), proj({ language: "en" })) < 50 && sc(full({ languages: ["de", "en"] }), proj({ language: "en" })) > 80, "Pflichtsprache");
+assert.ok(sc(full({ modules: ["WM"] }), proj({ modules: ["EWM"] })) < sc(full({ modules: ["EWM"] }), proj({ modules: ["EWM"] })), "WM zählt bei EWM nur halb");
+assert.ok(sc(full({ roles: ["entwickler", "berater"] }), proj()) < sc(full(), proj()), "Hauptrolle zählt mehr als Nebenrolle");
+assert.equal(V.match({ skills: "Pricing, Chargenverwaltung, Core Data Services" }, { skills: "Preisfindung, Chargen, CDS" }).reasons[0].ok, true, "Fachbegriffe zweisprachig");
+console.log("Rangliste, Frist und Matching-Regeln: alle Prüfungen bestanden");

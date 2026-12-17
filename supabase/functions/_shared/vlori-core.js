@@ -56,7 +56,7 @@ window.VLORI_CONFIG = {
   /* SAP-Module: feste Liste, damit Matching sauber vergleichen kann. */
   V.MODULES = [
     ["MM", "MM Materialwirtschaft"], ["SD", "SD Vertrieb"], ["PP", "PP Produktion"], ["QM", "QM Qualität"],
-    ["PM", "PM Instandhaltung"], ["EWM", "EWM / WM Lager"], ["TM", "TM Transport"], ["LE", "LE Logistics Execution"],
+    ["PM", "PM Instandhaltung"], ["EWM", "EWM Extended Warehouse"], ["WM", "WM Lagerverwaltung (klassisch)"], ["TM", "TM Transport"], ["LE", "LE Logistics Execution"],
     ["FI", "FI Finanzwesen"], ["CO", "CO Controlling"], ["TR", "TR Treasury"], ["PS", "PS Projektsystem"],
     ["HCM", "HCM / SuccessFactors"], ["BW", "BW / BW/4HANA"], ["SAC", "Analytics Cloud"], ["ABAP", "ABAP"],
     ["FIORI", "Fiori / UI5"], ["BTP", "BTP / CAP"], ["BASIS", "Basis"], ["GRC", "Security / GRC"],
@@ -78,31 +78,47 @@ window.VLORI_CONFIG = {
   /* ---------------- Match Score ----------------
    * Nachvollziehbar und deterministisch, Gewichte laut Konzept:
    * Module 30, Rolle 15, Release 10, Fachbegriffe 10, Tagessatz 10, Verfügbarkeit 10,
-   * Arbeitsmodell 5, Sprache 5, Branche 5. Fehlt eine Angabe auf einer Seite, gibt es
-   * 60 % der Punkte ohne Begründung: ein lückenhaftes Profil fällt nicht ganz durch,
-   * ein vollständiges steht aber vorne. */
+   * Arbeitsmodell 5, Sprache 5, Branche 5.
+   * Fehlende Angaben: Fehlt sie im Projekt, gibt es 60 % der Punkte (das Projekt stellt keine
+   * Anforderung). Fehlt sie im Profil, nur 30 %: Schweigen soll nie mehr bringen als eine
+   * ehrliche Angabe, die knapp nicht passt. Ohne passendes Modul höchstens 45 Punkte,
+   * ohne geforderte Projektsprache (außer Deutsch) höchstens 49. */
+  // Fachbegriffe zweisprachig auf eine Form bringen
+  var SKILL_SYN = [
+    [/\bpricing\b/g, "preisfindung"], [/\bbilling\b/g, "fakturierung"], [/core data services/g, "cds"],
+    [/restful application programming( model)?/g, "rap"], [/\bbatch(es| management)?\b/g, "chargen"], [/chargenverwaltung|chargenfindung/g, "chargen"],
+    [/\bs\/?4 ?hana\b|\bs4\b/g, "s/4hana"], [/\bcredit management\b/g, "kreditmanagement"], [/\bvariant configuration\b/g, "variantenkonfiguration"],
+    [/\bdata migration\b/g, "datenmigration"], [/\btest management\b/g, "testmanagement"]
+  ];
   function words(s) {
-    return String(s || "").toLowerCase().split(/[^a-z0-9äöüß/+#.-]+/).filter(function (w) { return w.length > 1; });
+    var t = String(s || "").toLowerCase();
+    SKILL_SYN.forEach(function (x) { t = t.replace(x[0], x[1]); });
+    return t.split(/[^a-z0-9äöüß/+#.-]+/).filter(function (w) { return w.length > 1; });
   }
   V.match = function (profile, project) {
-    var reasons = [], score = 0;
-    function unknown(w) { score += 0.6 * w; }
-    // Module (30)
+    var reasons = [], score = 0, cap = 100;
+    // Fehlende Angabe: im Projekt 60 %, im Profil 30 % der Punkte
+    function unknown(w, projectHasIt) { score += (projectHasIt ? 0.3 : 0.6) * w; }
+    // Module (30); klassisches WM zählt bei EWM-Projekten halb
     var pm = project.modules || [], cm = profile.modules || [];
     if (pm.length && cm.length) {
       var hit = pm.filter(function (m) { return cm.indexOf(m) >= 0; });
-      score += 30 * hit.length / pm.length;
+      var half = pm.filter(function (m) { return m === "EWM" && hit.indexOf(m) < 0 && cm.indexOf("WM") >= 0; });
+      score += 30 * (hit.length + 0.5 * half.length) / pm.length;
+      var miss = pm.filter(function (m) { return hit.indexOf(m) < 0 && half.indexOf(m) < 0; });
       if (hit.length === pm.length) reasons.push({ ok: true, t: "Alle geforderten Module: " + pm.join(", ") });
-      else if (hit.length) reasons.push({ ok: "part", t: "Module " + hit.join(", ") + " passen, es fehlt " + pm.filter(function (m) { return hit.indexOf(m) < 0; }).join(", ") });
-      else reasons.push({ ok: false, t: "Keines der Module " + pm.join(", ") + " im Profil" });
-    } else if (pm.length) { reasons.push({ ok: false, t: "Keine Module im Profil" }); }
+      else if (hit.length || half.length) reasons.push({ ok: "part", t: (hit.length ? "Module " + hit.join(", ") + " passen" : "") + (half.length ? (hit.length ? "; " : "") + "WM-Erfahrung, EWM nicht angegeben" : "") + (miss.length ? ", es fehlt " + miss.join(", ") : "") });
+      else { reasons.push({ ok: false, t: "Keines der Module " + pm.join(", ") + " im Profil" }); cap = 45; }
+    } else if (pm.length) { reasons.push({ ok: false, t: "Keine Module im Profil" }); cap = 45; }
     else unknown(30);
-    // Rolle (15)
+    // Rolle (15): Hauptrolle (erste) volle Punkte, weitere Rollen 10
     var cro = profile.roles || [];
     if (project.role && cro.length) {
-      if (cro.indexOf(project.role) >= 0) { score += 15; reasons.push({ ok: true, t: "Rolle passt: " + V.ROLES[project.role] }); }
+      var ri = cro.indexOf(project.role);
+      if (ri === 0) { score += 15; reasons.push({ ok: true, t: "Rolle passt: " + V.ROLES[project.role] }); }
+      else if (ri > 0) { score += 10; reasons.push({ ok: "part", t: V.ROLES[project.role] + " ist eine weitere Rolle im Profil" }); }
       else reasons.push({ ok: false, t: "Gesucht ist " + V.ROLES[project.role] });
-    } else unknown(15);
+    } else unknown(15, !!project.role);
     // Release (10)
     var crel = profile.releases || [];
     if (project.release && crel.length) {
@@ -110,22 +126,23 @@ window.VLORI_CONFIG = {
       else if (project.release === "migration" && crel.indexOf("s4") >= 0 && crel.indexOf("ecc") >= 0) { score += 7; reasons.push({ ok: "part", t: "S/4HANA und ECC, Migration nicht angegeben" }); }
       else if ((project.release === "s4" && crel.indexOf("cloud") >= 0) || (project.release === "cloud" && crel.indexOf("s4") >= 0)) { score += 6; reasons.push({ ok: "part", t: "Verwandtes Release: " + crel.map(function (r) { return V.RELEASES[r]; }).join(", ") }); }
       else reasons.push({ ok: false, t: "Keine Erfahrung mit " + V.RELEASES[project.release] + " angegeben" });
-    } else unknown(10);
+    } else unknown(10, !!project.release);
     // Fachbegriffe (10) – so angezeigt, wie das Unternehmen sie geschrieben hat
     var need = String(project.skills || "").split(/[,;\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
     if (need.length) {
       var have = " " + words((profile.skills || "") + " " + (profile.headline || "") + " " + (profile.about || "")).join(" ") + " ";
-      var got = need.filter(function (t) { return words(t).every(function (w) { return have.indexOf(" " + w + " ") >= 0; }); });
+      // Längere Begriffe zählen auch als Wortanfang ("Chargen" in "Chargenverwaltung")
+      var got = need.filter(function (t) { return words(t).every(function (w) { return have.indexOf(" " + w + " ") >= 0 || (w.length >= 6 && have.indexOf(" " + w) >= 0); }); });
       score += 10 * got.length / need.length;
       if (got.length) reasons.push({ ok: got.length === need.length ? true : "part", t: "Erfahrung mit " + got.slice(0, 4).join(", ") });
       else reasons.push({ ok: false, t: "Keiner der gesuchten Fachbegriffe im Profil" });
-    } else unknown(10);
+    } else unknown(10, false);
     // Tagessatz (10)
     if (project.rate_max && profile.rate) {
       if (profile.rate <= project.rate_max) { score += 10; reasons.push({ ok: true, t: "Tagessatz " + V.fmtEuro(profile.rate) + " im Budget" }); }
       else if (profile.rate <= project.rate_max * 1.1) { score += 5; reasons.push({ ok: "part", t: "Tagessatz knapp über Budget (" + V.fmtEuro(project.rate_max) + ")" }); }
-      else reasons.push({ ok: false, t: "Tagessatz über Budget (" + V.fmtEuro(project.rate_max) + ")" });
-    } else unknown(10);
+      else { score += 3; reasons.push({ ok: false, t: "Tagessatz über Budget (" + V.fmtEuro(project.rate_max) + ")" }); }
+    } else unknown(10, !!project.rate_max);
     // Verfügbarkeit und Auslastung (10)
     if (project.start && profile.available_from) {
       var gap = (new Date(profile.available_from) - new Date(project.start)) / 864e5, part = 0;
@@ -137,25 +154,28 @@ window.VLORI_CONFIG = {
         else reasons.push({ ok: "part", t: "Auslastung " + project.workload + " % gesucht, möglich sind " + profile.workload_max + " %" });
       } else part += 1.8;
       score += part;
-    } else unknown(10);
+    } else unknown(10, !!project.start);
     // Arbeitsmodell (5)
     var pr = project.remote, cr = profile.remote;
     if (pr && cr) {
       if (pr === cr || (pr === "remote" && cr !== "vor_ort") || (cr === "hybrid" && pr !== "remote")) { score += 5; reasons.push({ ok: true, t: "Arbeitsmodell passt (" + V.REMOTE[pr] + ")" }); }
       else reasons.push({ ok: false, t: "Arbeitsmodell weicht ab (" + V.REMOTE[pr] + " gesucht)" });
-    } else unknown(5);
+    } else unknown(5, !!pr);
     // Sprache (5)
+    // Andere Projektsprache als Deutsch ist Pflicht; Deutsch setzen wir voraus
     var cl = profile.languages || [];
-    if (project.language && cl.length) {
+    if (project.language && project.language !== "de" && cl.indexOf(project.language) < 0) {
+      unknown(5, true); cap = Math.min(cap, 49);
+      reasons.push({ ok: false, t: "Pflicht: Projektsprache " + V.LANGS[project.language] + " nicht im Profil" });
+    } else if (project.language && cl.length) {
       if (cl.indexOf(project.language) >= 0) { score += 5; if (project.language !== "de") reasons.push({ ok: true, t: "Projektsprache " + V.LANGS[project.language] }); }
-      else reasons.push({ ok: false, t: "Projektsprache " + V.LANGS[project.language] + " nicht im Profil" });
-    } else unknown(5);
-    // Branche (5) – Bonus, nie ein Ausschluss
+      else unknown(5, true);
+    } else unknown(5, !!project.language);
+    // Branche (5) – Bonus, nie ein Ausschluss: falsche Branche zählt wie keine Angabe
     var ci = profile.industries || [];
-    if (project.industry && ci.length) {
-      if (ci.indexOf(project.industry) >= 0) { score += 5; reasons.push({ ok: true, t: "Branchenerfahrung " + project.industry }); }
-    } else unknown(5);
-    return { score: Math.min(100, Math.round(score)), reasons: reasons };
+    if (project.industry && ci.length && ci.indexOf(project.industry) >= 0) { score += 5; reasons.push({ ok: true, t: "Branchenerfahrung " + project.industry }); }
+    else unknown(5, !!project.industry);
+    return { score: Math.min(cap, 100, Math.round(score)), reasons: reasons };
   };
 
   /* Antwortfrist: fünf Werktage ab Anfrage (Vorschlag aus dem Konzept). */
@@ -216,22 +236,37 @@ window.VLORI_CONFIG = {
   /* ---------------- Erkennung aus Text (ohne KI, läuft im Browser) ----------------
    * Erkennt aus einer eingefügten Ausschreibung oder einem Lebenslauf die Felder.
    * Alles Erkannte wird angezeigt und muss bestätigt werden. */
+  // Je Modul: Kürzel (nur Großbuchstaben, sonst wird aus "3 pm" PM) und Begriffe (beliebige Schreibung)
   var MOD_PATTERNS = {
-    MM: /\bMM\b|materialwirtschaft|einkauf|procurement|purchas/i, SD: /\bSD\b|vertrieb|order[- ]to[- ]cash|\bO2C\b|sales and distribution/i,
-    PP: /\bPP\b|produktionsplanung|production planning|fertigung/i, QM: /\bQM\b|qualitätsmanagement|quality management/i,
-    PM: /\bPM\b(?!O)|instandhaltung|plant maintenance|\bEAM\b/i, EWM: /\bEWM\b|\bWM\b|lagerverwaltung|warehouse/i,
-    TM: /\bTM\b|transportmanagement|transportation management/i, LE: /\bLE\b|logistics execution|versandabwicklung/i,
-    FI: /\bFI\b|finanzbuchhaltung|financial accounting/i, CO: /\bCO\b|controlling/i, TR: /\bTR\b|treasury/i, PS: /\bPS\b|projektsystem/i,
-    HCM: /\bHCM\b|\bHR\b|successfactors/i, BW: /\bBW\b|bw\/4|business warehouse/i, SAC: /analytics cloud|\bSAC\b/i,
-    ABAP: /\bABAP\b|\bRAP\b/i, FIORI: /fiori|\bUI5\b/i, BTP: /\bBTP\b|\bCAP\b|business technology platform/i,
-    BASIS: /\bbasis\b|netweaver admin/i, GRC: /\bGRC\b|berechtigung|authori[sz]ation/i, ARIBA: /ariba/i, IBP: /\bIBP\b|\bAPO\b/i,
-    MDG: /\bMDG\b|master data governance/i, CS: /\bCS\b|field service|\bFSM\b|kundenservice/i, ISU: /IS-U|utilities/i, RETAIL: /\bretail\b|IS-Retail/i
+    MM: [/\bMM\b/, /materialwirtschaft|einkauf|procurement|purchas/i], SD: [/\bSD\b|\bO2C\b/, /vertrieb|order[- ]to[- ]cash|sales and distribution/i],
+    PP: [/\bPP\b/, /produktionsplanung|production planning|fertigung/i], QM: [/\bQM\b/, /qualitätsmanagement|quality management/i],
+    PM: [/\bPM\b(?!O)|\bEAM\b/, /instandhaltung|plant maintenance/i], EWM: [/\bEWM\b/, /extended warehouse/i],
+    WM: [/\b(?:LE-)?WM\b/, /lagerverwaltung|warehouse management(?! \(?EWM)/i], TM: [/\bTM\b/, /transportmanagement|transportation management/i],
+    LE: [/\bLE\b/, /logistics execution|versandabwicklung/i], FI: [/\bFI\b/, /finanzbuchhaltung|financial accounting/i],
+    CO: [/\bCO\b/, /controlling/i], TR: [/\bTR\b/, /treasury/i], PS: [/\bPS\b/, /projektsystem/i],
+    HCM: [/\bHCM\b|\bHR\b/, /successfactors/i], BW: [/\bBW\b/, /bw\/4|business warehouse/i], SAC: [/\bSAC\b/, /analytics cloud/i],
+    ABAP: [/\bABAP\b|\bRAP\b/, null], FIORI: [/\bUI5\b/, /fiori/i], BTP: [/\bBTP\b|\bCAP\b/, /business technology platform/i],
+    BASIS: [/\bSAP[- ]Basis\b|\bBasis(?:administration|betreuung|-Administration|-Berater|-Betreuung)/i, /netweaver admin/i],
+    GRC: [/\bGRC\b/, /berechtigung|authori[sz]ation/i], ARIBA: [null, /ariba/i], IBP: [/\bIBP\b|\bAPO\b/, null],
+    MDG: [/\bMDG\b/, /master data governance/i], CS: [/\bCS\b|\bFSM\b/, /field service|kundenservice/i], ISU: [/IS-U\b/, /utilities/i], RETAIL: [/IS-Retail/, /\bretail\b/i]
   };
-  var SKILL_WORDS = ["S/4HANA", "ECC", "IDoc", "EDI", "Chargen", "Rollout", "Migration", "Fiori", "ABAP", "Customizing", "Workflow", "Variantenkonfiguration",
+  var SKILL_WORDS = ["IDoc", "EDI", "Chargen", "Rollout", "Migration", "Fiori", "ABAP", "Customizing", "Workflow", "Variantenkonfiguration",
     "Kanban", "MRP", "Preisfindung", "Intercompany", "Konsignation", "Streckengeschäft", "Kreditmanagement", "Output Management", "BRF+", "CDS", "OData",
-    "Cutover", "Hypercare", "Datenmigration", "Testmanagement", "Prozessberatung", "Batch", "Handling Units", "Yard", "Cross-Docking", "Fakturierung"];
-  function findSkills(t) { return SKILL_WORDS.filter(function (w) { return new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + "([^a-z]|$)", "i").test(t); }); }
-  function findModules(t) { return Object.keys(MOD_PATTERNS).filter(function (k) { return MOD_PATTERNS[k].test(t); }); }
+    "Cutover", "Hypercare", "Datenmigration", "Testmanagement", "Prozessberatung", "Batch", "Handling Units", "Yard", "Cross-Docking", "Fakturierung",
+    "Universal Journal", "ACDOCA", "CO-PA", "Anlagenbuchhaltung", "Business Partner", "CVI", "Wave Management", "MFS", "RAP", "Clean ABAP", "ABAP Cloud",
+    "Pricing", "Billing", "Credit Management", "Core Data Services"];
+  function findSkills(t) { return SKILL_WORDS.filter(function (w) { return new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + (w.length >= 6 ? "" : "([^a-z]|$)"), "i").test(t); }); }
+  // Firmenzusätze ("GmbH & Co. KG" ist kein CO) und Aliase ("FICO" = FI und CO) vorab
+  function findModules(t) {
+    t = String(t).replace(/&\s*Co\.?\s*(KG|KGaA|OHG)\b|\bCo\.\s*(KG|KGaA)\b/g, " ").replace(/business warehouse/gi, " BW ");
+    var alias = /\bFI\s*[\/-]?\s*CO\b|\bFICO\b/i.test(t) ? ["FI", "CO"] : [];
+    return Object.keys(MOD_PATTERNS).filter(function (k) {
+      var p = MOD_PATTERNS[k];
+      return alias.indexOf(k) >= 0 || (p[0] && p[0].test(t)) || (p[1] && p[1].test(t));
+    });
+  }
+  // Verneinte Releases ("keine S/4-Erfahrung", "ohne ECC") vor der Erkennung entfernen
+  function dropNegated(t) { return String(t).replace(/\b(kein|keine|keiner|keinerlei|ohne|no|not)\b[^.,;\n]{0,20}?(S\/?4\s*HANA|S\/4|S4|ECC|R\/3)/gi, " "); }
   var MONTHS = { jan: 1, januar: 1, feb: 2, februar: 2, "mär": 3, maerz: 3, "märz": 3, mar: 3, apr: 4, april: 4, mai: 5, jun: 6, juni: 6, jul: 7, juli: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, okt: 10, oktober: 10, nov: 11, november: 11, dez: 12, dezember: 12 };
   function iso(y, m, d) { return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + (d || 1)).slice(-2); }
   function findDate(t) {
@@ -240,7 +275,7 @@ window.VLORI_CONFIG = {
     // Ohne Jahr ("Start 01.03."): nächstes Vorkommen dieses Datums
     m = t.match(/(?:start|beginn|ab|verfügbar ab)[^0-9a-zä]{0,12}(\d{1,2})\.(\d{1,2})\.(?!\d)/i);
     if (m) { var n0 = new Date(), y0 = n0.getFullYear(), cand = new Date(y0, Number(m[2]) - 1, Number(m[1])); if (cand < new Date(y0, n0.getMonth(), n0.getDate())) y0 += 1; return iso(y0, Number(m[2]), Number(m[1])); }
-    m = t.match(/(?:start|beginn|ab|verfügbar ab)[^0-9a-zä]{0,12}(\d{1,2})\/(\d{4})/i);
+    m = t.match(/(?:start|beginn|ab|verfügbar ab)[^0-9a-zä]{0,12}(\d{1,2})[\/.](\d{4})\b/i);
     if (m) return iso(Number(m[2]), Number(m[1]), 1);
     m = t.match(/(?:start|beginn|ab|verfügbar ab)[^a-zä]{0,6}([a-zä]{3,9})\.?\s+(\d{4})/i);
     if (m && MONTHS[m[1].toLowerCase()]) return iso(Number(m[2]), MONTHS[m[1].toLowerCase()], 1);
@@ -253,18 +288,21 @@ window.VLORI_CONFIG = {
     if (/100\s*%\s*vor[- ]ort|ausschließlich vor ort|on[- ]site only/i.test(t)) return "vor_ort";
     if (/hybrid|teilweise remote|remote.{0,20}vor[- ]ort|vor[- ]ort.{0,20}remote/i.test(t)) return "hybrid";
     if (/full[- ]?remote|100\s*%\s*remote|komplett remote|vollständig remote|nur remote/i.test(t)) return "remote";
-    if (/\bremote\b/i.test(t)) return "hybrid";
+    if (/\bremote\b/i.test(t)) return "remote"; // "… vor Ort …" ist oben schon als hybrid erkannt
     if (/vor[- ]ort|onsite|on-site/i.test(t)) return "vor_ort";
     return null;
   }
   function findRelease(t) {
+    t = dropNegated(t);
     if (/migration|conversion|brownfield|umstieg|transformation/i.test(t) && /ECC|R\/3/i.test(t)) return "migration";
-    if (/S\/4\s*HANA\s*Cloud|public cloud/i.test(t)) return "cloud";
-    if (/S\/4|S4HANA|S\/4HANA/i.test(t)) return "s4";
+    if (/S\/4\s*HANA\s*Cloud|public cloud|ABAP Environment|Steampunk/i.test(t)) return "cloud";
+    if (/S\/4|S\/?4\s*HANA/i.test(t)) return "s4";
     if (/\bECC\b|R\/3/i.test(t)) return "ecc";
     return null;
   }
   function findRole(t) {
+    // "Projektleitung erfolgt durch den Kunden" beschreibt nicht die gesuchte Rolle
+    t = String(t).replace(/projektleitung\s+(erfolgt|liegt|übernimmt|stellt|durch|beim|seitens|ist)[^.\n]*/gi, " ");
     if (/projektleit|project manager|\bPMO\b|teilprojektleit/i.test(t)) return "projektleitung";
     if (/architekt|architect|solution design/i.test(t)) return "architekt";
     if (/entwickler|developer|\bABAP\b.{0,20}(entwickl|develop)|programmier/i.test(t)) return "entwickler";
@@ -291,32 +329,41 @@ window.VLORI_CONFIG = {
       "Konsumgüter": /konsumgüter|consumer goods|fmcg/i };
     return Object.keys(map).filter(function (k) { return map[k].test(t); });
   }
-  function firstNumber(re, t) { var m = t.match(re); return m ? Number(String(m[1]).replace(/\./g, "")) : null; }
+  function firstNumber(re, t) { var m = t.match(re); return m ? Number(String(m[1]).replace(/[.,]/g, "")) : null; }
 
   V.parseProject = function (t) {
-    var title = (String(t).split(/\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l.length > 8 && l.length < 120; })[0] || "").replace(/^(projekt|titel|position|rolle)\s*:\s*/i, "");
+    var title = (String(t).split(/\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l.length > 8 && l.length < 120; })[0] || "").replace(/^(projekt|titel|position|rolle)\s*:\s*/i, "").replace(/\s*\((m\/w\/d|w\/m\/d|m\/f\/d|all genders)\)/gi, "").trim();
     var dur = firstNumber(/(\d{1,2})\s*(?:monate|months|mon\.)/i, t);
     var load = firstNumber(/(\d{2,3})\s*%\s*(?:auslastung|workload|kapazität)/i, t) || firstNumber(/(?:auslastung|workload)[^0-9]{0,15}(\d{2,3})\s*%/i, t);
     if (!load && /vollzeit|full[- ]?time|5 tage/i.test(t)) load = 100;
-    var rate = firstNumber(/(?:bis|max\.?|maximal|budget|tagessatz|rate)[^0-9]{0,20}(\d{1,2}\.?\d{3}|\d{3,4})\s*(?:€|eur)/i, t);
-    var loc = (t.match(/(?:einsatzort|standort|ort|location)\s*:\s*([A-ZÄÖÜ][\wäöüß -]{2,40})/i) || [])[1];
-    var langs = findLangs(t), langEn = /(projektsprache|sprache|language)[^.\n]{0,20}(englisch|english)/i.test(t);
-    var client = /personaldienstleist|vermittl|agentur|recruit/i.test(t) ? "agentur" : /beratungshaus|beratungsunternehmen|consulting/i.test(t) ? "beratung" : null;
+    // Stundensatz ("bis 120 €/h") wird in einen Tagessatz umgerechnet (8 Stunden); die App weist darauf hin
+    var hourly = firstNumber(/(\d{2,3})(?:,-|,00)?\s*(?:€|eur)\s*(?:\/\s*(?:h|std\.?|stunde)|pro stunde|je stunde)/i, t) || (/stundensatz/i.test(t) ? firstNumber(/stundensatz[^0-9]{0,20}(\d{2,3})(?:,-|,00)?\s*(?:€|eur)/i, t) : null);
+    var rate = hourly ? hourly * 8 : firstNumber(/(?:bis|max\.?|maximal|budget|tagessatz|rate|up to)[^0-9]{0,20}(\d{1,2}[.,]?\d{3}|\d{3,4})(?:,-|,00)?\s*(?:€|eur)/i, t);
+    var loc = (t.match(/(?:einsatzort|einsatz|standort|ort|location)\s*:\s*([A-ZÄÖÜ][\wäöüß-]{2,30}(?: [A-ZÄÖÜ][\wäöüß-]{2,30})?)/i) || t.match(/(?:vor ort in|onsite in|onsite|on-site in)\s+([A-ZÄÖÜ][\wäöüß-]{2,30})/i) || [])[1];
+    // "Englisch von Vorteil" ist keine Projektsprache
+    var tl = String(t).replace(/(englisch|english|französisch|french)[^.\n]{0,25}(von vorteil|wünschenswert|nice to have|ein plus|optional)/gi, " ");
+    var langs = findLangs(tl), langEn = /(projektsprache|sprache|language)[^.\n]{0,20}(englisch|english)/i.test(tl);
+    var client = /personaldienstleist|vermittl|agentur|recruit/i.test(t) ? "agentur" : /beratungshaus|beratungsunternehmen|consulting/i.test(t) ? "beratung" : /\bwir\b[^.\n]{0,40}(hersteller|produzent|konzern|unternehmen|gruppe|mittelständ)|endkunde|direktkunde|inhouse/i.test(t) ? "endkunde" : null;
     var industries = findIndustries(t);
     return {
       title: title, modules: findModules(t), skills: findSkills(t).join(", "), start: findDate(t), duration: dur, workload: load,
-      remote: findRemote(t), location: loc ? loc.trim() : "", rate_max: rate, role: findRole(t), release: findRelease(t),
-      language: langEn ? "en" : (langs.length ? langs[0] : null), industry: industries[0] || null, client_type: client
+      remote: findRemote(t), location: loc ? loc.trim() : "", rate_max: rate, role: findRole(title) || findRole(t), release: findRelease(t),
+      language: langEn ? "en" : (langs.length ? langs[0] : null), industry: industries[0] || null, client_type: client,
+      rate_hourly: hourly || null
     };
   };
   V.parseCv = function (t) {
-    var rate = firstNumber(/(?:tagessatz|stundensatz|day rate|rate)[^0-9]{0,20}(\d{1,2}\.?\d{3}|\d{3,4})\s*(?:€|eur)/i, t);
+    var rate = firstNumber(/(?:tagessatz|stundensatz|day rate|rate)[^0-9]{0,20}(\d{1,2}[.,]?\d{3}|\d{3,4})(?:,-|,00)?\s*(?:€|eur)/i, t);
+    // Ohne Stichwort: ein einzelner Eurobetrag zwischen 300 und 3.000 ist sehr wahrscheinlich der Tagessatz
+    if (!rate) { var eur = String(t).match(/(\d{1,2}[.,]?\d{3}|\d{3,4})(?:,-|,00)?\s*(?:€|eur)(?!\s*(?:\/\s*h|pro stunde))/gi) || []; if (eur.length === 1) { var r0 = firstNumber(/(\d{1,2}[.,]?\d{3}|\d{3,4})/, eur[0]); if (r0 >= 300 && r0 <= 3000) rate = r0; } }
+    var loc = (String(t).match(/(?:wohnort|standort|sitz)\s*:\s*([A-ZÄÖÜ][\wäöüß-]{2,30})/i) || String(t).match(/\baus\s+([A-ZÄÖÜ][a-zäöüß]{2,30}(?:\s(?:am|an der)\s[A-ZÄÖÜ][a-zäöüß]+)?)\b/) || [])[1] || "";
+    var tr = dropNegated(t);
     var load = firstNumber(/(\d{2,3})\s*%\s*(?:auslastung|verfügbar|kapazität)/i, t);
     var rels = [];
-    if (/S\/4|S4HANA/i.test(t)) rels.push("s4");
-    if (/S\/4\s*HANA\s*Cloud|public cloud/i.test(t)) rels.push("cloud");
-    if (/\bECC\b|R\/3/i.test(t)) rels.push("ecc");
-    if (/migration|conversion|brownfield|transformation/i.test(t) && /ECC|R\/3/i.test(t)) rels.push("migration");
+    if (/S\/4|S\/?4\s*HANA/i.test(tr)) rels.push("s4");
+    if (/S\/4\s*HANA\s*Cloud|public cloud/i.test(tr)) rels.push("cloud");
+    if (/\bECC\b|R\/3/i.test(tr)) rels.push("ecc");
+    if (/migration|conversion|brownfield|transformation/i.test(tr) && /ECC|R\/3/i.test(tr)) rels.push("migration");
     var roles = [];
     ["berater", "entwickler", "architekt", "projektleitung", "support"].forEach(function (r) {
       var re = { berater: /berater|consultant/i, entwickler: /entwickler|developer/i, architekt: /architekt|architect/i, projektleitung: /projektleit|project manager/i, support: /support|key[- ]?user|anwenderbetreuung/i }[r];
@@ -329,7 +376,7 @@ window.VLORI_CONFIG = {
     if (cut) headline = cut[1].trim();
     return {
       modules: findModules(t), skills: findSkills(t).join(", "), releases: rels, roles: roles, languages: findLangs(t), industries: findIndustries(t),
-      rate: rate, workload_max: load, available_from: findDate(t), remote: findRemote(t), headline: headline
+      rate: rate, workload_max: load, available_from: findDate(t), remote: findRemote(t), headline: headline, location: loc
     };
   };
 
