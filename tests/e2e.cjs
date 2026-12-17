@@ -403,6 +403,7 @@ const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info });
     check("P1-3 So geht es weiter nach der Anfrage", (await t.locator("ol.steps li").count()) === 3);
     await t.goto(B + "app.html#/"); await t.waitForTimeout(600);
     check("P1-11 Übersicht zeigt den Stand der Anfrage", /Wartet auf Antwort/.test(await t.textContent("#view")));
+    check("P5-6 So steigt Ihr Score mit Link zum Feld", /So steigt Ihr Score/.test(await t.textContent("#view")) && (await t.locator('a[href^="#/profil?feld="]').count()) >= 1);
     // Unternehmen: Kennzahlen, Gründe, Freigabe mit Notiz
     await as("pt-firma@test.de");
     await t.goto(B + "app.html#/projekte"); await t.waitForTimeout(600);
@@ -426,10 +427,14 @@ const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info });
     await t.click("[data-act=toggle]"); await t.waitForTimeout(300); await t.click("#fw-ok"); await t.waitForTimeout(800);
     await as("pt-kai@test.de");
     await t.goto(B + "app.html#/projekt/" + pp); await t.waitForTimeout(700);
-    check("P2-4 Besetzen schließt offene Anfragen", /Projekt besetzt/.test(await t.textContent("#view")) && (await t.locator("#similar").count()) === 1);
+    check("P3-2 Antwortverhalten des Unternehmens sichtbar", /Antwortverhalten/.test(await t.textContent("#view")));
+        check("P2-4 Besetzen schließt offene Anfragen", /Projekt besetzt/.test(await t.textContent("#view")) && (await t.locator("#similar").count()) === 1);
     await c5.close();
   }
 
+  await p.goto(B + "registrieren.html?modus=login"); await p.waitForTimeout(300);
+  await p.fill("#f-mail", "irgendwer@test.de"); await p.click("#forgot"); await p.waitForTimeout(300);
+  check("P4-10 Passwort vergessen mit ehrlichem Hinweis im Testmodus", /Testmodus/.test(await p.textContent("#note")));
   await p.goto(B + "registrieren.html"); await p.waitForTimeout(300);
   check("T5-8 Links im Einwilligungstext unterstrichen", (await p.$eval(".consent a", (e) => getComputedStyle(e).textDecorationLine)) === "underline");
 

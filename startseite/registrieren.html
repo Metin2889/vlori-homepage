@@ -79,6 +79,8 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
 .field input[aria-invalid="true"] { border-color: var(--bad); }
 .hint { margin: 6px 0 0; font-size: 13px; color: var(--fg-2); }
 .f-err { margin: 6px 0 0; font-size: 13px; color: var(--bad); min-height: 0; }
+.forgot { margin: 8px 0 0; }
+.linkbtn { background: none; border: 0; padding: 6px 0; min-height: 32px; color: var(--accent); font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .f-err:empty { display: none; }
 
 /* Social-Buttons */
@@ -172,7 +174,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
             <strong>SAP-Berater/in</strong><span>Freelancer, Entwickler, Architekten</span>
           </button>
           <button type="button" class="role" role="radio" aria-checked="false" data-role="unternehmen">
-            <strong>Unternehmen</strong><span>Projektanbieter und Personalberatungen</span>
+            <strong>Unternehmen</strong><span>Sie suchen SAP-Berater für ein Projekt</span>
           </button>
         </div>
         <div class="field" id="firma-field" hidden>
@@ -214,6 +216,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
           <label for="f-pass">Passwort</label>
           <input id="f-pass" type="password" autocomplete="new-password" placeholder="Mindestens 8 Zeichen" aria-describedby="e-pass">
           <p class="f-err" id="e-pass"></p>
+          <p class="forgot" id="forgot-row" hidden><button type="button" class="linkbtn" id="forgot">Passwort vergessen?</button></p>
         </div>
         <label class="consent" id="consent-row">
           <input type="checkbox" id="f-consent" aria-describedby="e-consent">
@@ -276,6 +279,7 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
   }
   function render() {
     var reg = state.mode === "register";
+    $("forgot-row").hidden = reg;
     if (companyOk()) $("f-firma").setAttribute("aria-invalid", "false");
     if ((companyOk() || !reg) && /Firmennamen/.test($("note").textContent)) { testNote(); if (V.live) note(""); }
     $("seg").setAttribute("data-mode", state.mode);
@@ -410,6 +414,14 @@ h1 { margin: 0; text-align: center; font-size: 32px; line-height: 1.1; font-weig
 
   // Schon angemeldet? Direkt weiter.
   api.user().then(function (u) { if (u) location.replace(appUrl()); }).catch(function () {});
+  // Passwort vergessen: Link per Mail (live), im Testmodus ein ehrlicher Hinweis
+  $("forgot").addEventListener("click", function () {
+    var mail = $("f-mail").value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { fieldErr("mail", "Bitte erst Ihre E-Mail-Adresse eintragen."); $("f-mail").focus(); return; }
+    fieldErr("mail");
+    V.api.resetPassword(mail).then(function () { note("Wenn es ein Konto mit dieser Adresse gibt, kommt gleich eine Mail mit einem Link zum neuen Passwort.", "ok"); })
+      .catch(function (e) { note(e.message, "info"); });
+  });
   testNote();
   // Testmodus braucht den Browser-Speicher: gesperrt? Dann gleich sagen, statt später still Daten zu verlieren.
   if (!V.live && !(V.store.set("vlori_probe", "1") && (V.store.del("vlori_probe"), true))) {

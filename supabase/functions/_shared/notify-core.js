@@ -114,7 +114,7 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
   /* ---------- Projekt-Alarm ---------- */
   async function onProjectInsert(p) {
     if (p.status && p.status !== "offen") return [];
-    const people = (await db.listAlertConsultants()).slice(0, MAX_ALERTS);
+    const people = (await db.listAlertConsultants(p.modules || [])).slice(0, MAX_ALERTS);
     const out = [];
     for (const c of people) {
       if (c.id === p.owner) continue;

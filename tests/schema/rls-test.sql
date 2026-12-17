@@ -103,3 +103,9 @@ update projects set status='besetzt' where id='11111111-1111-1111-1111-111111111
 reset role;
 select pg_temp.expect((select count(*) from interests where project_id='11111111-1111-1111-1111-111111111111' and status='offen') = 0, 'Besetzt: keine offene Anfrage mehr');
 select pg_temp.expect((select count(*) from interests where status='geschlossen') = 1, 'Offene Anfrage ist geschlossen');
+
+-- Antwortverhalten: nur Stufe, erst ab fünf; Zeitpunkt der Antwort setzt die Datenbank
+select pg_temp.expect((select answered_at is not null from interests where consultant_id = '00000000-0000-0000-0000-00000000000b'), 'Antwortzeitpunkt bei Freigabe gesetzt');
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect((select response_stats('00000000-0000-0000-0000-00000000000a')->>'tier') = 'neu', 'Antwortquote erst ab fünf Anfragen');
+reset role;

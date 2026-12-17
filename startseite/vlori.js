@@ -140,8 +140,12 @@ window.VLORI_CONFIG = {
       else if (profile.rate <= project.rate_max * 1.1) { score += 5; reasons.push({ ok: "part", t: "Tagessatz knapp über Budget (" + V.fmtEuro(project.rate_max) + ")" }); }
       else { score += 3; reasons.push({ ok: false, t: "Tagessatz über Budget (" + V.fmtEuro(project.rate_max) + ")" }); }
     } else unknown(10, !!project.rate_max, "Tagessatz", "f-rate");
-    // Verfügbarkeit und Auslastung (10)
-    if (project.start && profile.available_from) {
+    // Verfügbarkeit und Auslastung (10). Ein altes Datum, das seit 45 Tagen niemand bestätigt hat, zählt wie keine Angabe.
+    var conf = profile.availability_confirmed_at || profile.updated_at;
+    var staleAvail = profile.available_from && (Date.now() - new Date(profile.available_from)) / 864e5 > 60 && (!conf || (Date.now() - new Date(conf)) / 864e5 > 45);
+    if (project.start && staleAvail) {
+      score += 0.3 * 10; reasons.push({ ok: "unknown", t: "Verfügbarkeit seit über 45 Tagen nicht bestätigt (3 von 10 Punkten)", field: "f-avail" });
+    } else if (project.start && profile.available_from) {
       var gap = (new Date(profile.available_from) - new Date(project.start)) / 864e5, part = 0;
       if (gap <= 0) { part = 7; reasons.push({ ok: true, t: "Verfügbar zum Start am " + V.fmtDate(project.start) }); }
       else if (gap <= 21) { part = 4; reasons.push({ ok: "part", t: "Verfügbar " + Math.round(gap) + " Tage nach Projektstart" }); }
@@ -173,6 +177,19 @@ window.VLORI_CONFIG = {
     if (project.industry && ci.length && ci.indexOf(project.industry) >= 0) { score += 5; reasons.push({ ok: true, t: "Branchenerfahrung " + project.industry }); }
     else unknown(5, !!project.industry);
     return { score: Math.min(cap, 100, Math.round(score)), reasons: reasons };
+  };
+
+  /* Antwortverhalten eines Unternehmens (gleiche Regel wie response_stats in schema.sql):
+   * nur Stufen, erst ab fünf entschiedenen Anfragen der letzten 180 Tage. */
+  V.responseStats = function (list) {
+    var since = Date.now() - 180 * 864e5;
+    var x = (list || []).filter(function (i) { return i.initiator === "berater" && new Date(i.created_at) > since && V.effectiveStatus(i) !== "offen"; });
+    if (x.length < 5) return { n: x.length, tier: "neu" };
+    var answered = x.filter(function (i) { return ["angenommen", "abgelehnt", "geschlossen"].indexOf(i.status) >= 0; });
+    var share = answered.length / x.length;
+    var times = answered.filter(function (i) { return i.answered_at; }).map(function (i) { return new Date(i.answered_at) - new Date(i.created_at); }).sort(function (a, b) { return a - b; });
+    var med = times.length ? times[Math.floor((times.length - 1) / 2)] : null;
+    return { n: x.length, tier: share >= 0.8 ? "hoch" : share >= 0.5 ? "mittel" : "niedrig", fast: med != null && med <= 2 * 864e5 };
   };
 
   /* Antwortfrist: fünf Werktage ab Anfrage (Vorschlag aus dem Konzept). */
@@ -478,7 +495,7 @@ window.VLORI_CONFIG = {
         if (old) p = Object.assign({}, old, p, { created_at: old.created_at, owner: old.owner });
         // Wie der Trigger projects_close: besetzt schließt offene Anfragen
         if (old && old.status === "offen" && p.status === "besetzt")
-          d.interests.forEach(function (i) { if (i.project_id === p.id && i.status === "offen") { i.status = "geschlossen"; i.updated_at = now(); } });
+          d.interests.forEach(function (i) { if (i.project_id === p.id && i.status === "offen") { i.status = "geschlossen"; i.updated_at = now(); i.answered_at = now(); } });
       }
       p.updated_at = now();
       d.projects = d.projects.filter(function (x) { return x.id !== p.id; }).concat([p]); save();
@@ -501,6 +518,9 @@ window.VLORI_CONFIG = {
       return Promise.resolve(i);
     },
     notes: function (ownerId) { return Promise.resolve((db().notes || []).filter(by("owner_id", ownerId))); },
+    responseStats: function (ownerId) { return Promise.resolve(V.responseStats(db().interests.filter(by("owner_id", ownerId)))); },
+    resetPassword: function () { return Promise.reject(new Error("Im Testmodus nicht möglich. Legen Sie einfach ein neues Konto an.")); },
+    updatePassword: function () { return Promise.reject(new Error("Im Testmodus nicht möglich.")); },
     saveNote: function (interestId, ownerId, note) {
       var d = db(); d.notes = (d.notes || []).filter(function (n) { return n.interest_id !== interestId; });
       if (note) d.notes.push({ interest_id: interestId, owner_id: ownerId, note: String(note).slice(0, 2000), updated_at: now() });
@@ -511,6 +531,7 @@ window.VLORI_CONFIG = {
       if (i) {
         var was = i.status;
         Object.assign(i, patch, { updated_at: now() });
+        if (was === "offen" && ["angenommen", "abgelehnt", "geschlossen"].indexOf(i.status) >= 0) i.answered_at = now();
         // Wie der Trigger in schema.sql: erst bei Zustimmung Kontakt und echten Namen eintragen.
         if (i.status === "angenommen" && was !== "angenommen") {
           var cu = d.users.filter(by("id", i.consultant_id))[0], ou = d.users.filter(by("id", i.owner_id))[0], cp = d.profiles.filter(by("id", i.consultant_id))[0];
@@ -623,6 +644,11 @@ window.VLORI_CONFIG = {
         .catch(function (e) { if (/duplicate/i.test(e.message)) throw new Error("Dafür gibt es schon eine Anfrage."); throw e; });
     },
     notes: function (ownerId) { return sb().then(function (c) { return q(c.from("owner_notes").select("*").eq("owner_id", ownerId)); }); },
+    responseStats: function (ownerId) { return sb().then(function (c) { return q(c.rpc("response_stats", { owner: ownerId })); }); },
+    resetPassword: function (email) {
+      return sb().then(function (c) { return q(c.auth.resetPasswordForEmail(email, { redirectTo: here("app.html", "#/konto?passwort=neu") })); });
+    },
+    updatePassword: function (pw) { return sb().then(function (c) { return q(c.auth.updateUser({ password: pw })); }); },
     saveNote: function (interestId, ownerId, note) {
       return sb().then(function (c) { return q(c.from("owner_notes").upsert({ interest_id: interestId, owner_id: ownerId, note: String(note || "").slice(0, 2000), updated_at: now() })); });
     },

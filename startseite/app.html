@@ -568,10 +568,12 @@ fieldset.vis legend { margin-bottom: 8px; }
       }
       html += '</section></div><div class="grid">';
       // Verfügbarkeit mit einem Tipp
-      var av = profile.available_from, stale = profile.updated_at && (new Date() - new Date(profile.updated_at)) / 864e5 > 30;
+      var conf = profile.availability_confirmed_at || profile.updated_at, stale = !!av0() && (!conf || (new Date() - new Date(conf)) / 864e5 > 30);
+      function av0() { return profile.available_from; }
+      var av = profile.available_from;
       html += '<section class="card"><h2>Verfügbarkeit</h2><p class="sub">' + (av ? (new Date(av) <= new Date() ? "Sofort verfügbar" : "Verfügbar ab " + V.fmtDate(av)) : "Noch nicht angegeben") +
         (profile.workload_max ? " · bis " + profile.workload_max + " %" : "") + '</p>' +
-        (stale ? '<p class="note warn" style="margin:0 0 12px">Seit über 30 Tagen nicht aktualisiert. Stimmt das noch?</p>' : '') +
+        (stale ? '<div class="note warn" style="margin:0 0 12px">Seit über 30 Tagen nicht bestätigt. Stimmt das noch? Unbestätigte Angaben zählen nach 45 Tagen im Match Score weniger.<div class="row" style="margin-top:8px"><button type="button" class="btn btn-soft btn-sm" data-act="avail-ok">Stimmt noch</button></div></div>' : '') +
         '<div class="pick"><button type="button" data-act="avail" data-days="0">Ab sofort</button><button type="button" data-act="avail" data-days="30">In 1 Monat</button><button type="button" data-act="avail" data-days="90">In 3 Monaten</button><button type="button" data-act="avail" data-days="pick">Datum wählen</button></div></section>';
       // Score-Tipps: welches Modul im Profil brächte die meisten Projekte über 70?
       var tip = null;
@@ -589,7 +591,14 @@ fieldset.vis legend { margin-bottom: 8px; }
         var best = Object.keys(gain).sort(function (a, b) { return gain[b] - gain[a]; })[0];
         if (best) tip = { m: best, n: gain[best] };
       }
-      if (tip) html += '<section class="card"><h2>Tipp für Ihren Score</h2><p style="margin:0 0 12px">Mit <b>' + esc(V.moduleName(tip.m)) + '</b> im Profil kämen Sie bei ' + (tip.n === 1 ? "einem offenen Projekt" : tip.n + " offenen Projekten") + ' auf mindestens 70. Nur eintragen, wenn Sie die Erfahrung wirklich haben.</p><a class="btn btn-soft" href="#/profil">Profil ergänzen</a></section>';
+      // Fehlende Profilangaben, die bei den meisten offenen Projekten Punkte kosten
+      var miss = {}, LABEL = { "f-rate": "Tagessatz", "f-avail": "Verfügbarkeit", "f-remote": "Arbeitsmodell", "f-role1": "Hauptrolle", "f-rels": "Releases" };
+      projects.forEach(function (p) { V.match(profile, p).reasons.forEach(function (r) { if (r.ok === "unknown" && r.field) miss[r.field] = (miss[r.field] || 0) + 1; }); });
+      var gaps = Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a]; }).slice(0, 2);
+      if (tip || gaps.length) html += '<section class="card"><h2>So steigt Ihr Score</h2><ul class="reasons">' +
+        gaps.map(function (f) { return '<li><span class="ic na" aria-hidden="true">?</span><span><b>' + LABEL[f] + '</b> eintragen: zählt bei ' + (miss[f] === 1 ? "einem offenen Projekt" : miss[f] + " offenen Projekten") + '. <a href="#/profil?feld=' + f + '">Ergänzen</a></span></li>'; }).join("") +
+        (tip ? '<li><span class="ic na" aria-hidden="true">+</span><span>Mit <b>' + esc(V.moduleName(tip.m)) + '</b> im Profil kämen Sie bei ' + (tip.n === 1 ? "einem offenen Projekt" : tip.n + " offenen Projekten") + ' auf mindestens 70. Nur eintragen, wenn Sie die Erfahrung wirklich haben.</span></li>' : '') +
+        '</ul></section>';
       html += '<section class="card"><h2>Ihr Profil</h2><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="muted small">' + comp.pct + ' % vollständig</span>' +
         (profile.visible === false ? '<span class="status s-abgelehnt">Unsichtbar</span>' : '<span class="status s-live">Für Unternehmen sichtbar</span>') + '</div>' +
         '<div class="bar"><i style="transform:scaleX(' + (comp.pct / 100) + ')"></i></div>' +
@@ -692,7 +701,7 @@ fieldset.vis legend { margin-bottom: 8px; }
           html += '<section class="card"><div class="row" style="gap:18px;align-items:center;margin-bottom:16px">' + ring(m.score, 0, true) + '<div><h2 style="margin:0">Match Score</h2><p class="small muted" style="margin:4px 0 0">So gut passt das Projekt zu Ihrem Profil.</p></div></div>' +
             reasonsList(m.reasons, true) + '</section>';
         }
-        html += '<section class="card">';
+        html += '<section class="card" id="resp-card" hidden></section><section class="card">';
         if (isCompany()) html += '<p class="muted" style="margin:0">Dieses Projekt gehört einem anderen Unternehmen.</p>';
         else if (!mine && p.status !== "offen") html += '<h2>Projekt besetzt</h2><p class="muted" style="margin:0">Das Unternehmen hat das Projekt als besetzt markiert. Anfragen sind nicht mehr möglich.</p>';
         else if (!mine) {
@@ -714,6 +723,12 @@ fieldset.vis legend { margin-bottom: 8px; }
         }
         html += '</section>' + (similarSlot ? '<section class="card" id="similar"></section>' : '') + '</div></div>' + ctaBar;
         set(html);
+        // Antwortverhalten des Unternehmens (nur Stufen, erst ab fünf Anfragen)
+        if (!isCompany()) api.responseStats(p.owner).then(function (st) {
+          var box = $("resp-card"); if (!box || !st) return;
+          var txt = st.tier === "neu" ? "Neu auf vlori: noch zu wenige Anfragen für eine Antwortquote." : st.tier === "hoch" ? "Beantwortet fast alle Anfragen" + (st.fast ? ", meist innerhalb von 2 Tagen." : ".") : st.tier === "mittel" ? "Beantwortet etwa die Hälfte der Anfragen." : "Beantwortet selten Anfragen innerhalb der Frist.";
+          box.innerHTML = '<h2>Antwortverhalten</h2><p class="small muted" style="margin:0">' + esc(p.company) + ': ' + txt + '</p>'; box.hidden = false;
+        }).catch(function () {});
         // Leiste nur, solange der Knopf in der Karte nicht zu sehen ist
         var bar = view.querySelector(".ctabar"), inCard = view.querySelector(".card [data-act=interest]");
         if (bar && inCard && "IntersectionObserver" in window) new IntersectionObserver(function (en) { bar.classList.toggle("gone", en[0].isIntersecting); }).observe(inCard);
@@ -1060,6 +1075,7 @@ fieldset.vis legend { margin-bottom: 8px; }
         $("e-load").textContent = r.workload_max != null && (r.workload_max < 10 || r.workload_max > 100) ? "Bitte eine Auslastung zwischen 10 und 100 % angeben." : "";
         if (!markErrors(form)) return;
         var btn = form.querySelector('[type="submit"]'); btn.disabled = true;
+        if (r.available_from && r.available_from !== profile.available_from) r.availability_confirmed_at = new Date().toISOString();
         api.saveProfile(Object.assign({}, profile, r)).then(function (saved) {
           profile = saved; btn.disabled = false; renderNav(location.hash || "#/"); setDirty(false);
           $("dirty-note").textContent = ""; form.querySelector(".savebar").classList.remove("on");
@@ -1114,6 +1130,10 @@ fieldset.vis legend { margin-bottom: 8px; }
     var html = '<div class="head"><div><h1>Konto</h1></div></div><div class="grid two"><div class="grid">';
     html += '<section class="card"><h2>Angemeldet</h2><div class="item" style="border:0;padding:0"><span class="avatar">' + esc(initials(profile.name)) + '</span><div class="body"><div class="t">' + esc(profile.name) + '</div><div class="m">' + esc(me.email) + ' · ' + (isCompany() ? "Unternehmen" : "SAP-Berater/in") + '</div></div></div>' +
       '<div class="actions" style="margin-top:16px">' + (isCompany() ? '<a class="btn btn-soft" href="#/profil">Unternehmensprofil</a>' : '') + '<button class="btn btn-soft" data-act="logout">Abmelden</button></div></section>';
+    // Neues Passwort (nach dem Link aus der Mail) oder ändern
+    if (V.live) html += '<section class="card" id="pw-card"><h2>' + (/passwort=neu/.test(location.hash) ? "Neues Passwort festlegen" : "Passwort ändern") + '</h2><form id="pw-form" class="form" novalidate>' +
+      '<div class="field"><label for="pw-new">Neues Passwort</label><input id="pw-new" type="password" autocomplete="new-password" placeholder="Mindestens 8 Zeichen"><p class="err" id="e-pw"></p></div>' +
+      '<div class="actions"><button class="btn btn-soft" type="submit">Speichern</button></div></form></section>';
     if (!V.live) html += '<section class="card"><h2>Testmodus</h2><p class="note warn" style="margin:0">Noch ist kein Anmeldedienst verbunden. Konten, Profile und Projekte liegen nur in diesem Browser und sind für niemanden sonst sichtbar. Zum Ausprobieren beider Seiten einfach abmelden und ein zweites Konto mit der anderen Rolle anlegen.</p></section>';
     html += '</div><div class="grid"><section class="card"><h2>Ihre Daten</h2><p class="sub">vlori speichert nur, was Sie selbst eintragen.</p>' +
       '<div class="actions"><button class="btn btn-soft" data-act="export">Daten herunterladen</button><button class="btn btn-danger" data-act="delete">Konto löschen</button></div></section>' +
@@ -1124,6 +1144,15 @@ fieldset.vis legend { margin-bottom: 8px; }
       '<a class="item" href="./datenschutz.html"><div class="body"><div class="t">Datenschutz</div></div>' + IC.chev + '</a>' +
       '<a class="item" href="./impressum.html"><div class="body"><div class="t">Impressum</div></div>' + IC.chev + '</a></div></section></div></div>';
     set(html);
+    if ($("pw-form")) {
+      if (/passwort=neu/.test(location.hash)) $("pw-new").focus();
+      $("pw-form").addEventListener("submit", function (e) {
+        e.preventDefault(); var v = $("pw-new").value;
+        $("e-pw").textContent = v.length < 8 ? "Das Passwort braucht mindestens 8 Zeichen." : "";
+        if (!markErrors($("pw-form"))) return;
+        api.updatePassword(v).then(function () { $("pw-new").value = ""; toast("Passwort gespeichert"); }).catch(fail);
+      });
+    }
   }
 
   /* ================= Rolle wählen (nach Social-Login ohne Rolle) ================= */
@@ -1216,10 +1245,13 @@ fieldset.vis legend { margin-bottom: 8px; }
         sh.querySelector("#dc-ok").addEventListener("click", function () { close(); decide(); });
       });
     }
+    if (act === "avail-ok") {
+      api.saveProfile(Object.assign({}, profile, { availability_confirmed_at: new Date().toISOString() })).then(function (saved) { profile = saved; toast("Danke, bestätigt"); viewHome(); }).catch(fail);
+    }
     if (act === "avail") {
       var days = b.getAttribute("data-days");
       var apply = function (dateStr) {
-        api.saveProfile(Object.assign({}, profile, { available_from: dateStr })).then(function (saved) { profile = saved; toast("Verfügbarkeit gespeichert"); viewHome(); }).catch(fail);
+        api.saveProfile(Object.assign({}, profile, { available_from: dateStr, availability_confirmed_at: new Date().toISOString() })).then(function (saved) { profile = saved; toast("Verfügbarkeit gespeichert"); viewHome(); }).catch(fail);
       };
       if (days === "pick") {
         sheet('<h2>Verfügbar ab</h2><div class="field" style="margin:12px 0 16px"><label class="sr" for="av-date">Datum</label><input id="av-date" type="date" aria-describedby="av-err" value="' + esc(profile.available_from || "") + '"><p class="err" id="av-err"></p></div>' +

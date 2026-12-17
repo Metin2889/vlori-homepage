@@ -60,4 +60,13 @@ assert.ok(sc(full({ languages: ["de"] }), proj({ language: "en" })) < 50 && sc(f
 assert.ok(sc(full({ modules: ["WM"] }), proj({ modules: ["EWM"] })) < sc(full({ modules: ["EWM"] }), proj({ modules: ["EWM"] })), "WM zählt bei EWM nur halb");
 assert.ok(sc(full({ roles: ["entwickler", "berater"] }), proj()) < sc(full(), proj()), "Hauptrolle zählt mehr als Nebenrolle");
 assert.equal(V.match({ skills: "Pricing, Chargenverwaltung, Core Data Services" }, { skills: "Preisfindung, Chargen, CDS" }).reasons[0].ok, true, "Fachbegriffe zweisprachig");
+// Verfügbarkeit: altes, unbestätigtes Datum zählt wie keine Angabe
+const old = new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10);
+const pjS = proj({ start: new Date().toISOString().slice(0, 10) });
+assert.ok(sc(full({ available_from: old, updated_at: old }), pjS) < sc(full({ available_from: old, availability_confirmed_at: new Date().toISOString() }), pjS), "unbestätigte alte Verfügbarkeit zählt weniger");
+// Antwortverhalten: nur Stufen, erst ab fünf
+const mkI = (st, h) => ({ initiator: "berater", status: st, created_at: new Date(Date.now() - 10 * 864e5).toISOString(), answered_at: h != null ? new Date(Date.now() - 10 * 864e5 + h * 3600e3).toISOString() : null });
+assert.equal(V.responseStats([mkI("angenommen", 5), mkI("abgelehnt", 5)]).tier, "neu");
+const rs = V.responseStats([mkI("angenommen", 5), mkI("abgelehnt", 10), mkI("angenommen", 20), mkI("geschlossen", 30), mkI("abgelaufen")]);
+assert.equal(rs.tier, "hoch"); assert.equal(rs.fast, true); assert.deepEqual(Object.keys(rs).sort(), ["fast", "n", "tier"]);
 console.log("Rangliste, Frist und Matching-Regeln: alle Prüfungen bestanden");

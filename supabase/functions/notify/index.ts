@@ -22,9 +22,11 @@ const db = {
     if (error) throw error;
     return data.user?.email ?? null;
   },
-  async listAlertConsultants() {
-    const { data, error } = await sb.from("profiles").select("*")
-      .eq("role", "berater").eq("notify_projects", true).eq("visible", true);
+  async listAlertConsultants(modules?: string[]) {
+    // Nur Berater mit mindestens einem Modul des Projekts: kein FI-Alarm für MM-Profile
+    let qy = sb.from("profiles").select("*").eq("role", "berater").eq("notify_projects", true).eq("visible", true);
+    if (modules && modules.length) qy = qy.overlaps("modules", modules);
+    const { data, error } = await qy;
     if (error) throw error;
     return data ?? [];
   },

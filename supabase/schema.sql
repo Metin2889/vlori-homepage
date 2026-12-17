@@ -192,6 +192,35 @@ create policy owner_notes_rw on public.owner_notes for all
   using (owner_id = auth.uid())
   with check (owner_id = auth.uid() and exists (select 1 from public.interests i where i.id = interest_id and i.owner_id = auth.uid()));
 
+-- Verfügbarkeit bestätigt am (Berater klickt „Stimmt noch“); alte, unbestätigte Angaben zählen im Score nicht voll
+alter table public.profiles add column if not exists availability_confirmed_at timestamptz;
+-- Antwortzeitpunkt für die Antwortquote der Unternehmen
+alter table public.interests add column if not exists answered_at timestamptz;
+create or replace function public.interests_answered() returns trigger language plpgsql as $$
+begin
+  if new.status <> old.status and old.status = 'offen' and new.status in ('angenommen', 'abgelehnt', 'geschlossen') then new.answered_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists interests_answered on public.interests;
+create trigger interests_answered before update on public.interests for each row execute function public.interests_answered();
+
+-- Antwortverhalten eines Unternehmens, nur als Stufe und erst ab fünf Anfragen (letzte 180 Tage).
+-- Gibt keine einzelnen Anfragen heraus; Berater sehen so, ob sich eine Anfrage lohnt.
+create or replace function public.response_stats(owner uuid) returns json
+language sql stable security definer set search_path = public as $$
+  with x as (
+    select status, answered_at, created_at from public.interests
+    where owner_id = owner and initiator = 'berater' and created_at > now() - interval '180 days' and status <> 'offen'
+  )
+  select case when count(*) < 5 then json_build_object('n', count(*), 'tier', 'neu')
+    else json_build_object('n', count(*),
+      'tier', case when avg((status in ('angenommen','abgelehnt','geschlossen'))::int) >= 0.8 then 'hoch'
+                   when avg((status in ('angenommen','abgelehnt','geschlossen'))::int) >= 0.5 then 'mittel' else 'niedrig' end,
+      'fast', coalesce(percentile_cont(0.5) within group (order by extract(epoch from answered_at - created_at)) filter (where answered_at is not null) <= 2 * 86400, false))
+  end from x
+$$;
+grant execute on function public.response_stats(uuid) to authenticated;
+
 -- Beraterliste für Unternehmen: gibt es bewusst nicht. Unternehmen lesen keine Beraterprofile;
 -- die Rangliste für ein eigenes Projekt liefert die Edge Function "match" (nur Top 10, maskiert).
 drop view if exists public.consultant_directory;
