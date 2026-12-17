@@ -13,13 +13,19 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
   const base = String(appUrl || "").replace(/\/+$/, "");
   const link = (hash) => `${base}/app.html#${hash}`;
   const MAX_ALERTS = 500;
+  const ALARM_DAY_CAP = 1000;      // höchstens so viele Alarm-Mails pro Tag insgesamt (schützt Kontingent und Absender-Ruf)
+  const ALARM_OWNER_PROJECTS = 2;  // höchstens zwei Projekte pro Unternehmen und Tag lösen Alarme aus
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
   // Schlichte Mail: Text und gleichwertiges HTML, keine Bilder, kein Tracking.
+  // Texte von Nutzern (Titel, Firmenname, Namen) dürfen keine Kopfzeilen bilden und keine klickbaren Links werden
+  const defang = (s) => String(s ?? "").replace(/[\r\n\t]+/g, " ").replace(/\b(?:https?|ftp):\/\//gi, "").replace(/\bwww\./gi, "www ");
   function compose(to, subject, lines, cta) {
+    subject = defang(subject).replace(/\s{2,}/g, " ").slice(0, 150);
+    lines = lines.map((l) => defang(l).replace(/(\S+@\S+)/g, (m) => m)); // E-Mail-Adressen bleiben lesbar
     const text = lines.join("\n\n") + (cta ? `\n\n${cta.label}: ${cta.url}` : "") +
       `\n\n—\nvlori · SAP-Projektnetzwerk\nEinstellungen: ${link("/profil")}`;
     const html = `<!doctype html><html lang="de"><body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#1d1d1f">` +
@@ -31,12 +37,17 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
     return { to, subject, text, html };
   }
 
+  // Erst reservieren, dann senden: parallele Webhooks verschicken dieselbe Mail nicht doppelt
   async function once(key, mailFn) {
-    if (await db.wasSent(key)) return { key, skipped: "schon gesendet" };
-    const mail = await mailFn();
-    if (!mail || !mail.to) return { key, skipped: "keine Adresse" };
-    await send(mail);
-    await db.markSent(key);
+    if (db.claim) { if (!(await db.claim(key))) return { key, skipped: "schon gesendet" }; }
+    else if (await db.wasSent(key)) return { key, skipped: "schon gesendet" };
+    let mail;
+    try {
+      mail = await mailFn();
+      if (!mail || !mail.to) return { key, skipped: "keine Adresse" };
+      await send(mail);
+    } catch (e) { if (db.release) await db.release(key); throw e; }
+    if (!db.claim) await db.markSent(key);
     return { key, sent: mail.to, subject: mail.subject };
   }
 
@@ -114,10 +125,20 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
   /* ---------- Projekt-Alarm ---------- */
   async function onProjectInsert(p) {
     if (p.status && p.status !== "offen") return [];
+    const day = now().toISOString().slice(0, 10);
+    let budget = MAX_ALERTS;
+    if (db.countSent) {
+      if ((await db.countSent(`alarmowner:${p.owner}:${day}:`)) >= ALARM_OWNER_PROJECTS) return [{ skipped: "Alarm-Tageslimit des Unternehmens" }];
+      budget = Math.min(budget, ALARM_DAY_CAP - (await db.countSent(`alarm:${day}:`)));
+      if (budget <= 0) return [{ skipped: "Alarm-Tageslimit erreicht" }];
+      await db.markSent(`alarmowner:${p.owner}:${day}:${p.id}`);
+    }
     const people = (await db.listAlertConsultants(p.modules || [])).slice(0, MAX_ALERTS);
     const out = [];
+    let sentCount = 0;
     for (const c of people) {
       if (c.id === p.owner) continue;
+      if (sentCount >= budget) break;
       const m = V.match(c, p);
       const min = c.notify_min_score || 70;
       if (m.score < min) continue;
@@ -132,6 +153,7 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
         ].filter(Boolean),
         { label: "Projekt ansehen", url: link(`/projekt/${p.id}`) }
       )));
+      if (out.at(-1) && out.at(-1).sent) { sentCount++; if (db.countSent) await db.markSent(`alarm:${day}:${p.id}:${c.id}`); }
     }
     return out;
   }

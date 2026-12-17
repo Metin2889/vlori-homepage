@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CEJoFLRGGpy3A/miSJKNHLpQLmRf2hdkiMruRVZF2jU='; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>vlori</title>
 <meta name="robots" content="noindex">
@@ -978,20 +979,17 @@ fieldset.vis legend { margin-bottom: 8px; }
   var pdfLib = null, cvName = "";
   function readPdf(file) {
     function go(lib) {
-      return file.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; }).then(function (doc) {
+      return file.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf, isEvalSupported: false, enableXfa: false }).promise; }).then(function (doc) {
         var pages = [];
         for (var i = 1; i <= Math.min(doc.numPages, 8); i++) pages.push(doc.getPage(i).then(function (pg) { return pg.getTextContent(); }).then(function (c) { return c.items.map(function (it) { return it.str + (it.hasEOL ? "\n" : " "); }).join(""); }));
         return Promise.all(pages).then(function (t) { return t.join("\n"); });
       });
     }
     if (pdfLib) return go(pdfLib);
-    return new Promise(function (res, rej) {
-      var s = document.createElement("script");
-      s.src = "vendor/pdf.min.js";
-      s.onload = function () { pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js"; res(go(pdfLib)); };
-      s.onerror = function () { rej(new Error("Das PDF konnte nicht gelesen werden. Bitte den Text kopieren und einfügen.")); };
-      document.head.appendChild(s);
-    });
+    // pdf.js 6 (behebt CVE-2024-4367) als Modul aus vendor/, kein CDN; Schriften werden nie per eval kompiliert
+    return import("./vendor/pdf.min.mjs").then(function (lib) {
+      lib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.mjs"; pdfLib = lib; return go(lib);
+    }, function () { throw new Error("Das PDF konnte nicht gelesen werden. Bitte den Text kopieren und einfügen."); });
   }
 
   function viewProfile() {
@@ -1293,8 +1291,10 @@ fieldset.vis legend { margin-bottom: 8px; }
       if (b.disabled) return; b.disabled = true;
       var doToggle = function (p, filledWith) {
         p.status = p.status === "offen" ? "besetzt" : "offen";
-        p.filled_with = p.status === "besetzt" ? filledWith || null : null;
-        return api.saveProject(p).then(function (p2) { toast(p2.status === "offen" ? "Wieder veröffentlicht" : "Als besetzt markiert"); ownerProject(p2); });
+        return api.saveProject(p).then(function (p2) {
+          // "mit wem" liegt in einer eigenen Tabelle, die nur das Unternehmen lesen kann
+          return (p2.status === "besetzt" ? api.setFill(p2.id, me.id, filledWith) : Promise.resolve()).then(function () { return p2; });
+        }).then(function (p2) { toast(p2.status === "offen" ? "Wieder veröffentlicht" : "Als besetzt markiert"); ownerProject(p2); });
       };
       Promise.all([api.getProject(id), api.interestsForProject(id)]).then(function (r) {
         var p = r[0], ints = r[1];
@@ -1319,8 +1319,8 @@ fieldset.vis legend { margin-bottom: 8px; }
     if (act === "export") {
       Promise.all([api.myProjects(me.id), isCompany()
         ? api.myProjects(me.id).then(function (l) { return Promise.all(l.map(function (x) { return api.interestsForProject(x.id); })); }).then(function (ls) { return [].concat.apply([], ls); })
-        : api.interestsForConsultant(me.id)]).then(function (r) {
-        var data = { exportiert: new Date().toISOString(), konto: { email: me.email }, profil: profile, projekte: r[0], anfragen: r[1] };
+        : api.interestsForConsultant(me.id), isCompany() ? api.notes(me.id) : Promise.resolve([])]).then(function (r) {
+        var data = { exportiert: new Date().toISOString(), konto: { email: me.email }, profil: profile, projekte: r[0], anfragen: r[1], notizen: r[2] || [] };
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
         a.download = "vlori-daten.json"; document.body.appendChild(a); a.click(); a.remove();

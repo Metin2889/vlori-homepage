@@ -51,7 +51,6 @@ create table if not exists public.projects (
   industry text,
   client_type text check (client_type is null or client_type in ('endkunde', 'agentur', 'beratung')),
   status text not null default 'offen' check (status in ('offen', 'besetzt')),
-  filled_with uuid references auth.users(id) on delete set null,  -- mit wem besetzt (optional, nur für den Eigentümer)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -100,23 +99,11 @@ create policy projects_insert on public.projects for insert to authenticated
   with check (owner = auth.uid() and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'unternehmen'));
 drop policy if exists projects_update on public.projects;
 create policy projects_update on public.projects for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
-drop policy if exists projects_delete on public.projects;
-create policy projects_delete on public.projects for delete to authenticated using (owner = auth.uid());
 
 -- Interessen: nur die beiden Beteiligten.
 drop policy if exists interests_read on public.interests;
 create policy interests_read on public.interests for select to authenticated
   using (consultant_id = auth.uid() or owner_id = auth.uid());
-drop policy if exists interests_insert on public.interests;
-create policy interests_insert on public.interests for insert to authenticated
-  with check (
-    exists (select 1 from public.projects p where p.id = project_id and p.owner = owner_id and p.status = 'offen')
-    and (
-      (initiator = 'berater' and consultant_id = auth.uid())
-      or (initiator = 'unternehmen' and owner_id = auth.uid())
-    )
-    and consultant_email is null and company_email is null
-  );
 drop policy if exists interests_update on public.interests;
 create policy interests_update on public.interests for update to authenticated
   using (consultant_id = auth.uid() or owner_id = auth.uid())
@@ -196,30 +183,6 @@ create policy owner_notes_rw on public.owner_notes for all
 alter table public.profiles add column if not exists availability_confirmed_at timestamptz;
 -- Antwortzeitpunkt für die Antwortquote der Unternehmen
 alter table public.interests add column if not exists answered_at timestamptz;
-create or replace function public.interests_answered() returns trigger language plpgsql as $$
-begin
-  if new.status <> old.status and old.status = 'offen' and new.status in ('angenommen', 'abgelehnt', 'geschlossen') then new.answered_at := now(); end if;
-  return new;
-end $$;
-drop trigger if exists interests_answered on public.interests;
-create trigger interests_answered before update on public.interests for each row execute function public.interests_answered();
-
--- Antwortverhalten eines Unternehmens, nur als Stufe und erst ab fünf Anfragen (letzte 180 Tage).
--- Gibt keine einzelnen Anfragen heraus; Berater sehen so, ob sich eine Anfrage lohnt.
-create or replace function public.response_stats(owner uuid) returns json
-language sql stable security definer set search_path = public as $$
-  with x as (
-    select status, answered_at, created_at from public.interests
-    where owner_id = owner and initiator = 'berater' and created_at > now() - interval '180 days' and status <> 'offen'
-  )
-  select case when count(*) < 5 then json_build_object('n', count(*), 'tier', 'neu')
-    else json_build_object('n', count(*),
-      'tier', case when avg((status in ('angenommen','abgelehnt','geschlossen'))::int) >= 0.8 then 'hoch'
-                   when avg((status in ('angenommen','abgelehnt','geschlossen'))::int) >= 0.5 then 'mittel' else 'niedrig' end,
-      'fast', coalesce(percentile_cont(0.5) within group (order by extract(epoch from answered_at - created_at)) filter (where answered_at is not null) <= 2 * 86400, false))
-  end from x
-$$;
-grant execute on function public.response_stats(uuid) to authenticated;
 
 -- Beraterliste für Unternehmen: gibt es bewusst nicht. Unternehmen lesen keine Beraterprofile;
 -- die Rangliste für ein eigenes Projekt liefert die Edge Function "match" (nur Top 10, maskiert).
@@ -228,8 +191,15 @@ drop view if exists public.consultant_directory;
 -- Konto löschen (DSGVO): entfernt alle eigenen Daten und das Login.
 create or replace function public.delete_my_account() returns void
 language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
 begin
-  delete from auth.users where id = auth.uid();
+  if me is null then return; end if;
+  -- Auch Spuren außerhalb der eigenen Zeilen: Versandvermerke, Fehlermeldungen, Zähler
+  delete from public.notifications_log where key like '%' || me::text || '%';
+  delete from public.client_errors where user_id = me;
+  delete from public.rate_events where who = me;
+  delete from public.match_calls where user_id = me;
+  delete from auth.users where id = me;
 end $$;
 revoke all on function public.delete_my_account() from public;
 grant execute on function public.delete_my_account() to authenticated;
@@ -269,33 +239,6 @@ revoke all on function public.expire_interests() from public, anon, authenticate
 
 -- ---------------------------------------------------------------------------
 -- Schutz vor Missbrauch: Tageslimits je Konto (großzügig für echte Nutzung, eng für Spam).
-create or replace function public.rate_limit() returns trigger
-language plpgsql security definer set search_path = public as $$
-declare n integer; lim integer; who uuid := auth.uid();
-begin
-  if who is null then return new; end if;
-  -- Zeitpunkt und Anfangsstatus bestimmt die Datenbank, nicht der Nutzer
-  new.created_at := now();
-  if tg_table_name = 'interests' then new.status := 'offen'; end if;
-  if tg_table_name = 'projects' then
-    lim := 10;
-    select count(*) into n from public.projects where owner = who and created_at > now() - interval '1 day';
-  elsif new.initiator = 'berater' then
-    lim := 30;
-    select count(*) into n from public.interests where consultant_id = who and initiator = 'berater' and created_at > now() - interval '1 day';
-  else
-    lim := 50;
-    select count(*) into n from public.interests where owner_id = who and initiator = 'unternehmen' and created_at > now() - interval '1 day';
-  end if;
-  if n >= lim then
-    raise exception 'Tageslimit erreicht (% pro Tag). Bitte morgen weitermachen.', lim using errcode = 'P0001';
-  end if;
-  return new;
-end $$;
-drop trigger if exists projects_rate_limit on public.projects;
-create trigger projects_rate_limit before insert on public.projects for each row execute function public.rate_limit();
-drop trigger if exists interests_rate_limit on public.interests;
-create trigger interests_rate_limit before insert on public.interests for each row execute function public.rate_limit();
 
 -- ---------------------------------------------------------------------------
 -- Projekte: Firmenname immer aus dem Profil des Eigentümers; Anlagedatum und Eigentümer fest.
@@ -333,20 +276,197 @@ alter table public.client_errors enable row level security;
 drop policy if exists client_errors_insert on public.client_errors;
 create policy client_errors_insert on public.client_errors for insert to anon, authenticated
   with check (user_id is null or user_id = auth.uid());
--- Höchstens 20 Meldungen pro Minute insgesamt, damit niemand die Tabelle flutet.
+-- Alte Meldungen nach 30 Tagen löschen (Aufruf täglich mit expire_interests).
+create or replace function public.prune_client_errors() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  -- Täglich (Job in notify): Fehlermeldungen 30 Tage, Versandvermerke 60 Tage, Zähler 2 Tage
+  delete from public.client_errors where created_at < now() - interval '30 days';
+  delete from public.notifications_log where sent_at < now() - interval '60 days';
+  delete from public.rate_events where at < now() - interval '2 days';
+  delete from public.match_calls where at < now() - interval '2 days';
+end $$;
+revoke all on function public.prune_client_errors() from public, anon, authenticated;
+
+-- ===========================================================================
+-- Sicherheitshärtung (Sicherheitsteam S1/S2, Dezember 2026)
+-- ===========================================================================
+-- S1-1: Zeitstempel/Kopien in interests sind Sache der Datenbank
+create or replace function public.interests_answered() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then
+    new.answered_at := null;
+    select p.title, p.company into new.project_title, new.company_name from public.projects p where p.id = new.project_id;
+    -- Name und Anonymität kommen aus dem Profil, nie vom Client (kein „vlori Support“ in Mails)
+    select pr.anonymous, case when pr.anonymous
+             then 'Berater/in ' || (select string_agg(upper(left(w, 1)) || '.', ' ') from regexp_split_to_table(trim(pr.name), '\s+') w)
+             else pr.name end
+      into new.anonymous, new.consultant_name from public.profiles pr where pr.id = new.consultant_id;
+    new.anonymous := coalesce(new.anonymous, false);
+  else
+    if auth.uid() is not null then  -- Service-Rolle/Tageslauf dürfen korrigieren
+      new.created_at := old.created_at; new.answered_at := old.answered_at;
+      new.project_title := old.project_title; new.company_name := old.company_name; new.message := old.message;
+    end if;
+    if new.status <> old.status and old.status = 'offen' and new.status in ('angenommen','abgelehnt','geschlossen') then new.answered_at := now(); end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists interests_answered on public.interests;
+create trigger interests_answered before insert or update on public.interests for each row execute function public.interests_answered();
+-- S1-2: Rolle fest, Bestätigungszeit vom Server
+create or replace function public.profiles_guard() returns trigger language plpgsql as $$
+begin
+  if new.role <> old.role and auth.uid() is not null then raise exception 'Rolle ist nicht änderbar'; end if;
+  if new.availability_confirmed_at is distinct from old.availability_confirmed_at then
+    new.availability_confirmed_at := case when new.availability_confirmed_at is null then null else now() end;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists profiles_guard on public.profiles;
+create trigger profiles_guard before update on public.profiles for each row execute function public.profiles_guard();
+-- S1-3: Limit zählt Anlagen, nicht Bestand
+create table if not exists public.rate_events (who uuid not null, kind text not null, at timestamptz not null default now());
+create index if not exists rate_events_idx on public.rate_events (who, kind, at);
+alter table public.rate_events enable row level security;
+revoke all on public.rate_events from public, anon, authenticated;
+create or replace function public.rate_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n integer; lim integer; me uuid := auth.uid(); k text;
+begin
+  if me is null then return new; end if;
+  new.created_at := now();
+  if tg_table_name = 'interests' then new.status := 'offen'; end if;
+  if tg_table_name = 'projects' then k := 'project'; lim := 10;
+  elsif new.initiator = 'berater' then k := 'request'; lim := 30;
+  else k := 'invite'; lim := 50; end if;
+  perform pg_advisory_xact_lock(hashtext(me::text || k));
+  select count(*) into n from public.rate_events where who = me and kind = k and at > now() - interval '1 day';
+  if n >= lim then raise exception 'Tageslimit erreicht (% pro Tag). Bitte morgen weitermachen.', lim using errcode = 'P0001'; end if;
+  insert into public.rate_events(who, kind) values (me, k);
+  return new;
+end $$;
+drop policy if exists projects_delete on public.projects;
+create policy projects_delete on public.projects for delete to authenticated
+  using (owner = auth.uid() and not exists (select 1 from public.interests i where i.project_id = projects.id));
+-- S1-4: Fehlerprotokoll – Zeit und Nutzer vom Server
 create or replace function public.client_errors_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if (select count(*) from public.client_errors where created_at > now() - interval '1 minute') >= 20 then
-    return null;
+  new.created_at := now(); new.user_id := auth.uid();
+  new.stack := left(new.stack, 2000); new.message := left(new.message, 500); new.page := left(new.page, 300);
+  -- je angemeldetem Konto 5 pro Minute, insgesamt 200: Fluten macht das Protokoll nicht mehr blind
+  if new.user_id is not null and (select count(*) from public.client_errors where user_id = new.user_id and created_at > now() - interval '1 minute') >= 5 then return null; end if;
+  if (select count(*) from public.client_errors where created_at > now() - interval '1 minute') >= 200 then return null; end if;
+  return new;
+end $$;
+delete from public.client_errors where created_at > now() + interval '1 minute';
+-- S1-5: Einladungen nur an sichtbare Berater; Anfragen nur von Beratern
+create or replace function public.is_berater(uid uuid, need_visible boolean) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = uid and role = 'berater' and (visible or not need_visible)) $$;
+revoke all on function public.is_berater(uuid, boolean) from public, anon;
+grant execute on function public.is_berater(uuid, boolean) to authenticated;
+drop policy if exists interests_insert on public.interests;
+create policy interests_insert on public.interests for insert to authenticated
+  with check (
+    exists (select 1 from public.projects p where p.id = project_id and p.owner = owner_id and p.status = 'offen')
+    and ((initiator = 'berater' and consultant_id = auth.uid() and public.is_berater(auth.uid(), false))
+      or (initiator = 'unternehmen' and owner_id = auth.uid() and public.is_berater(consultant_id, true)))
+    and consultant_email is null and company_email is null);
+-- S1-6: response_stats ohne n, nicht für anon; add_workdays intern
+create or replace function public.response_stats(owner uuid) returns json
+language sql stable security definer set search_path = public as $$
+  with x as (select status, answered_at, created_at from public.interests
+    where owner_id = owner and initiator = 'berater' and created_at > now() - interval '180 days' and status not in ('offen', 'geschlossen'))
+  select case when count(*) < 5 then json_build_object('tier', 'neu')
+    else json_build_object(
+      'tier', case when avg((status in ('angenommen','abgelehnt'))::int) >= 0.8 then 'hoch'
+                   when avg((status in ('angenommen','abgelehnt'))::int) >= 0.5 then 'mittel' else 'niedrig' end,
+      'fast', coalesce(percentile_cont(0.5) within group (order by extract(epoch from answered_at - created_at)) filter (where answered_at is not null) <= 2 * 86400, false))
+  end from x $$;
+revoke all on function public.response_stats(uuid) from public, anon;
+grant execute on function public.response_stats(uuid) to authenticated;
+revoke all on function public.add_workdays(timestamptz, integer) from public, anon, authenticated;
+revoke all on function public.delete_my_account() from anon;
+-- S1-7: Längen und Mengen
+alter table public.profiles drop constraint if exists profiles_len;
+alter table public.profiles
+  add constraint profiles_len check (char_length(coalesce(company,'')) <= 120 and cardinality(roles) <= 2 and cardinality(releases) <= 4 and char_length(coalesce(headline,'')) <= 200
+    and char_length(coalesce(skills,'')) <= 2000 and char_length(coalesce(location,'')) <= 120
+    and cardinality(modules) <= 30 and cardinality(roles) <= 10 and cardinality(releases) <= 10
+    and cardinality(languages) <= 10 and cardinality(industries) <= 20
+    and char_length(array_to_string(modules||roles||releases||languages||industries, '')) <= 2000);
+alter table public.projects drop constraint if exists projects_len;
+alter table public.projects
+  add constraint projects_len check (char_length(coalesce(skills,'')) <= 2000 and char_length(coalesce(location,'')) <= 120
+    and char_length(coalesce(industry,'')) <= 80 and char_length(coalesce(language,'')) <= 10
+    and cardinality(modules) <= 30 and char_length(array_to_string(modules,'')) <= 600);
+alter table public.interests drop constraint if exists interests_len;
+alter table public.interests
+  add constraint interests_len check (char_length(coalesce(consultant_name,'')) <= 120
+    and char_length(coalesce(project_title,'')) <= 120 and char_length(coalesce(company_name,'')) <= 120);
+
+-- Rangliste (Edge Function match): höchstens 30 Abrufe pro Konto und Tag, nur die Service-Rolle schreibt
+create table if not exists public.match_calls (user_id uuid not null, project_id uuid, at timestamptz not null default now());
+create index if not exists match_calls_idx on public.match_calls (user_id, at);
+alter table public.match_calls enable row level security;
+revoke all on public.match_calls from public, anon, authenticated;
+
+-- Projekte: Felder, die die Rangliste bestimmen, höchstens 5-mal pro Tag ändern (gegen Durchsuchen aller Berater)
+alter table public.projects add column if not exists match_edits integer not null default 0;
+alter table public.projects add column if not exists match_edits_day date;
+create or replace function public.projects_match_edits() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then new.match_edits := 0; new.match_edits_day := current_date; new.updated_at := now(); return new; end if;
+  new.updated_at := now();
+  if auth.uid() is null then return new; end if;
+  if new.modules is distinct from old.modules or new.role is distinct from old.role or new.rate_max is distinct from old.rate_max
+     or new.skills is distinct from old.skills or new.release is distinct from old.release then
+    new.match_edits := case when old.match_edits_day = current_date then old.match_edits + 1 else 1 end;
+    new.match_edits_day := current_date;
+    if new.match_edits > 5 then raise exception 'Heute schon 5 Änderungen an Modulen, Rolle, Release, Budget oder Erfahrung. Bitte morgen weitermachen.' using errcode = 'P0001'; end if;
+  else new.match_edits := old.match_edits; new.match_edits_day := old.match_edits_day;
   end if;
   return new;
 end $$;
+drop trigger if exists projects_match_edits on public.projects;
+create trigger projects_match_edits before insert or update on public.projects for each row execute function public.projects_match_edits();
+
+-- Mit wem besetzt: nur der Eigentümer sieht es, und nur Berater mit freigegebener Anfrage sind wählbar
+create table if not exists public.project_fills (
+  project_id uuid primary key references public.projects(id) on delete cascade,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  consultant_id uuid references auth.users(id) on delete set null,
+  at timestamptz not null default now()
+);
+alter table public.project_fills enable row level security;
+drop policy if exists project_fills_rw on public.project_fills;
+create policy project_fills_rw on public.project_fills for all to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid()
+    and exists (select 1 from public.projects p where p.id = project_id and p.owner = auth.uid())
+    and (consultant_id is null or exists (select 1 from public.interests i where i.project_id = project_fills.project_id and i.consultant_id = project_fills.consultant_id and i.status = 'angenommen')));
+
+-- Rechte: Supabase vergibt standardmäßig viel; anon darf nur Fehler melden
+revoke truncate, trigger, references on all tables in schema public from anon, authenticated;
+revoke all on public.notifications_log, public.owner_notes, public.profiles, public.projects, public.interests, public.project_fills from anon;
+revoke all on public.client_errors from anon;
+grant insert on public.client_errors to anon;
+revoke all on public.notifications_log from authenticated;
+alter default privileges in schema public revoke execute on functions from public, anon;
+drop policy if exists owner_notes_rw on public.owner_notes;
+-- Notizen nur zu freigegebenen Anfragen (kein Speicher für Vermutungen über anonyme Personen)
+create policy owner_notes_rw on public.owner_notes for all to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid() and exists (select 1 from public.interests i where i.id = interest_id and i.owner_id = auth.uid() and i.status = 'angenommen'));
+
+-- Limit-Trigger (Funktionen oben in diesem Abschnitt)
+drop trigger if exists projects_rate_limit on public.projects;
+create trigger projects_rate_limit before insert on public.projects for each row execute function public.rate_limit();
+drop trigger if exists interests_rate_limit on public.interests;
+create trigger interests_rate_limit before insert on public.interests for each row execute function public.rate_limit();
 drop trigger if exists client_errors_limit on public.client_errors;
 create trigger client_errors_limit before insert on public.client_errors for each row execute function public.client_errors_limit();
--- Alte Meldungen nach 30 Tagen löschen (Aufruf täglich mit expire_interests).
-create or replace function public.prune_client_errors() returns void
-language sql security definer set search_path = public as $$
-  delete from public.client_errors where created_at < now() - interval '30 days';
-$$;
-revoke all on function public.prune_client_errors() from public, anon, authenticated;

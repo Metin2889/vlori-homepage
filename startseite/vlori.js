@@ -125,9 +125,10 @@ window.VLORI_CONFIG = {
       else reasons.push({ ok: false, t: "Keine Erfahrung mit " + V.RELEASES[project.release] + " angegeben" });
     } else unknown(10, !!project.release, "Release", "f-rels");
     // Fachbegriffe (10) – so angezeigt, wie das Unternehmen sie geschrieben hat
-    var need = String(project.skills || "").split(/[,;\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var need = String(project.skills || "").split(/[,;\n]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 30);
     if (need.length) {
-      var have = " " + words((profile.skills || "") + " " + (profile.headline || "") + " " + (profile.about || "")).join(" ") + " ";
+      // Nur Felder, die Unternehmen ohnehin sehen dürfen ("Über Sie" bleibt privat und fließt nicht ein)
+      var have = " " + words((profile.skills || "") + " " + (profile.headline || "")).join(" ") + " ";
       // Längere Begriffe zählen auch als Wortanfang ("Chargen" in "Chargenverwaltung")
       var got = need.filter(function (t) { return words(t).every(function (w) { return have.indexOf(" " + w + " ") >= 0 || (w.length >= 6 && have.indexOf(" " + w) >= 0); }); });
       score += 10 * got.length / need.length;
@@ -183,13 +184,14 @@ window.VLORI_CONFIG = {
    * nur Stufen, erst ab fünf entschiedenen Anfragen der letzten 180 Tage. */
   V.responseStats = function (list) {
     var since = Date.now() - 180 * 864e5;
-    var x = (list || []).filter(function (i) { return i.initiator === "berater" && new Date(i.created_at) > since && V.effectiveStatus(i) !== "offen"; });
-    if (x.length < 5) return { n: x.length, tier: "neu" };
-    var answered = x.filter(function (i) { return ["angenommen", "abgelehnt", "geschlossen"].indexOf(i.status) >= 0; });
+    // "geschlossen" (Projekt besetzt) zählt weder für noch gegen das Unternehmen
+    var x = (list || []).filter(function (i) { var st = V.effectiveStatus(i); return i.initiator === "berater" && new Date(i.created_at) > since && st !== "offen" && st !== "geschlossen"; });
+    if (x.length < 5) return { tier: "neu" };
+    var answered = x.filter(function (i) { return ["angenommen", "abgelehnt"].indexOf(i.status) >= 0; });
     var share = answered.length / x.length;
     var times = answered.filter(function (i) { return i.answered_at; }).map(function (i) { return new Date(i.answered_at) - new Date(i.created_at); }).sort(function (a, b) { return a - b; });
     var med = times.length ? times[Math.floor((times.length - 1) / 2)] : null;
-    return { n: x.length, tier: share >= 0.8 ? "hoch" : share >= 0.5 ? "mittel" : "niedrig", fast: med != null && med <= 2 * 864e5 };
+    return { tier: share >= 0.8 ? "hoch" : share >= 0.5 ? "mittel" : "niedrig", fast: med != null && med <= 2 * 864e5 };
   };
 
   /* Antwortfrist: fünf Werktage ab Anfrage (Vorschlag aus dem Konzept). */
@@ -217,12 +219,30 @@ window.VLORI_CONFIG = {
    * anonyme Profile tragen bis zur Freigabe nur Initialen. */
   V.TOP_N = 10;
   // Anonyme Profile: den eigenen Namen aus der Überschrift entfernen ("Maria Musterfrau – SAP MM" → "SAP MM")
+  // Anonyme Profile: Namen, E-Mail-Adressen und Links aus Freitext entfernen.
+  // Auch Umschrift (ä → ae), zusammengeschriebene Namen und Namen innerhalb von Wörtern (ab 4 Zeichen).
+  function translit(s) { return String(s || "").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss"); }
   function withoutName(text, name) {
-    var t = String(text || "");
-    String(name || "").split(/\s+/).filter(function (w) { return w.length >= 2; }).forEach(function (w) {
-      t = t.replace(new RegExp("(^|[^\\wÄÖÜäöüß])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\wÄÖÜäöüß])", "gi"), "$1");
+    var t = String(text || "").replace(/\S+@\S+/g, " ").replace(/\b(?:https?:\/\/|www\.)\S+|\b[\w-]+\.(?:com|de|net|org|io|ch|at)\/\S*/gi, " ");
+    var parts = [];
+    String(name || "").split(/[\s-]+/).filter(function (w) { return w.length >= 2; }).forEach(function (w) { parts.push(w, translit(w)); });
+    parts.filter(function (w, i, a) { return a.indexOf(w) === i; }).forEach(function (w) {
+      var q = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      t = t.replace(new RegExp(w.length >= 4 ? q : "(^|[^\\wÄÖÜäöüß])" + q + "(?![\\wÄÖÜäöüß])", "gi"), w.length >= 4 ? "" : "$1");
     });
-    return t.replace(/^[\s,–—:|-]+|[\s,–—:|-]+$/g, "").replace(/\s{2,}/g, " ");
+    return t.replace(/\s+([,.;:])/g, "$1").replace(/^[\s,–—:|.-]+|[\s,–—:|-]+$/g, "").replace(/\s{2,}/g, " ");
+  }
+  V.withoutName = withoutName;
+  // Was ein Unternehmen vor der Freigabe über eine anonyme Person sieht und worauf der Score rechnet:
+  // Freitext ohne Namen, Tagessatz auf 100 € gerundet, Verfügbarkeit als Monat, nie "Über Sie".
+  function safeView(c, revealed) {
+    var x = Object.assign({}, c, { about: null });
+    if (c.anonymous && !revealed) {
+      x.headline = withoutName(c.headline, c.name); x.skills = withoutName(c.skills, c.name);
+      if (c.rate) x.rate = Math.round(c.rate / 100) * 100;
+      if (c.available_from) x.available_from = String(c.available_from).slice(0, 7) + "-01";
+    }
+    return x;
   }
   V.rankForProject = function (project, consultants, interests, viewerId) {
     var byConsultant = {};
@@ -230,8 +250,7 @@ window.VLORI_CONFIG = {
     function pub(c, m) {
       var i = byConsultant[c.id];
       return {
-        id: c.id, name: V.publicName(c, !!(i && i.status === "angenommen")),
-        headline: c.anonymous && !(i && i.status === "angenommen") ? withoutName(c.headline, c.name) : c.headline || "",
+        id: c.id, name: V.publicName(c, !!(i && i.status === "angenommen")), headline: c.headline || "",
         modules: c.modules || [], roles: c.roles || [], releases: c.releases || [], skills: c.skills || "",
         rate: c.rate || null, available_from: c.available_from || null, workload_max: c.workload_max || null,
         remote: c.remote || null, languages: c.languages || [], industries: c.industries || [],
@@ -239,11 +258,11 @@ window.VLORI_CONFIG = {
       };
     }
     var scored = (consultants || []).filter(function (c) { return c.id !== viewerId; })
-      .map(function (c) { return { c: c, m: V.match(c, project) }; });
+      .map(function (c) { var i = byConsultant[c.id], v = safeView(c, !!(i && i.status === "angenommen")); return { c: v, m: V.match(v, project), orig: c }; });
     var asked = scored.filter(function (x) { return byConsultant[x.c.id]; });
     var top = scored.filter(function (x) { return !byConsultant[x.c.id] && x.m.score >= 50; })
       .sort(function (a, b) { return b.m.score - a.m.score; }).slice(0, V.TOP_N);
-    return asked.concat(top).map(function (x) { return pub(x.c, x.m); });
+    return asked.concat(top).map(function (x) { return pub(Object.assign({}, x.c, { name: x.orig.name }), x.m); });
   };
 
 
@@ -466,6 +485,8 @@ window.VLORI_CONFIG = {
       d.profiles = d.profiles.filter(function (p) { return p.id !== id; });
       d.projects = d.projects.filter(function (p) { return p.owner !== id; });
       d.interests = d.interests.filter(function (i) { return i.consultant_id !== id && mine.indexOf(i.project_id) < 0; });
+      d.notes = (d.notes || []).filter(function (n) { return n.owner_id !== id; });
+      d.fills = (d.fills || []).filter(function (f) { return f.owner_id !== id; });
       d.session = null; save();
       return Promise.resolve();
     },
@@ -513,7 +534,12 @@ window.VLORI_CONFIG = {
         ? limit(d.interests.filter(function (x) { return x.consultant_id === i.consultant_id && x.initiator === "berater"; }), 30)
         : limit(d.interests.filter(function (x) { return x.owner_id === i.owner_id && x.initiator === "unternehmen"; }), 50);
       if (lim) return Promise.reject(lim);
-      i.id = V.uid(); i.created_at = now(); i.status = i.status || "offen";
+      // Wie der Trigger interests_answered: Titel, Firma, Name und Anonymität setzt der Server, nicht der Client
+      var cp = d.profiles.filter(by("id", i.consultant_id))[0];
+      if (i.initiator === "unternehmen" && (!cp || cp.role !== "berater" || cp.visible === false)) return Promise.reject(new Error("Diese Person ist nicht einladbar."));
+      i.project_title = pj.title; i.company_name = pj.company;
+      if (cp) { i.anonymous = !!cp.anonymous; i.consultant_name = V.publicName(cp, false); }
+      i.id = V.uid(); i.created_at = now(); i.status = "offen"; i.answered_at = null;
       d.interests.push(i); save();
       return Promise.resolve(i);
     },
@@ -521,8 +547,15 @@ window.VLORI_CONFIG = {
     responseStats: function (ownerId) { return Promise.resolve(V.responseStats(db().interests.filter(by("owner_id", ownerId)))); },
     resetPassword: function () { return Promise.reject(new Error("Im Testmodus nicht möglich. Legen Sie einfach ein neues Konto an.")); },
     updatePassword: function () { return Promise.reject(new Error("Im Testmodus nicht möglich.")); },
+    setFill: function (projectId, ownerId, consultantId) {
+      var d = db(); d.fills = (d.fills || []).filter(function (f) { return f.project_id !== projectId; });
+      d.fills.push({ project_id: projectId, owner_id: ownerId, consultant_id: consultantId || null, at: now() }); save(); return Promise.resolve(true);
+    },
     saveNote: function (interestId, ownerId, note) {
-      var d = db(); d.notes = (d.notes || []).filter(function (n) { return n.interest_id !== interestId; });
+      var d = db();
+      var it = d.interests.filter(by("id", interestId))[0];
+      if (!it || it.owner_id !== ownerId || it.status !== "angenommen") return Promise.reject(new Error("Notizen gibt es nur zu freigegebenen Anfragen."));
+      d.notes = (d.notes || []).filter(function (n) { return n.interest_id !== interestId; });
       if (note) d.notes.push({ interest_id: interestId, owner_id: ownerId, note: String(note).slice(0, 2000), updated_at: now() });
       save(); return Promise.resolve(true);
     },
@@ -550,7 +583,8 @@ window.VLORI_CONFIG = {
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
       s.src = "vendor/supabase.min.js";
-      s.onload = function () { client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey); res(client); };
+      // PKCE: Anmeldung über einen Code statt Token in der Adresszeile
+      s.onload = function () { client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: "pkce" } }); res(client); };
       s.onerror = function () { rej(new Error("Der Anmeldedienst ist gerade nicht erreichbar.")); };
       document.head.appendChild(s);
     });
@@ -649,6 +683,9 @@ window.VLORI_CONFIG = {
       return sb().then(function (c) { return q(c.auth.resetPasswordForEmail(email, { redirectTo: here("app.html", "#/konto?passwort=neu") })); });
     },
     updatePassword: function (pw) { return sb().then(function (c) { return q(c.auth.updateUser({ password: pw })); }); },
+    setFill: function (projectId, ownerId, consultantId) {
+      return sb().then(function (c) { return q(c.from("project_fills").upsert({ project_id: projectId, owner_id: ownerId, consultant_id: consultantId || null })); });
+    },
     saveNote: function (interestId, ownerId, note) {
       return sb().then(function (c) { return q(c.from("owner_notes").upsert({ interest_id: interestId, owner_id: ownerId, note: String(note || "").slice(0, 2000), updated_at: now() })); });
     },
@@ -708,6 +745,7 @@ window.VLORI_CONFIG = {
    * Unerwartete Fehler im Browser landen im Live-Betrieb in der Tabelle client_errors
    * (nur Seite, Meldung, Stack, Browser; keine Formularinhalte). Höchstens 5 pro Seitenaufruf. */
   var reported = 0, seen = {};
+  function scrub(t) { return String(t || "").replace(/((?:access|refresh|provider)_token|code|token|apikey|key)=[^&\s#"']+/gi, "$1=***").replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, "***"); }
   V.reportError = function (message, stack) {
     try {
       var msg = String(message || "Unbekannter Fehler").slice(0, 1000);
@@ -717,7 +755,8 @@ window.VLORI_CONFIG = {
       fetch(cfg.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/client_errors", {
         method: "POST", keepalive: true,
         headers: { apikey: cfg.supabaseAnonKey, Authorization: "Bearer " + cfg.supabaseAnonKey, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({ page: (location.pathname + location.hash).slice(0, 300), message: msg, stack: String(stack || "").slice(0, 4000), user_agent: navigator.userAgent.slice(0, 300) })
+        // Nie Anmelde-Token oder Codes speichern: nur Pfad und Route, Token-artige Werte maskiert
+        body: JSON.stringify({ page: (location.pathname + location.hash.replace(/[?&].*$/, "")).slice(0, 300), message: scrub(msg).slice(0, 500), stack: scrub(stack).slice(0, 2000), user_agent: navigator.userAgent.slice(0, 300) })
       }).catch(function () {});
     } catch (e) {}
   };

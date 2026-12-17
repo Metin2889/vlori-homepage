@@ -349,6 +349,34 @@ const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info });
     await c4.close(); await c3.close();
   }
 
+  /* ---------- Sicherheitsteam: CSP und PDF-Import ---------- */
+  {
+    const c6 = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    const t = await c6.newPage();
+    const cspErrors = [];
+    t.on("console", (m) => /Content Security Policy|Refused to/.test(m.text()) && cspErrors.push(m.text()));
+    t.on("pageerror", (e) => errors.push(e.message));
+    // PDF erzeugen und über den Import lesen (pdf.js 6 aus vendor/, ohne eval)
+    const pdfPage = await c6.newPage();
+    await pdfPage.setContent("<h1>Lebenslauf</h1><p>SAP FI/CO Beraterin, S/4HANA, Tagessatz 1.050 EUR</p>");
+    const pdfPath = require("path").join(require("os").tmpdir(), "vlori-cv-test.pdf");
+    await pdfPage.pdf({ path: pdfPath }); await pdfPage.close();
+    await t.goto(B + "registrieren.html");
+    await t.fill("#f-name", "Pia Pdf"); await t.fill("#f-mail", "sec-pdf@test.de"); await t.fill("#f-pass", "geheim123"); await t.check("#f-consent");
+    await t.press("#f-pass", "Enter"); await t.waitForURL(/app\.html/); await t.waitForTimeout(700);
+    await t.setInputFiles("#cv-file", pdfPath); await t.waitForTimeout(2500);
+    check("S3-1 PDF-Import mit pdf.js 6 unter CSP", /S\/4HANA/.test(await t.inputValue("#cv-text")) && (await t.locator('[data-pick=mods] [data-key="FI"][aria-pressed=true]').count()) === 1);
+    check("S3-1 pdf.js-Version behebt CVE-2024-4367", await t.evaluate(() => import("./vendor/pdf.min.mjs").then((m) => m.version)).then((v) => Number(v.split(".")[0]) >= 5));
+    // Eingeschleuster Inline-Code wird von der CSP geblockt
+    const ran = await t.evaluate(() => { window.__pwned = false; const s = document.createElement("script"); s.textContent = "window.__pwned = true"; document.body.appendChild(s); return window.__pwned; });
+    check("S3-2 CSP blockt eingeschleusten Inline-Code", ran === false && cspErrors.some((x) => /Refused|Content Security/.test(x)));
+    for (const f of ["index.html", "registrieren.html", "app.html", "suchauftrag.html", "datenschutz.html"]) {
+      const n = await (async () => { const before = cspErrors.length; await t.goto(B + f); await t.waitForTimeout(400); return cspErrors.length - before; })();
+      if (n) errors.push("CSP-Verstoß auf " + f);
+    }
+    await c6.close();
+  }
+
   /* ---------- Produktteam: neue Funktionen für Berater und Projektgeber ---------- */
   {
     const c5 = await browser.newContext({ viewport: { width: 390, height: 844 } });

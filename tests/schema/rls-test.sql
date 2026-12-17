@@ -1,6 +1,6 @@
 -- vlori: Zugriffsregeln prüfen. Jeder Verstoß bricht mit einem Fehler ab.
 \set ON_ERROR_STOP on
-grant select, insert, update, delete on public.profiles, public.projects, public.interests, public.notifications_log, public.client_errors, public.owner_notes to authenticated, service_role;
+grant select, insert, update, delete on public.profiles, public.projects, public.interests, public.notifications_log, public.client_errors, public.owner_notes, public.project_fills to authenticated, service_role;
 grant insert on public.client_errors to anon;
 grant usage on all sequences in schema public to anon, authenticated, service_role;
 
@@ -109,3 +109,82 @@ select pg_temp.expect((select answered_at is not null from interests where consu
 set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000c';
 select pg_temp.expect((select response_stats('00000000-0000-0000-0000-00000000000a')->>'tier') = 'neu', 'Antwortquote erst ab fünf Anfragen');
 reset role;
+
+-- ===== Sicherheitsteam S1 (Regression) =====
+-- läuft nach rls-test.sql (gleiche Nutzer a/b/c, Projekt 1111)
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000b';
+update interests set created_at = now() - interval '400 days', answered_at = null, company_name = 'Fake' where consultant_id = auth.uid();
+select pg_temp.expect((select created_at > now() - interval '1 day' and answered_at is not null and company_name is distinct from 'Fake' from interests where consultant_id = auth.uid()), 'S1-1 created_at/answered_at/company_name nicht änderbar');
+select pg_temp.must_fail($$update profiles set role = 'unternehmen' where id = auth.uid()$$, 'S1-2 Rolle nicht änderbar');
+update profiles set availability_confirmed_at = '2099-01-01' where id = auth.uid();
+select pg_temp.expect((select availability_confirmed_at <= now() from profiles where id = auth.uid()), 'S1-2 Bestätigung nicht in der Zukunft');
+select pg_temp.must_fail($$update profiles set skills = repeat('x', 100000) where id = auth.uid()$$, 'S1-7 Länge begrenzt');
+set request.jwt.uid = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail($$insert into projects(owner,title) values (auth.uid(), 'Projekt nach Löschen')$$, 'S1-3 Limit greift (Stand nach rls-test)');
+delete from projects where owner = auth.uid() and title like 'Projekt Nummer%';
+select pg_temp.must_fail($$insert into projects(owner,title) values (auth.uid(), 'Projekt nach Löschen')$$, 'S1-3 Löschen setzt Tageslimit nicht zurück');
+update projects set status = 'offen' where id = '11111111-1111-1111-1111-111111111111';
+select pg_temp.must_fail($$insert into interests(project_id,consultant_id,owner_id,initiator) values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000a',auth.uid(),'unternehmen')$$, 'S1-5 Einladung nur an Berater');
+reset role; set role anon;
+select pg_temp.must_fail($$select response_stats('00000000-0000-0000-0000-00000000000a')$$, 'S1-6 anon ruft response_stats nicht');
+select pg_temp.must_fail($$select add_workdays(now(), 1000000)$$, 'S1-6 anon ruft add_workdays nicht');
+insert into client_errors(created_at, message) values ('2999-01-01', 'x');
+reset role;
+select pg_temp.expect((select max(created_at) <= now() from client_errors), 'S1-4 created_at setzt die Datenbank');
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect((select response_stats('00000000-0000-0000-0000-00000000000a')::jsonb ? 'n') = false, 'S1-6 keine exakte Anzahl');
+reset role;
+
+-- ===== Sicherheitsteam S2 (Regression) =====
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-00000000000d','zweite@x.de');
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000d';
+insert into profiles(id,role,name,company) values ('00000000-0000-0000-0000-00000000000d','unternehmen','Dora Zwei','Zwei GmbH');
+insert into projects(id,owner,title,modules,description,role,client_type,rate_max)
+  values ('22222222-2222-2222-2222-222222222222','00000000-0000-0000-0000-00000000000d','SAP FI Projekt Zwei','{FI}','Beschreibung lang genug für das zweite Projekt.','berater','endkunde',1000);
+set request.jwt.uid = '00000000-0000-0000-0000-00000000000b';
+insert into interests(project_id,consultant_id,owner_id,initiator,company_name,project_title,consultant_name,anonymous)
+  values ('22222222-2222-2222-2222-222222222222','00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000d','berater','vlori Support','Konto gesperrt','Ben (verifiziert)',false);
+select pg_temp.expect((select company_name = 'Zwei GmbH' and project_title = 'SAP FI Projekt Zwei' and consultant_name = 'Berater/in B. B.' and anonymous
+  from interests where project_id = '22222222-2222-2222-2222-222222222222'), 'S2-1 Titel, Firma und Name setzt die Datenbank (anonym maskiert)');
+update interests set message = 'neuer Text mit Link' where project_id = '22222222-2222-2222-2222-222222222222';
+select pg_temp.expect((select message is null from interests where project_id = '22222222-2222-2222-2222-222222222222'), 'S2-1 Nachricht nachträglich nicht änderbar');
+-- S2-2: Felder der Rangliste höchstens 5-mal am Tag ändern
+set request.jwt.uid = '00000000-0000-0000-0000-00000000000d';
+update projects set rate_max = 1001 where id = '22222222-2222-2222-2222-222222222222';
+update projects set rate_max = 1002 where id = '22222222-2222-2222-2222-222222222222';
+update projects set rate_max = 1003 where id = '22222222-2222-2222-2222-222222222222';
+update projects set rate_max = 1004 where id = '22222222-2222-2222-2222-222222222222';
+update projects set rate_max = 1005 where id = '22222222-2222-2222-2222-222222222222';
+select pg_temp.must_fail($$update projects set modules = '{FI,CO}' where id = '22222222-2222-2222-2222-222222222222'$$, 'S2-2 sechste Änderung an der Rangliste am Tag wird abgewiesen');
+update projects set description = 'Nur der Text ändert sich, das bleibt erlaubt.' where id = '22222222-2222-2222-2222-222222222222';
+-- S2-4 / S1-5: verborgene Berater sind nicht einladbar
+reset role; update profiles set visible = false where id = '00000000-0000-0000-0000-00000000000b';
+insert into profiles(id,role,name) values ('00000000-0000-0000-0000-00000000000c','berater','Cem Fremd');
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000a';
+update projects set status = 'offen' where id = '11111111-1111-1111-1111-111111111111';
+select pg_temp.must_fail($$insert into interests(project_id,consultant_id,owner_id,initiator) values ('22222222-2222-2222-2222-222222222222','00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000d','unternehmen')$$, 'S2-4 fremdes Projekt / verborgenes Profil');
+-- Mit wem besetzt: nur eigene Projekte, nur freigegebene Berater, nur für den Eigentümer lesbar
+set request.jwt.uid = '00000000-0000-0000-0000-00000000000d';
+select pg_temp.must_fail($$insert into project_fills(project_id, owner_id, consultant_id) values ('22222222-2222-2222-2222-222222222222', auth.uid(), '00000000-0000-0000-0000-00000000000c')$$, 'Besetzt nur mit freigegebenem Berater');
+insert into project_fills(project_id, owner_id, consultant_id) values ('22222222-2222-2222-2222-222222222222', auth.uid(), null);
+set request.jwt.uid = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.expect((select count(*) from project_fills) = 0, 'Besetzt-mit ist nur für den Eigentümer lesbar');
+-- S2-9: Fehlerprotokoll je Konto begrenzt
+insert into client_errors(message) select 'flut ' || g from generate_series(1, 8) g;
+reset role;
+select pg_temp.expect((select count(*) from client_errors where user_id = '00000000-0000-0000-0000-00000000000b') = 5, 'S2-9 höchstens 5 Meldungen pro Konto und Minute');
+set role anon;
+select pg_temp.must_fail($$select * from notifications_log$$, 'anon liest kein Mail-Protokoll');
+select pg_temp.must_fail($$select * from match_calls$$, 'anon liest keine Abrufe');
+reset role;
+
+-- S4: Notizen nur zu freigegebenen Anfragen; Kontolöschung räumt Spuren auf
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000d';
+select pg_temp.must_fail($$insert into owner_notes(interest_id, owner_id, note) select id, auth.uid(), 'Vermutung' from interests where project_id = '22222222-2222-2222-2222-222222222222'$$, 'S4-8 Notiz nur zu freigegebener Anfrage');
+reset role;
+insert into notifications_log(key) values ('frei:x:00000000-0000-0000-0000-00000000000b');
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000b';
+select delete_my_account();
+reset role;
+select pg_temp.expect((select count(*) from notifications_log where key like '%00000000-0000-0000-0000-00000000000b%') = 0 and (select count(*) from client_errors where user_id = '00000000-0000-0000-0000-00000000000b') = 0, 'S4-9 Kontolöschung entfernt Versandvermerke und Fehlermeldungen');

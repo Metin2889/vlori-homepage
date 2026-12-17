@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Datenschutzerklärung | vlori</title>
 <meta name="robots" content="noindex">
@@ -61,14 +62,15 @@ ul{padding-left:1.2em}
 <h2>4. Profil, Projekte und Matching</h2>
 <p>Berater/innen hinterlegen auf Wunsch SAP-Module, Rollen, Releases, Erfahrung, Tagessatz, Verfügbarkeit, Arbeitsmodell, Wohnort, Sprachen, Branchen und einen freien Text. Unternehmen hinterlegen Projektangaben. Daraus berechnet vlori nach festen, offengelegten Regeln einen Match Score.</p>
 <ul>
-<li><b>Keine automatisierte Entscheidung:</b> Der Match Score sortiert und begründet nur. Wer wen anfragt oder auswählt, entscheiden immer Menschen. Eine Entscheidung im Sinne von Art. 22 DSGVO findet nicht statt.</li>
-<li><b>Sichtbarkeit:</b> Unternehmen können nicht in allen Profilen stöbern. Sie sehen ein Profil nur, wenn es zu einem ihrer eigenen Projekte passt (die zehn besten ab Match Score 50) oder wenn Sie selbst angefragt haben bzw. eingeladen wurden. Das setzt voraus, dass Sie „Für Unternehmen sichtbar“ eingeschaltet lassen. Mit „Anonym bis zur Freigabe“ sehen Unternehmen statt Ihres Namens nur Ihre Initialen. Die Rangliste berechnet ein Server-Programm in der Europäischen Union.</li>
+<li><b>Vorauswahl durch den Match Score:</b> Der Match Score sortiert und begründet. Unternehmen sehen ohne Anfrage nur Profile ab Score 50 und davon die zehn besten je Projekt; wer darunter liegt, erscheint dem Unternehmen in der Rangliste nicht. Wen ein Unternehmen anfragt oder auswählt, entscheiden immer Menschen, und Sie können jedes Projekt selbst anfragen. Die Regeln sind auf der Startseite vollständig offengelegt. <span class="gap">Offene Frage an den Betreiber: anwaltlich prüfen lassen, ob diese Vorauswahl unter Art. 22 DSGVO fällt (EuGH C-634/21).</span></li>
+<li><b>Sichtbarkeit:</b> Unternehmen können nicht in allen Profilen stöbern. Sie sehen ein Profil nur, wenn es zu einem ihrer eigenen Projekte passt (die zehn besten ab Match Score 50) oder wenn Sie selbst angefragt haben bzw. eingeladen wurden. Wer mehrere Projekte anlegt, sieht entsprechend mehr Profile; deshalb ist die Rangliste auf 30 Abrufe pro Tag und Konto und Änderungen an den Projektangaben auf fünf pro Tag begrenzt. Mit „Für Unternehmen sichtbar“ ausgeschaltet erscheinen Sie in keiner Rangliste und können nicht eingeladen werden; bei Ihren eigenen Anfragen sieht das Unternehmen Ihr Profil weiterhin.</li>
+<li><b>Anonym bis zur Freigabe:</b> Unternehmen sehen Initialen statt Namen, Module, Rollen, Releases, Fachbegriffe, Arbeitsmodell, Sprachen, Branchen und Ihre Überschrift; den Tagessatz auf 100 € gerundet und die Verfügbarkeit nur als Monat. Namen, E-Mail-Adressen und Links entfernt vlori dabei aus Überschrift und Fachbegriffen; „Über Sie“ sehen Unternehmen nie. Diese Angaben können Sie trotzdem erkennbar machen: Schreiben Sie keinen Namen, keine E-Mail-Adresse und keinen Profil-Link in Ihre Angaben oder Nachrichten. <span class="gap">Offene Frage an den Betreiber: In welcher Region laufen die Edge Functions (Supabase-Projekt in der EU anlegen)?</span></li>
 <li><b>Kontaktfreigabe:</b> E-Mail-Adressen sieht die andere Seite erst, wenn beide einer Anfrage zugestimmt haben.</li>
 </ul>
 <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
 
-<p><b>Interne Notizen:</b> Unternehmen können sich zu einer freigegebenen Anfrage Notizen machen. Diese sieht nur das Unternehmen selbst, nicht die Beraterin oder der Berater.</p>
-<p><b>Antwortverhalten:</b> Beraterinnen und Berater sehen bei einem Unternehmen, ob es Anfragen meist beantwortet. Angezeigt wird nur eine Stufe (zum Beispiel „beantwortet fast alle Anfragen“), berechnet aus den Anfragen der letzten 180 Tage und erst ab fünf Anfragen, nie einzelne Anfragen oder Namen.</p>
+<p><b>Interne Notizen:</b> Unternehmen können sich zu einer freigegebenen Anfrage Notizen machen. Diese sieht nur das Unternehmen selbst, nicht die Beraterin oder der Berater. Sie sind im Datenexport des Unternehmens enthalten und werden mit dem Konto gelöscht. <span class="gap">Offene Frage an den Betreiber: Auskunftsrecht der Berater (Art. 15) an diesen Notizen klären.</span></p>
+<p><b>Antwortverhalten:</b> Beraterinnen und Berater sehen bei einem Unternehmen, ob es Anfragen meist beantwortet. Angezeigt wird nur eine Stufe (zum Beispiel „beantwortet fast alle Anfragen“), berechnet aus den beantworteten oder unbeantworteten Anfragen der letzten 180 Tage und erst ab fünf Anfragen. Die genaue Anzahl wird nicht angezeigt.</p>
 <p><b>Verfügbarkeit:</b> Wir speichern, wann Sie Ihre Verfügbarkeit zuletzt bestätigt haben. Eine alte, unbestätigte Angabe zählt im Match Score weniger.</p>
 <h2>5. Lebenslauf und Ausschreibung einlesen</h2>
 <p>Ein Lebenslauf oder eine Ausschreibung, die Sie einlesen, wird ausschließlich in Ihrem Browser ausgewertet und nicht an uns übertragen. Gespeichert wird nur, was Sie danach im Formular bestätigen und speichern.</p>
@@ -88,7 +90,7 @@ ul{padding-left:1.2em}
 <p>Wenn ein Unternehmen über die Seite „Suchauftrag“ anfragt, verarbeiten wir die angegebenen Kontakt- und Stellendaten zur Bearbeitung der Anfrage (Art. 6 Abs. 1 lit. b DSGVO). Berater/innen werden einem Unternehmen erst vorgestellt, nachdem sie ausdrücklich zugestimmt haben (Art. 6 Abs. 1 lit. a DSGVO).</p>
 
 <h2>9. Speicherdauer</h2>
-<p>Ihre Daten speichern wir, solange Ihr Konto besteht. Unter „Konto“ können Sie Ihre Daten jederzeit herunterladen und das Konto mit allen Profilen, Projekten und Anfragen löschen. Gesetzliche Aufbewahrungspflichten, etwa für Rechnungen eines Suchauftrags, bleiben unberührt.</p>
+<p>Ihre Daten speichern wir, solange Ihr Konto besteht. Unter „Konto“ können Sie Ihre Daten jederzeit herunterladen und das Konto mit allen Profilen, Projekten und Anfragen löschen. Gesetzliche Aufbewahrungspflichten, etwa für Rechnungen eines Suchauftrags, bleiben unberührt. Versandvermerke von Benachrichtigungen (ohne Mailinhalt) löschen wir nach 60 Tagen, Fehlermeldungen nach 30 Tagen, Zähler für Tageslimits nach 2 Tagen; beim Löschen des Kontos sofort. <span class="gap">Offene Frage an den Betreiber: Löschfristen bei Supabase (Anmeldeprotokoll) und Resend nach Kontolöschung ergänzen.</span></p>
 
 <h2>10. Ihre Rechte</h2>
 <p>Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen nach Art. 6 Abs. 1 lit. f (Art. 21 DSGVO). Eine erteilte Einwilligung können Sie jederzeit widerrufen. Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei <span class="gap">zuständige Behörde am Sitz des Verantwortlichen, in NRW: Landesbeauftragte für Datenschutz und Informationsfreiheit NRW</span>.</p>

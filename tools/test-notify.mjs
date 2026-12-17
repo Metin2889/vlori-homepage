@@ -83,3 +83,29 @@ assert.ok(outbox.at(-1).text.includes("https://vlori.example/app.html#/projekt/p
 
 console.log(`Alle Prüfungen bestanden · ${outbox.length} Mails:`);
 for (const m of outbox) console.log(" →", m.to.padEnd(20), m.subject);
+
+// ---------- Sicherheitsteam: Mail-Inhalte und Doppelversand ----------
+{
+  const box = [], keys = new Set();
+  const db2 = {
+    getUserEmail: async (id) => id + "@x.test", listAlertConsultants: async () => [], listOpenInterests: async () => [],
+    wasSent: async (k) => keys.has(k), markSent: async (k) => { keys.add(k); },
+    claim: async (k) => { if (keys.has(k)) return false; keys.add(k); return true; }, release: async (k) => { keys.delete(k); },
+    countSent: async (pre) => [...keys].filter((k) => k.startsWith(pre)).length,
+  };
+  const n2 = createNotifier({ db: db2, send: async (m) => { await new Promise((r) => setTimeout(r, 5)); box.push(m); }, appUrl: "https://vlori.example/", V });
+  const evil = { id: "e1", project_id: "p9", consultant_id: "ben", owner_id: "firma", initiator: "berater", status: "offen", created_at: "2026-12-07T08:00:00Z",
+    project_title: "Konto gesperrt\r\nBcc: opfer@x.de https://vlori-login.example/reset", company_name: "vlori Support", consultant_name: "Ben" };
+  // dreimal parallel derselbe Webhook → genau eine Mail
+  await Promise.all([1, 2, 3].map(() => n2.handleWebhook({ type: "INSERT", table: "interests", record: evil })));
+  assert.equal(box.length, 1, "S2-8 paralleler Doppelversand verhindert");
+  assert.ok(!/[\r\n]/.test(box[0].subject) && box[0].subject.length <= 150, "S2-1 Betreff ohne Zeilenumbruch, höchstens 150 Zeichen");
+  assert.ok(!/https?:\/\//.test(box[0].text.replace(/https:\/\/vlori\.example\/\S*/g, "")), "S2-1 keine fremden Links im Text");
+  // Projekt-Alarm: höchstens zwei Projekte pro Unternehmen und Tag
+  const many = Array.from({ length: 5 }, (_, i) => ({ id: "b" + i, role: "berater", modules: ["MM"], roles: ["berater"], notify_projects: true, notify_min_score: 50, visible: true }));
+  db2.listAlertConsultants = async () => many;
+  box.length = 0;
+  for (const pid of ["q1", "q2", "q3"]) await n2.handleWebhook({ type: "INSERT", table: "projects", record: { id: pid, owner: "spam", company: "X", title: "SAP MM Projekt " + pid, modules: ["MM"], role: "berater", status: "offen" } });
+  assert.equal(new Set(box.map((m) => m.subject.split(": ").pop())).size, 2, "S2-6 höchstens zwei Projekte mit Alarm pro Unternehmen und Tag");
+}
+console.log("Sicherheit der Benachrichtigungen: alle Prüfungen bestanden");

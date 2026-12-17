@@ -6,15 +6,19 @@
 // Aufruf aus der App: supabase.functions.invoke("match", { body: { project_id } })
 // mit dem Anmelde-Token des Nutzers (Supabase prüft es, Bereitstellung ohne --no-verify-jwt).
 
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { V } from "../_shared/vlori-core.js";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const MAX_CANDIDATES = 2000;
+const CALLS_PER_DAY = 30; // gegen das Abgreifen aller Profile über viele Abfragen
 
+// Nur die eigene Website darf aufrufen. Ohne APP_ORIGIN startet die Funktion nicht (kein "*").
+if (!env("APP_ORIGIN")) throw new Error("APP_ORIGIN fehlt (z. B. https://vlori.de)");
 const cors = {
-  "Access-Control-Allow-Origin": env("APP_ORIGIN") || "*",
+  "Access-Control-Allow-Origin": env("APP_ORIGIN"),
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -36,6 +40,14 @@ Deno.serve(async (req) => {
     if (pErr) throw pErr;
     if (!project || project.owner !== viewer) return json({ error: "Nur für das eigene Projekt." }, 403);
 
+    // Tageslimit je Konto
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const { count, error: lErr } = await admin.from("match_calls").select("*", { count: "exact", head: true }).eq("user_id", viewer).gte("at", since);
+    if (lErr) throw lErr;
+    if ((count ?? 0) >= CALLS_PER_DAY) return json({ error: "Tageslimit für die Rangliste erreicht. Bitte morgen wieder." }, 429);
+    const { error: iLog } = await admin.from("match_calls").insert({ user_id: viewer, project_id });
+    if (iLog) throw iLog;
+
     const { data: interests, error: iErr } = await admin.from("interests").select("*").eq("project_id", project_id);
     if (iErr) throw iErr;
 
@@ -48,12 +60,15 @@ Deno.serve(async (req) => {
 
     // … plus alle, die zu diesem Projekt schon angefragt oder eingeladen wurden.
     const have = new Set((candidates ?? []).map((c: { id: string }) => c.id));
-    const missing = (interests ?? []).map((i: { consultant_id: string }) => i.consultant_id).filter((id: string) => !have.has(id));
-    let extra: unknown[] = [];
+    // Unsichtbare Profile nur, wenn die Person selbst angefragt hat oder der Kontakt freigegeben ist
+    type I = { consultant_id: string; initiator: string; status: string };
+    const missing = (interests ?? []).filter((i: I) => !have.has(i.consultant_id)).map((i: I) => i.consultant_id);
+    const selfAsked = new Set((interests ?? []).filter((i: I) => i.initiator === "berater" || i.status === "angenommen").map((i: I) => i.consultant_id));
+    let extra: { id: string; visible?: boolean }[] = [];
     if (missing.length) {
-      const { data, error } = await admin.from("profiles").select("*").in("id", missing);
+      const { data, error } = await admin.from("profiles").select("*").in("id", missing).eq("role", "berater");
       if (error) throw error;
-      extra = data ?? [];
+      extra = (data ?? []).filter((c: { id: string; visible?: boolean }) => c.visible !== false || selfAsked.has(c.id));
     }
 
     const people = V.rankForProject(project, [...(candidates ?? []), ...extra], interests ?? [], viewer);

@@ -67,6 +67,25 @@ assert.ok(sc(full({ available_from: old, updated_at: old }), pjS) < sc(full({ av
 // Antwortverhalten: nur Stufen, erst ab fünf
 const mkI = (st, h) => ({ initiator: "berater", status: st, created_at: new Date(Date.now() - 10 * 864e5).toISOString(), answered_at: h != null ? new Date(Date.now() - 10 * 864e5 + h * 3600e3).toISOString() : null });
 assert.equal(V.responseStats([mkI("angenommen", 5), mkI("abgelehnt", 5)]).tier, "neu");
-const rs = V.responseStats([mkI("angenommen", 5), mkI("abgelehnt", 10), mkI("angenommen", 20), mkI("geschlossen", 30), mkI("abgelaufen")]);
-assert.equal(rs.tier, "hoch"); assert.equal(rs.fast, true); assert.deepEqual(Object.keys(rs).sort(), ["fast", "n", "tier"]);
+const rs = V.responseStats([mkI("angenommen", 5), mkI("abgelehnt", 10), mkI("angenommen", 20), mkI("abgelehnt", 30), mkI("angenommen", 6), mkI("abgelaufen")]);
+assert.equal(rs.tier, "hoch"); assert.equal(rs.fast, true); assert.deepEqual(Object.keys(rs).sort(), ["fast", "tier"], "keine exakte Anzahl");
+assert.equal(V.responseStats([mkI("geschlossen"), mkI("geschlossen"), mkI("geschlossen"), mkI("geschlossen"), mkI("geschlossen")]).tier, "neu", "Besetzen schönt die Quote nicht");
+
+// ---------- Sicherheitsteam: Anonymität und Datenlecks über die Rangliste ----------
+const anonP = mk("an", { name: "Maria Musterfrau", anonymous: true, headline: "Maria Musterfrau – SAP MM", about: "Kunde Trimet, wohnt in Hürth", skills: "IDoc, linkedin.com/in/maria-musterfrau", rate: 950, available_from: "2027-03-17" });
+const probe = { ...project, skills: "Musterfrau, Trimet, Hürth, linkedin" };
+let leak = V.rankForProject(probe, [anonP], [], "firma")[0];
+assert.ok(!JSON.stringify(leak).match(/Musterfrau|Maria|Trimet|Hürth|linkedin/i), "S4-1/S2-3: kein Name, kein 'Über Sie', kein Link über Gründe oder Felder");
+assert.equal(leak.rate, 1000); assert.equal(leak.available_from, "2027-03-01");
+leak = V.rankForProject(probe, [anonP], [{ consultant_id: "an", status: "angenommen" }], "firma")[0];
+assert.equal(leak.name, "Maria Musterfrau", "nach Freigabe echter Name");
+// Namensentfernung: Schreibvarianten
+for (const [t, n] of [["Jörg Öztürk – SAP FI", "Jörg Öztürk"], ["joerg.oeztuerk@firma.de", "Jörg Öztürk"], ["elifkaya SAP SD", "Elif Kaya"], ["BeckerSAP Consulting", "Anna Becker"], ["www.mueller-sap.de", "Max Müller"]])
+  assert.ok(!/oeztuerk|öztürk|kaya|becker|mueller|müller/i.test(V.withoutName(t, n)), "withoutName: " + t);
+assert.equal(V.withoutName("SAP MM mit Maximum Erfahrung", "Max Müller"), "SAP MM mit Maximum Erfahrung", "kurze Namen nur als ganzes Wort");
+// Viele Fachbegriffe kosten keine Rechenzeit (höchstens 30 werden verglichen)
+const many = Array.from({ length: 2000 }, (_, i) => mk("m" + i, { skills: "IDoc, Chargen, Rollout" }));
+const t0 = Date.now();
+V.rankForProject({ ...project, skills: Array.from({ length: 3000 }, (_, i) => "Begriff" + i).join(", ") }, many, [], "firma");
+assert.ok(Date.now() - t0 < 1500, "2.000 Profile × 3.000 Begriffe bleiben schnell (" + (Date.now() - t0) + " ms)");
 console.log("Rangliste, Frist und Matching-Regeln: alle Prüfungen bestanden");

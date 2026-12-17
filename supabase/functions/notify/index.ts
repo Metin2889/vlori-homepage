@@ -9,7 +9,7 @@
 //   APP_URL          z. B. "https://DOMAIN"
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit.
 
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { V } from "../_shared/vlori-core.js";
 import { createNotifier } from "../_shared/notify-core.js";
 
@@ -41,6 +41,21 @@ const db = {
     if (error) throw error;
     return !!data;
   },
+  // Reservieren vor dem Versand: nur der erste parallele Aufruf bekommt true
+  async claim(key: string) {
+    const { data, error } = await sb.from("notifications_log").upsert({ key }, { onConflict: "key", ignoreDuplicates: true }).select("key");
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  },
+  async release(key: string) {
+    const { error } = await sb.from("notifications_log").delete().eq("key", key);
+    if (error) throw error;
+  },
+  async countSent(prefix: string) {
+    const { count, error } = await sb.from("notifications_log").select("*", { count: "exact", head: true }).like("key", prefix.replace(/[%_]/g, "") + "%");
+    if (error) throw error;
+    return count ?? 0;
+  },
   async markSent(key: string) {
     const { error } = await sb.from("notifications_log").insert({ key });
     if (error && !/duplicate/i.test(error.message)) throw error;
@@ -62,10 +77,20 @@ async function send(m: { to: string; subject: string; text: string; html: string
 
 const notifier = createNotifier({ db, send, appUrl: env("APP_URL"), V });
 
+// Vergleich in konstanter Zeit (über Hashes, damit auch die Länge nichts verrät)
+async function sameSecret(a: string, b: string) {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(a)), crypto.subtle.digest("SHA-256", enc.encode(b))]);
+  const u = new Uint8Array(x), v = new Uint8Array(y);
+  let diff = 0;
+  for (let i = 0; i < u.length; i++) diff |= u[i] ^ v[i];
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   // Nur Aufrufe mit dem gemeinsamen Geheimnis werden angenommen.
   const secret = env("WEBHOOK_SECRET");
-  if (!secret || req.headers.get("x-vlori-secret") !== secret) {
+  if (secret.length < 24 || !(await sameSecret(req.headers.get("x-vlori-secret") ?? "", secret))) {
     return new Response("Nicht erlaubt", { status: 401 });
   }
   try {
@@ -85,6 +110,6 @@ Deno.serve(async (req) => {
     return Response.json({ ok: true, result });
   } catch (e) {
     console.error(e);
-    return Response.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 500 });
+    return Response.json({ ok: false }, { status: 500 }); // Details nur im Log
   }
 });

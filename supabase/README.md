@@ -58,12 +58,17 @@ Jede Mail geht höchstens einmal raus (Tabelle `notifications_log`).
    - Tabelle `interests`, Ereignisse Insert und Update
    - Tabelle `projects`, Ereignis Insert
 4. Täglicher Lauf für Erinnerungen: unter **Database → Extensions** `pg_cron` und `pg_net` einschalten,
-   dann im SQL Editor (Projekt-Ref und Geheimnis einsetzen):
+   dann im SQL Editor das Geheimnis im Vault ablegen (so steht es nicht im Klartext in `cron.job`)
+   und den Job anlegen (Projekt-Ref einsetzen):
+   ```sql
+   select vault.create_secret('GLEICHER-WERT-WIE-WEBHOOK_SECRET', 'vlori_webhook');
+   ```
    ```sql
    select cron.schedule('vlori-erinnerungen', '0 7 * * 1-5', $$
      select net.http_post(
        url := 'https://DEIN-PROJEKT.supabase.co/functions/v1/notify?job=reminders',
-       headers := jsonb_build_object('Content-Type', 'application/json', 'x-vlori-secret', 'eine-lange-zufaellige-zeichenkette'),
+       headers := jsonb_build_object('Content-Type', 'application/json', 'x-vlori-secret',
+         (select decrypted_secret from vault.decrypted_secrets where name = 'vlori_webhook')),
        body := '{}'::jsonb)
    $$);
    ```
@@ -98,3 +103,40 @@ Optional `supabase secrets set APP_ORIGIN=https://DEINE-DOMAIN`, damit nur die e
   auf `abgelaufen` (`expire_interests`) und löscht Fehlermeldungen, die älter als 30 Tage sind.
 - Fehler aus der App landen in der Tabelle `client_errors`. Lesen im Supabase-Dashboard unter Table Editor.
 
+## 9. Sicherheit vor dem Livegang (Pflicht)
+
+Ergebnis des Sicherheitstests im Dezember 2026. Ohne diese Einstellungen wirken einige Schutzmaßnahmen nicht.
+
+**Supabase → Authentication**
+- *Confirm email* einschalten (sonst lassen sich beliebig viele Konten anlegen und Konten erraten).
+- Passwort: Mindestlänge 8 und *Leaked password protection* einschalten (die App prüft nur im Browser).
+- *Captcha protection* mit Turnstile einschalten und `turnstileSiteKey` in `startseite/vlori.js` setzen.
+- *URL Configuration*: Site URL = `https://DOMAIN`, Redirect URLs nur exakt `https://DOMAIN/app.html` (keine Platzhalter mit `*`).
+- *Rate Limits* für Anmeldung, Registrierung und Mails nicht erhöhen.
+- Projekt in einer EU-Region anlegen (Datenschutzerklärung nennt die EU).
+
+**Edge Functions**
+- `APP_ORIGIN` ist Pflicht (`supabase secrets set APP_ORIGIN=https://DOMAIN`); ohne den Wert startet `match` nicht.
+- `WEBHOOK_SECRET` mindestens 24 zufällige Zeichen, z. B. `openssl rand -hex 32`. Derselbe Wert im Header der Webhooks und im Vault (siehe oben).
+- Geheimnisse jährlich und bei jedem Verdacht erneuern: `WEBHOOK_SECRET` (Webhooks und Vault gleichzeitig), `RESEND_API_KEY`, OAuth-Client-Secrets.
+
+**Website (Hoster)**
+- Nur den Ordner `startseite/` veröffentlichen, nie den ganzen Repo-Inhalt (`app/`, `docs/`, `tests/`, `supabase/` gehören nicht auf die Website).
+- Jede Seite bringt eine Content-Security-Policy als `<meta>` mit (`node tools/csp.mjs` nach Änderungen an Skripten). Zusätzlich beim Hoster als Header setzen:
+  ```
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=()
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  ```
+- Dateien `.mjs` müssen als `text/javascript` ausgeliefert werden (GitHub Pages und die meisten Hoster tun das).
+
+**Mail-Domain (Resend)**
+- SPF- und DKIM-Einträge aus Resend setzen, dazu `_dmarc` mit `v=DMARC1; p=quarantine; rua=mailto:ADRESSE`.
+
+**Betrieb**
+- Backups: prüfen, was der Supabase-Tarif sichert; zusätzlich wöchentlich `supabase db dump` verschlüsselt außerhalb ablegen.
+- Notfall: Wer schaltet ab (Edge Functions pausieren, Projekt pausieren), wer erneuert die Geheimnisse; Datenpanne binnen 72 Stunden an die Aufsichtsbehörde melden (Art. 33 DSGVO).
+- GitHub: Branch-Schutz für `main` (Prüfung „Tests“ muss grün sein), Dependabot-Alerts, Code Scanning und *Private vulnerability reporting* einschalten (siehe `SECURITY.md`).
