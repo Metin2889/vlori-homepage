@@ -51,6 +51,7 @@ create table if not exists public.projects (
   industry text,
   client_type text check (client_type is null or client_type in ('endkunde', 'agentur', 'beratung')),
   status text not null default 'offen' check (status in ('offen', 'besetzt')),
+  filled_with uuid references auth.users(id) on delete set null,  -- mit wem besetzt (optional, nur für den Eigentümer)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -63,7 +64,7 @@ create table if not exists public.interests (
   consultant_id uuid not null references auth.users (id) on delete cascade,
   owner_id uuid not null references auth.users (id) on delete cascade,
   initiator text not null check (initiator in ('berater', 'unternehmen')),
-  status text not null default 'offen' check (status in ('offen', 'angenommen', 'abgelehnt', 'abgelaufen')),
+  status text not null default 'offen' check (status in ('offen', 'angenommen', 'abgelehnt', 'abgelaufen', 'geschlossen')),
   message text check (message is null or char_length(message) <= 600),
   project_title text,
   company_name text,
@@ -139,6 +140,11 @@ begin
       if auth.uid() is not null then raise exception 'Nicht erlaubt'; end if;
       return new;
     end if;
+    -- Geschlossen wird eine offene Anfrage nur, wenn ihr Projekt besetzt ist (Trigger projects_close)
+    if new.status = 'geschlossen' then
+      if (select status from public.projects where id = new.project_id) <> 'besetzt' then raise exception 'Nicht erlaubt'; end if;
+      return new;
+    end if;
     if old.initiator = 'berater' and auth.uid() <> old.owner_id then raise exception 'Nicht erlaubt'; end if;
     if old.initiator = 'unternehmen' and auth.uid() <> old.consultant_id then raise exception 'Nicht erlaubt'; end if;
   end if;
@@ -160,6 +166,31 @@ begin
 end $$;
 drop trigger if exists interests_reveal on public.interests;
 create trigger interests_reveal before update on public.interests for each row execute function public.interests_reveal();
+
+-- Projekt besetzt: offene Anfragen und Einladungen werden geschlossen (statt später "keine Antwort")
+create or replace function public.projects_close() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'besetzt' and old.status = 'offen' then
+    update public.interests set status = 'geschlossen', updated_at = now() where project_id = new.id and status = 'offen';
+  end if;
+  return null;
+end $$;
+drop trigger if exists projects_close on public.projects;
+create trigger projects_close after update of status on public.projects for each row execute function public.projects_close();
+
+-- Interne Notizen des Unternehmens zu einer Anfrage: nur der Eigentümer liest und schreibt sie.
+create table if not exists public.owner_notes (
+  interest_id uuid primary key references public.interests(id) on delete cascade,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  note text not null default '' check (char_length(note) <= 2000),
+  updated_at timestamptz not null default now()
+);
+alter table public.owner_notes enable row level security;
+drop policy if exists owner_notes_rw on public.owner_notes;
+create policy owner_notes_rw on public.owner_notes for all
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid() and exists (select 1 from public.interests i where i.id = interest_id and i.owner_id = auth.uid()));
 
 -- Beraterliste für Unternehmen: gibt es bewusst nicht. Unternehmen lesen keine Beraterprofile;
 -- die Rangliste für ein eigenes Projekt liefert die Edge Function "match" (nur Top 10, maskiert).

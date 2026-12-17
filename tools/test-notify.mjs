@@ -49,6 +49,11 @@ await n.handleWebhook({ type: "INSERT", table: "interests", record: i2 });
 assert.equal(outbox.at(-1).to, users.cem); assert.match(outbox.at(-1).subject, /Einladung/);
 await n.handleWebhook({ type: "UPDATE", table: "interests", record: { ...i2, status: "abgelehnt" }, old_record: i2 });
 assert.equal(outbox.at(-1).to, users.firma); assert.match(outbox.at(-1).subject, /abgelehnt/);
+// Besetzt: Berater erfährt es sofort, nur einmal
+const beforeClose = outbox.length;
+await n.handleWebhook({ type: "UPDATE", table: "interests", record: { ...i2, status: "geschlossen" }, old_record: i2 });
+await n.handleWebhook({ type: "UPDATE", table: "interests", record: { ...i2, status: "geschlossen" }, old_record: i2 });
+assert.equal(outbox.length, beforeClose + 1); assert.match(outbox.at(-1).subject, /Projekt besetzt/); assert.equal(outbox.at(-1).to, users.cem);
 
 // 5 Erinnerung am Vortag, dann Fristablauf – jeweils nur einmal
 const i3 = { ...i2, id: "i3", consultant_id: "ben", initiator: "berater", consultant_name: "Ben Berater", created_at: "2026-12-07T08:00:00Z" };

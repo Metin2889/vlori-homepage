@@ -1,6 +1,6 @@
 -- vlori: Zugriffsregeln prüfen. Jeder Verstoß bricht mit einem Fehler ab.
 \set ON_ERROR_STOP on
-grant select, insert, update, delete on public.profiles, public.projects, public.interests, public.notifications_log, public.client_errors to authenticated, service_role;
+grant select, insert, update, delete on public.profiles, public.projects, public.interests, public.notifications_log, public.client_errors, public.owner_notes to authenticated, service_role;
 grant insert on public.client_errors to anon;
 grant usage on all sequences in schema public to anon, authenticated, service_role;
 
@@ -81,3 +81,25 @@ update interests set created_at = now() - interval '20 days' where consultant_id
 select pg_temp.expect(expire_interests() = 1, 'Tageslauf setzt genau eine Anfrage auf abgelaufen');
 select pg_temp.expect((select status from interests where consultant_id = '00000000-0000-0000-0000-00000000000c') = 'abgelaufen', 'Status ist abgelaufen');
 select pg_temp.expect((select status from interests where consultant_id = '00000000-0000-0000-0000-00000000000b') = 'angenommen', 'Entschiedene Anfrage bleibt unberührt');
+
+-- Interne Notizen: nur der Eigentümer liest und schreibt sie
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000a';
+insert into owner_notes(interest_id, owner_id, note) select id, owner_id, 'Gespräch Dienstag' from interests where consultant_id = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.expect((select count(*) from owner_notes) = 1, 'Eigentümer speichert eine Notiz');
+set request.jwt.uid = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.expect((select count(*) from owner_notes) = 0, 'Berater sieht die Notiz des Unternehmens nicht');
+select pg_temp.must_fail($$insert into owner_notes(interest_id, owner_id, note) select id, '00000000-0000-0000-0000-00000000000b', 'x' from interests limit 1$$, 'Berater kann keine Notiz anlegen');
+reset role;
+
+-- Besetzen schließt offene Anfragen (statt später "keine Antwort")
+reset request.jwt.uid;
+delete from interests where consultant_id = '00000000-0000-0000-0000-00000000000c';
+insert into interests(project_id,consultant_id,owner_id,initiator,consultant_name)
+  values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000c','00000000-0000-0000-0000-00000000000a','unternehmen','Fremd3');
+set role authenticated; set request.jwt.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.must_fail($$update interests set status='geschlossen' where status='offen'$$, 'Schließen geht nur über ein besetztes Projekt');
+set request.jwt.uid = '00000000-0000-0000-0000-00000000000a';
+update projects set status='besetzt' where id='11111111-1111-1111-1111-111111111111';
+reset role;
+select pg_temp.expect((select count(*) from interests where project_id='11111111-1111-1111-1111-111111111111' and status='offen') = 0, 'Besetzt: keine offene Anfrage mehr');
+select pg_temp.expect((select count(*) from interests where status='geschlossen') = 1, 'Offene Anfrage ist geschlossen');

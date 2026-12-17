@@ -164,6 +164,27 @@ a.item:hover .t { color: var(--accent); }
 .reasons .ic { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; margin-top: 1px; font-size: 12px; font-weight: 700; }
 .ic.ok { background: var(--ok-soft); color: var(--ok); }
 .ic.part { background: var(--amber-soft); color: var(--amber-ink); }
+.ic.na { background: var(--bg-alt, #f5f5f7); color: var(--fg-2); }
+.reasons a { white-space: nowrap; }
+ol.steps { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--fg-2); }
+.item .m .mail { color: var(--accent); }
+/* Hauptaktion mobil in Daumenreichweite */
+.ctabar { display: none; }
+details.why { margin-top: 8px; }
+details.why summary { cursor: pointer; color: var(--accent); font-size: 14px; list-style: none; }
+details.why summary::-webkit-details-marker { display: none; }
+details.why .reasons { margin-top: 8px; }
+.reasons.small-r { margin-top: 8px; gap: 6px; }
+.reasons.small-r li { font-size: 13px; }
+.todo-n { font-weight: 600; color: var(--fg); }
+@media (max-width: 899px) {
+  .ctabar { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabbar) + 10px + env(safe-area-inset-bottom, 0px)); z-index: 20; gap: 12px; align-items: center; justify-content: space-between;
+    padding: 8px 8px 8px 12px; border-radius: 20px; background: rgba(255,255,255,.94); backdrop-filter: saturate(180%) blur(16px); box-shadow: 0 6px 28px rgba(0,0,0,.12); }
+  .ctabar .btn { flex: 1; }
+  .view:has(.ctabar) { padding-bottom: 92px; }
+  html:has(.ctabar) { scroll-padding-bottom: calc(var(--tabbar) + 110px + env(safe-area-inset-bottom, 0px)); }
+  .ctabar.gone { display: none; }
+}
 .ic.no { background: var(--bg); color: var(--fg-2); }
 
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 0; }
@@ -331,9 +352,18 @@ fieldset.vis legend { margin-bottom: 8px; }
     }).join("") + '</div>';
   }
   function statusPill(s) {
-    var label = { offen: "Offen", angenommen: "Angenommen", abgelehnt: "Abgelehnt", abgelaufen: "Frist abgelaufen", besetzt: "Besetzt", live: "Veröffentlicht" }[s] || s;
-    if (s === "abgelaufen") s = "abgelehnt";
+    var label = { offen: "Offen", angenommen: "Kontakt freigegeben", abgelehnt: "Abgesagt", abgelaufen: "Keine Antwort", geschlossen: "Projekt besetzt", besetzt: "Besetzt", live: "Veröffentlicht" }[s] || s;
+    if (s === "geschlossen") s = "abgelaufen";
     return '<span class="status s-' + esc(s) + '">' + label + '</span>';
+  }
+  // Begründungen des Match Scores; "unknown" = fehlt im Profil, mit Link zum Feld (nur für die eigene Ansicht)
+  function reasonsList(reasons, own, limit) {
+    var list = (reasons || []).filter(function (r) { return own || r.ok !== "unknown"; });
+    if (limit) list = list.slice(0, limit);
+    return '<ul class="reasons">' + list.map(function (r) {
+      var c = r.ok === true ? "ok" : r.ok === "part" ? "part" : r.ok === "unknown" ? "na" : "no", sy = r.ok === true ? "✓" : r.ok === "part" ? "~" : r.ok === "unknown" ? "?" : "–";
+      return '<li><span class="ic ' + c + '" aria-hidden="true">' + sy + '</span><span>' + esc(r.t) + (own && r.field ? ' <a href="#/profil?feld=' + esc(r.field) + '">Ergänzen</a>' : '') + '</span></li>';
+    }).join("") + '</ul>';
   }
   function dueLine(i) {
     var st = V.effectiveStatus(i);
@@ -488,7 +518,7 @@ fieldset.vis legend { margin-bottom: 8px; }
           var fresh = all.filter(function (x) { return V.effectiveStatus(x) === "offen" && x.initiator === "berater"; });
           var html = '<div class="head"><div><h1>Hallo' + (firstName() ? ", " + esc(firstName()) : "") + '</h1><p>' + esc(profile.company || "Ihr Unternehmen") + '</p></div>' +
             '<a class="btn btn-primary" href="#/neu">Projekt veröffentlichen</a></div><div class="grid two"><div class="grid">';
-          html += '<section class="card"><h2>Neue Interessen</h2>';
+          html += '<section class="card"><h2>Neue Anfragen</h2>';
           html += fresh.length
             ? '<div class="list">' + fresh.slice(0, 6).map(function (x) {
                 var nm = x.consultant_name || "Berater/in"; // kommt schon maskiert aus der Anfrage
@@ -501,7 +531,7 @@ fieldset.vis legend { margin-bottom: 8px; }
                 var n = ints[i].length;
                 return '<a class="item" href="#/projekt/' + esc(p.id) + '"><div class="body"><div class="t">' + esc(p.title) + '</div><div class="m">' + (n === 1 ? "1 Anfrage" : n + " Anfragen") + ' · seit ' + V.fmtDate(p.created_at) + '</div></div>' + statusPill(p.status === "offen" ? "live" : p.status) + IC.chev + '</a>';
               }).join("") + '</div>'
-            : emptyState("Noch kein Projekt", "Beschreiben Sie Ihr SAP-Projekt in zwei Minuten. Passende Berater sehen sofort ihren Match Score.", '<a class="btn btn-primary" href="#/neu">Erstes Projekt anlegen</a>');
+            : emptyState("Noch kein Projekt", "Beschreiben Sie Ihr SAP-Projekt in zwei Minuten. Passende Berater sehen sofort ihren Match Score.", '<a class="btn btn-primary" href="#/neu">Projekt veröffentlichen</a>');
           html += '</section></div>';
           set(html);
         });
@@ -518,9 +548,12 @@ fieldset.vis legend { margin-bottom: 8px; }
       html += '<div class="grid two"><div class="grid">';
       if (invites.length) {
         html += '<section class="card"><h2>Einladungen</h2><p class="sub">Unternehmen, die Sie für ein Projekt angefragt haben.</p><div class="list">' + invites.map(function (x) {
-          return '<div class="item"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + ' · ' + esc(dueLine(x)) + '</div>' +
+          var pj = projects.filter(function (q) { return q.id === x.project_id; })[0], mm = pj ? V.match(profile, pj) : null;
+          var gaps = mm ? mm.reasons.filter(function (r) { return r.ok !== true; }).slice(0, 2).map(function (r) { return r.t; }) : [];
+          return '<div class="item">' + (mm ? ring(mm.score) : '') + '<div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + ' · ' + esc(dueLine(x)) + '</div>' +
+            (gaps.length ? '<p class="small muted" style="margin:6px 0 0">Offen: ' + esc(gaps.join(" · ")) + '</p>' : '') +
             (x.message ? '<p class="small" style="margin:8px 0 0">' + esc(x.message) + '</p>' : '') +
-            '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="accept" data-id="' + esc(x.id) + '">Annehmen</button><button class="btn btn-plain btn-sm" data-act="decline" data-id="' + esc(x.id) + '">Ablehnen</button><a class="btn btn-plain btn-sm" href="#/projekt/' + esc(x.project_id) + '">Projekt ansehen</a></div></div></div>';
+            '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="accept" data-id="' + esc(x.id) + '">Annehmen</button><button class="btn btn-plain btn-sm" data-act="decline" data-id="' + esc(x.id) + '">Absagen</button><a class="btn btn-plain btn-sm" href="#/projekt/' + esc(x.project_id) + '">Projekt ansehen</a></div></div></div>';
         }).join("") + '</div></section>';
       }
       html += '<section class="card"><h2>Passend für Sie</h2>';
@@ -563,10 +596,13 @@ fieldset.vis legend { margin-bottom: 8px; }
         (comp.open.length ? '<ul class="todo">' + comp.open.slice(0, 3).map(function (t) { return '<li><span class="ic no" style="width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px">+</span>' + esc(t) + '</li>'; }).join("") + '</ul>' : '') +
         '<a class="btn btn-soft btn-block" href="#/profil" style="margin-top:14px">Profil bearbeiten</a></section>';
       var mine = ints.filter(function (x) { return x.initiator === "berater" || V.effectiveStatus(x) !== "offen"; });
-      html += '<section class="card"><h2>Ihre Anfragen</h2>' + (mine.length ? '<div class="list">' + mine.map(function (x) {
-        var dl = dueLine(x);
-        return '<a class="item" href="#/projekt/' + esc(x.project_id) + '"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + esc(x.company_name) + (dl ? " · " + esc(dl) : "") + '</div></div>' + statusPill(V.effectiveStatus(x)) + '</a>';
-      }).join("") + '</div>' : '<p class="muted" style="margin:0">Noch keine. Bekunden Sie Interesse an einem Projekt, dann sehen Sie hier, wie es weitergeht.</p>') + '</section>';
+      var order = { angenommen: 0, offen: 1 };
+      mine.sort(function (a, b) { return (order[V.effectiveStatus(a)] != null ? order[V.effectiveStatus(a)] : 2) - (order[V.effectiveStatus(b)] != null ? order[V.effectiveStatus(b)] : 2); });
+      html += '<section class="card"><h2>Ihre Anfragen</h2>' + (mine.length ? '<div class="list">' + mine.slice(0, 8).map(function (x) {
+        var st = V.effectiveStatus(x), dl = dueLine(x);
+        var meta = st === "angenommen" && x.company_email ? 'Schreiben Sie an <span class="mail">' + esc(x.company_email) + '</span>' : st === "offen" ? "Wartet auf Antwort" + (dl ? " · " + esc(dl.replace(/^Antwort /, "")) : "") : esc(x.company_name);
+        return '<a class="item" href="#/projekt/' + esc(x.project_id) + '"><div class="body"><div class="t">' + esc(x.project_title) + '</div><div class="m">' + meta + '</div></div>' + statusPill(st) + '</a>';
+      }).join("") + '</div>' + (mine.length > 8 ? '<p class="small muted" style="margin:8px 0 0">und ' + (mine.length - 8) + ' weitere</p>' : '') : '<p class="muted" style="margin:0">Noch keine. Bekunden Sie Interesse an einem Projekt, dann sehen Sie hier, wie es weitergeht.</p>') + '</section>';
       html += '</div></div>';
       set(html);
     }).catch(fail);
@@ -578,11 +614,18 @@ fieldset.vis legend { margin-bottom: 8px; }
     loading();
     if (isCompany()) {
       api.myProjects(me.id).then(function (list) {
-        var html = '<div class="head"><div><h1>Meine Projekte</h1></div><a class="btn btn-primary" href="#/neu">Neues Projekt</a></div>';
-        html += list.length ? '<div class="cards">' + list.map(function (p) {
-          return '<a class="pcard" href="#/projekt/' + esc(p.id) + '"><div class="top-row"><div style="flex:1"><h2>' + esc(p.title) + '</h2><div class="m">seit ' + V.fmtDate(p.created_at) + '</div></div>' + statusPill(p.status === "offen" ? "live" : p.status) + '</div>' + chips(p.modules) + '</a>';
-        }).join("") + '</div>' : '<div class="card">' + emptyState("Noch kein Projekt", "Ein Projekt ist in zwei Minuten beschrieben. Es kostet nichts.", '<a class="btn btn-primary" href="#/neu">Projekt anlegen</a>') + '</div>';
+        return Promise.all(list.map(function (p) { return api.interestsForProject(p.id); })).then(function (all) {
+        var html = '<div class="head"><div><h1>Meine Projekte</h1></div><a class="btn btn-primary" href="#/neu">Projekt veröffentlichen</a></div>';
+        html += list.length ? '<div class="cards">' + list.map(function (p, k) {
+          // Wo ist etwas zu tun? Wartende Anfragen, Freigaben, nächste Frist
+          var ints = all[k], wait = ints.filter(function (x) { return x.initiator === "berater" && V.effectiveStatus(x) === "offen"; });
+          var freed = ints.filter(function (x) { return x.status === "angenommen"; }).length;
+          var next = wait.map(function (x) { return V.deadline(x.created_at); }).sort(function (a, b) { return a - b; })[0];
+          var info = [wait.length ? (wait.length === 1 ? "1 wartet auf Sie" : wait.length + " warten auf Sie") : "", freed ? freed + " freigegeben" : "", next ? "nächste Frist " + V.fmtDate(next) : ""].filter(Boolean).join(" · ");
+          return '<a class="pcard" href="#/projekt/' + esc(p.id) + '"><div class="top-row"><div style="flex:1"><h2>' + esc(p.title) + '</h2><div class="m">' + (info ? '<b class="todo-n">' + esc(info) + '</b>' : 'Veröffentlicht am ' + V.fmtDate(p.created_at)) + '</div></div>' + statusPill(p.status === "offen" ? "live" : p.status) + '</div>' + chips(p.modules) + '</a>';
+        }).join("") + '</div>' : '<div class="card">' + emptyState("Noch kein Projekt", "Ein Projekt ist in zwei Minuten beschrieben. Es kostet nichts.", '<a class="btn btn-primary" href="#/neu">Projekt veröffentlichen</a>') + '</div>';
         set(html);
+        });
       }).catch(fail);
       return;
     }
@@ -636,34 +679,63 @@ fieldset.vis legend { margin-bottom: 8px; }
       if (p.owner === me.id) return ownerProject(p);
       return api.interestsForConsultant(me.id).then(function (ints) {
         var mine = ints.filter(function (x) { return x.project_id === p.id; })[0];
-        var m = isCompany() ? null : V.match(profile, p);
+        var m = isCompany() ? null : V.match(profile, p), ctaBar = "", similarSlot = false;
         var html = '<a class="back" href="#/projekte">‹ Projekte</a><div class="head"><div><h1>' + esc(p.title) + '</h1><p>' + esc(p.company) + '</p></div></div>';
         html += '<div class="grid two"><div class="grid"><section class="card">' + chips(p.modules, profile.modules) + '<div style="height:16px"></div>' + facts(p) + '</section>';
-        if (p.description) html += '<section class="card"><h2>Projektbeschreibung</h2><p class="prose">' + esc(p.description) + '</p>' + (p.skills ? '<p class="small muted" style="margin:14px 0 0"><b>Gesucht:</b> ' + esc(p.skills) + '</p>' : '') + '</section>';
+        var desc = String(p.description || ""), lines = desc.split(/\n/);
+        if (lines[0] && lines[0].trim() === String(p.title).trim()) desc = lines.slice(1).join("\n").trim();
+        var notGiven = [["start", "Start"], ["duration", "Dauer"], ["location", "Ort"], ["workload", "Auslastung"]].filter(function (k) { return !p[k[0]]; }).map(function (k) { return k[1]; });
+        html += '<section class="card"><h2>Projektbeschreibung</h2>' + (desc ? '<p class="prose">' + esc(desc) + '</p>' : '') + (p.skills ? '<p class="small muted" style="margin:14px 0 0"><b>Gesucht:</b> ' + esc(p.skills) + '</p>' : '') +
+          '<p class="small muted" style="margin:14px 0 0">Veröffentlicht am ' + V.fmtDate(p.created_at) + (notGiven.length ? ' · Nicht angegeben: ' + esc(notGiven.join(", ")) + '. Fragen Sie nach der Freigabe nach.' : '') + '</p></section>';
         html += '</div><div class="grid">';
         if (m) {
           html += '<section class="card"><div class="row" style="gap:18px;align-items:center;margin-bottom:16px">' + ring(m.score, 0, true) + '<div><h2 style="margin:0">Match Score</h2><p class="small muted" style="margin:4px 0 0">So gut passt das Projekt zu Ihrem Profil.</p></div></div>' +
-            '<ul class="reasons">' + m.reasons.map(function (r) {
-              var c = r.ok === true ? "ok" : r.ok === "part" ? "part" : "no", s = r.ok === true ? "✓" : r.ok === "part" ? "~" : "–";
-              return '<li><span class="ic ' + c + '" aria-hidden="true">' + s + '</span><span>' + esc(r.t) + '</span></li>';
-            }).join("") + '</ul></section>';
+            reasonsList(m.reasons, true) + '</section>';
         }
         html += '<section class="card">';
         if (isCompany()) html += '<p class="muted" style="margin:0">Dieses Projekt gehört einem anderen Unternehmen.</p>';
         else if (!mine && p.status !== "offen") html += '<h2>Projekt besetzt</h2><p class="muted" style="margin:0">Das Unternehmen hat das Projekt als besetzt markiert. Anfragen sind nicht mehr möglich.</p>';
-        else if (!mine) html += '<h2>Interesse?</h2><p class="sub">' + (profile.anonymous ? "Das Unternehmen sieht Ihr Profil ohne Namen und Ihren Match Score. Name und E-Mail erst, wenn es den Kontakt freigibt." : "Das Unternehmen sieht Ihr Profil, Ihren Match Score und nach Freigabe Ihre E-Mail-Adresse.") + ' Antwort innerhalb von ' + V.DEADLINE_DAYS + ' Werktagen.</p><button class="btn btn-primary btn-block" data-act="interest" data-id="' + esc(p.id) + '">Interesse bekunden</button>';
-        else if (mine.status === "angenommen") html += '<h2>Kontakt freigegeben</h2>' + statusPill("angenommen") + '<p style="margin:12px 0 0">Schreiben Sie direkt an <a href="mailto:' + esc(mine.company_email) + '">' + esc(mine.company_email) + '</a>.</p>';
-        else if (mine.initiator === "unternehmen" && V.effectiveStatus(mine) === "offen") html += '<h2>Sie wurden eingeladen</h2><p class="sub">' + esc(mine.company_name) + ' möchte Sie für dieses Projekt.</p><div class="row"><button class="btn btn-primary" data-act="accept" data-id="' + esc(mine.id) + '">Annehmen</button><button class="btn btn-plain" data-act="decline" data-id="' + esc(mine.id) + '">Ablehnen</button></div>';
-        else html += '<h2>Ihre Anfrage</h2>' + statusPill(V.effectiveStatus(mine)) + '<p class="small muted" style="margin:10px 0 0">Gesendet am ' + V.fmtDate(mine.created_at) + (V.effectiveStatus(mine) === "offen" ? ". " + esc(dueLine(mine)) + "." : V.effectiveStatus(mine) === "abgelaufen" ? ". Das Unternehmen hat nicht innerhalb der Frist geantwortet." : ".") + '</p>';
-        html += '</section></div></div>';
+        else if (!mine) {
+          html += '<h2>Interesse?</h2><p class="sub">' + (profile.anonymous ? "Das Unternehmen sieht Ihr Profil ohne Namen und Ihren Match Score. Name und E-Mail erst nach der Freigabe." : "Das Unternehmen sieht Ihr Profil, Ihren Match Score und nach der Freigabe Ihre E-Mail-Adresse.") + ' Antwort innerhalb von ' + V.DEADLINE_DAYS + ' Werktagen.</p><button class="btn btn-primary btn-block" data-act="interest" data-id="' + esc(p.id) + '">Interesse bekunden</button>';
+          ctaBar = '<div class="ctabar"><span>' + ring(m.score, 40) + '</span><button class="btn btn-primary" data-act="interest" data-id="' + esc(p.id) + '">Interesse bekunden</button></div>';
+        }
+        else if (mine.status === "angenommen") html += '<h2>Nächster Schritt</h2>' + statusPill("angenommen") + '<p style="margin:12px 0 0">Schreiben Sie direkt an <a href="mailto:' + esc(mine.company_email) + '?subject=' + encodeURIComponent("vlori: " + p.title) + '">' + esc(mine.company_email) + '</a>.</p>';
+        else if (mine.initiator === "unternehmen" && V.effectiveStatus(mine) === "offen") html += '<h2>Sie wurden eingeladen</h2><p class="sub">' + esc(mine.company_name) + ' möchte Sie für dieses Projekt.</p><div class="row"><button class="btn btn-primary" data-act="accept" data-id="' + esc(mine.id) + '">Annehmen</button><button class="btn btn-plain" data-act="decline" data-id="' + esc(mine.id) + '">Absagen</button></div>';
+        else {
+          var st = V.effectiveStatus(mine);
+          html += '<h2>Ihre Anfrage</h2>' + statusPill(st) + '<p class="small muted" style="margin:10px 0 0">Gesendet am ' + V.fmtDate(mine.created_at) + '.</p>';
+          if (st === "offen") html += '<ol class="steps"><li>' + esc(p.company) + ' prüft Ihr Profil, ' + esc(dueLine(mine).replace(/^Antwort bis/, "spätestens bis")) + '.</li>' +
+            '<li>Bei Freigabe sehen Sie hier die E-Mail-Adresse' + (V.live ? " und bekommen eine Mail." : ". Im Testmodus werden keine Mails verschickt.") + '</li>' +
+            '<li>Ohne Antwort bis dahin gilt die Anfrage als beantwortet mit „Keine Antwort“.</li></ol>';
+          else {
+            html += '<p class="small" style="margin:10px 0 0">' + (st === "abgelaufen" ? "Das Unternehmen hat nicht innerhalb der Frist geantwortet." : st === "geschlossen" ? "Das Unternehmen hat das Projekt besetzt. Ihre Anfrage ist damit erledigt." : "Das Unternehmen hat abgesagt.") + '</p>';
+            similarSlot = true;
+          }
+        }
+        html += '</section>' + (similarSlot ? '<section class="card" id="similar"></section>' : '') + '</div></div>' + ctaBar;
         set(html);
+        // Leiste nur, solange der Knopf in der Karte nicht zu sehen ist
+        var bar = view.querySelector(".ctabar"), inCard = view.querySelector(".card [data-act=interest]");
+        if (bar && inCard && "IntersectionObserver" in window) new IntersectionObserver(function (en) { bar.classList.toggle("gone", en[0].isIntersecting); }).observe(inCard);
+        // Nach Absage oder ohne Antwort: ähnliche offene Projekte zeigen
+        if (similarSlot) api.listProjects().then(function (l) {
+          var sim = l.filter(function (x) { return x.id !== p.id && x.status === "offen" && !ints.some(function (i) { return i.project_id === x.id; }); })
+            .map(function (x) { return { p: x, s: V.match(profile, x).score }; }).filter(function (x) { return x.s >= 50; })
+            .sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
+          var box = $("similar"); if (!box) return;
+          box.innerHTML = '<h2>Ähnliche offene Projekte</h2>' + (sim.length ? '<div class="list">' + sim.map(function (x) {
+            return '<a class="item" href="#/projekt/' + esc(x.p.id) + '">' + ring(x.s) + '<div class="body"><div class="t">' + esc(x.p.title) + '</div><div class="m">' + esc(x.p.company) + '</div></div>' + IC.chev + '</a>';
+          }).join("") + '</div>' : '<p class="muted" style="margin:0">Gerade keine mit Score ab 50. Neue sehen Sie zuerst in Ihrer Übersicht.</p>');
+          animateRings();
+        });
       });
     }).catch(fail);
   }
 
   function ownerProject(p) {
-    Promise.all([api.interestsForProject(p.id), api.matchForProject(p.id)]).then(function (r) {
-      var ints = r[0], people = r[1];
+    Promise.all([api.interestsForProject(p.id), api.matchForProject(p.id), api.notes(me.id)]).then(function (r) {
+      var ints = r[0], people = r[1], notes = {};
+      (r[2] || []).forEach(function (n) { notes[n.interest_id] = n.note; });
       var byId = {};
       people.forEach(function (c) { byId[c.id] = c; });
       var asked = {};
@@ -677,32 +749,44 @@ fieldset.vis legend { margin-bottom: 8px; }
         '<button class="btn btn-plain" data-act="toggle" data-id="' + esc(p.id) + '">' + (p.status === "offen" ? "Als besetzt markieren" : "Wieder veröffentlichen") + '</button></div></div>';
       html += '<div class="grid two"><div class="grid"><section class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Anfragen</h2>' +
         '<button class="btn btn-soft btn-sm" data-act="compare" id="cmp-btn" disabled>Vergleichen</button></div>';
+      // Reihenfolge: wartet auf Sie, freigegeben, eingeladen, erledigt; innerhalb nach Score
+      var grp = function (x) { var st = V.effectiveStatus(x); return st === "offen" && x.initiator === "berater" ? 0 : st === "angenommen" ? 1 : st === "offen" ? 2 : 3; };
+      var scoreOf = function (x) { var c = byId[x.consultant_id]; return c ? V.match(c, p).score : 0; };
+      ints = ints.slice().sort(function (a, b) { return grp(a) - grp(b) || scoreOf(b) - scoreOf(a); });
       html += ints.length ? '<div class="list">' + ints.map(function (x) {
-        var c = byId[x.consultant_id], sc = c ? V.match(c, p).score : null, st = V.effectiveStatus(x);
+        var c = byId[x.consultant_id], mm = c ? V.match(c, p) : null, sc = mm ? mm.score : null, st = V.effectiveStatus(x);
         var nm = c ? shownName(c, x.status === "angenommen") : x.consultant_name;
         var who = '<div class="t">' + esc(nm) + '</div><div class="m">' + esc(c && c.headline || "") + (dueLine(x) ? (c && c.headline ? " · " : "") + esc(dueLine(x)) : "") + '</div>';
         var act = "";
         if (st === "offen" && x.initiator === "berater") act = '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="accept" data-id="' + esc(x.id) + '">Kontakt freigeben</button><button class="btn btn-plain btn-sm" data-act="decline" data-id="' + esc(x.id) + '">Absagen</button></div>';
-        else if (x.status === "angenommen") act = '<p class="small" style="margin:8px 0 0">E-Mail: <a href="mailto:' + esc(x.consultant_email) + '">' + esc(x.consultant_email) + '</a></p>';
+        else if (x.status === "angenommen") act = '<div class="row" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="mailto:' + esc(x.consultant_email) + '?subject=' + encodeURIComponent("vlori: " + p.title) + '">E-Mail schreiben</a><span class="small muted">' + esc(x.consultant_email) + '</span></div>' +
+          '<div class="field" style="margin:10px 0 0"><label class="small" for="note-' + esc(x.id) + '">Interne Notiz <span class="opt">nur für Sie</span></label><textarea class="note-in" id="note-' + esc(x.id) + '" data-note="' + esc(x.id) + '" maxlength="2000" style="min-height:64px" placeholder="z. B. Gespräch am Dienstag, Angebot angefragt">' + esc(notes[x.id] || "") + '</textarea></div>';
         else if (x.initiator === "unternehmen") act = '<p class="small muted" style="margin:8px 0 0">Von Ihnen eingeladen am ' + V.fmtDate(x.created_at) + '</p>';
         return '<div class="item">' + (sc != null ? ring(sc) : '<span class="avatar">' + esc(initials(nm)) + '</span>') + '<div class="body">' + who +
+          (mm && st !== "angenommen" ? '<details class="why"><summary>Warum ' + sc + '?</summary>' + reasonsList(mm.reasons, false) + '</details>' : '') +
           (x.message ? '<p class="small" style="margin:8px 0 0">' + esc(x.message) + '</p>' : '') + act +
           (c ? '<label class="small muted" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" data-cmp="' + esc(c.id) + '" style="accent-color:var(--accent)"> zum Vergleich</label>' : '') +
           '</div>' + statusPill(st) + '</div>';
-      }).join("") + '</div>' : '<p class="muted" style="margin:0">Noch keine Anfragen. Laden Sie passende Berater rechts direkt ein.</p>';
-      html += '</section><section class="card"><h2>Projekt</h2>' + chips(p.modules) + '<div style="height:16px"></div>' + facts(p) +
-        (p.description ? '<p class="prose" style="margin-top:16px">' + esc(p.description) + '</p>' : '') + '</section></div>';
+      }).join("") + '</div>' : '<p class="muted" style="margin:0">Noch keine Anfragen. Laden Sie Berater aus „Passende Berater“ direkt ein.</p>';
+      var projectCard = '<section class="card"><h2>Projekt</h2>' + chips(p.modules) + '<div style="height:16px"></div>' + facts(p) +
+        (p.description ? '<details class="why" style="margin-top:12px"><summary>Beschreibung zeigen</summary><p class="prose" style="margin-top:8px">' + esc(p.description) + '</p></details>' : '') + '</section>';
+      html += '</section></div>';
       html += '<div class="grid"><section class="card"><h2>Passende Berater</h2><p class="sub">' + (p.status === "offen" ? "Ab einem Match Score von 50, beste zuerst." : "Das Projekt ist als besetzt markiert. Einladen geht erst nach erneuter Veröffentlichung.") + '</p>';
       html += top.length ? '<div class="list">' + top.map(function (x) {
         var a = asked[x.c.id];
         var nm = shownName(x.c, false);
         return '<div class="item">' + ring(x.m.score) + '<div class="body"><div class="t">' + esc(nm) + '</div><div class="m">' + esc(x.c.headline || "") + '</div>' + chips(x.c.modules, p.modules) +
+          reasonsList(x.m.reasons.filter(function (q) { return q.ok !== "unknown"; }).slice(0, 3), false).replace('class="reasons"', 'class="reasons small-r"') +
           '<label class="small muted" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" data-cmp="' + esc(x.c.id) + '" style="accent-color:var(--accent)"> zum Vergleich</label></div>' +
           (a ? statusPill(a.status) : p.status !== "offen" ? "" : '<button class="btn btn-soft btn-sm" data-act="invite" data-id="' + esc(x.c.id) + '" data-name="' + esc(nm) + '">Einladen</button>') + '</div>';
       }).join("") + '</div>' : '<p class="muted" style="margin:0">' + (ints.length ? "Keine weiteren passenden Berater im Netzwerk." : "Noch keine Berater mit passendem Profil im Netzwerk.") + '</p>';
-      html += '</section></div></div>';
+      html += '</section>' + projectCard + '</div></div>';
       set(html);
       view._project = p; view._people = byId;
+      // Notizen speichern, sobald das Feld verlassen wird
+      view.querySelectorAll("[data-note]").forEach(function (t) {
+        t.addEventListener("change", function () { api.saveNote(t.getAttribute("data-note"), me.id, t.value.trim()).then(function () { toast("Notiz gespeichert"); }).catch(fail); });
+      });
       view.querySelectorAll("[data-cmp]").forEach(function (cb) {
         cb.addEventListener("change", function () {
           var n = view.querySelectorAll("[data-cmp]:checked").length, b = $("cmp-btn");
@@ -941,6 +1025,8 @@ fieldset.vis legend { margin-bottom: 8px; }
       if (found) markDirty();
       if (usePrefill("profil", $("cv-text"))) $("cv-parse").click();
       if (cvName && found) $("cv-name").textContent = cvName + " gelesen";
+      var fm = (location.hash.match(/feld=([\w-]+)/) || [])[1];
+      if (fm && !found) { var fe = $(fm) || form.querySelector('[data-pick="' + fm.replace(/^f-/, "") + '"] button'); if (fe) setTimeout(function () { fe.focus(); fe.scrollIntoView({ block: "center" }); }, 50); }
       $("f-notify").addEventListener("change", function () { $("f-min-wrap").hidden = !this.checked; });
       $("cv-file").addEventListener("change", function () {
         var f = this.files && this.files[0]; if (!f) return;
@@ -1077,9 +1163,12 @@ fieldset.vis legend { margin-bottom: 8px; }
     if (act === "logout") { api.signOut().then(function () { location.href = "./registrieren.html?modus=login"; }); }
     if (act === "interest") {
       api.getProject(id).then(function (p) {
+        // Fast leeres Profil: vorher darauf hinweisen (senden bleibt möglich)
+        var comp = completeness(profile), thin = comp.pct < 40 || !(profile.modules || []).length;
         sheet('<h2>Interesse bekunden</h2><p class="muted" style="margin:0 0 14px">' + esc(p.title) + ' · ' + esc(p.company) + '</p>' +
+          (thin ? '<p class="note warn" id="i-thin" style="margin:0 0 14px">Ihr Profil ist zu ' + comp.pct + ' % ausgefüllt. Das Unternehmen sieht fast nichts über Sie. <a href="#/profil">Erst Profil ergänzen</a> (mit Lebenslauf in einer Minute) oder trotzdem senden.</p>' : '') +
           '<div class="field" style="margin-bottom:14px"><label for="i-msg">Kurze Nachricht <span class="opt">optional</span></label><textarea id="i-msg" maxlength="600" style="min-height:96px" placeholder="Was bringen Sie für genau dieses Projekt mit?"></textarea></div>' +
-          '<p class="small muted" style="margin:0 0 14px">' + esc(p.company) + (profile.anonymous ? ' sieht Ihr Profil ohne Namen und Ihren Match Score. Name und E-Mail erst, wenn es den Kontakt freigibt.' : ' sieht Ihr Profil und Ihren Match Score. Ihre E-Mail-Adresse erst, wenn es den Kontakt freigibt.') + '</p>' +
+          '<p class="small muted" style="margin:0 0 14px">' + esc(p.company) + (profile.anonymous ? ' sieht Ihr Profil ohne Namen und Ihren Match Score. Name und E-Mail erst nach der Freigabe.' : ' sieht Ihr Profil und Ihren Match Score. Ihre E-Mail-Adresse erst nach der Freigabe.') + '</p>' +
           '<p class="note err" id="i-err" role="alert" hidden></p>' +
           '<div class="actions"><button class="btn btn-primary" id="i-send">Senden</button><button class="btn btn-plain" data-close>Abbrechen</button></div>', function (s, close) {
           s.querySelector("#i-send").addEventListener("click", function () {
@@ -1117,11 +1206,15 @@ fieldset.vis legend { margin-bottom: 8px; }
     if (act === "accept" || act === "decline") {
       var patch = { status: act === "accept" ? "angenommen" : "abgelehnt" };
       // E-Mail-Adressen und der echte Name kommen bei der Zustimmung von der Datenbank (Testmodus: vlori.js).
-      b.disabled = true;
-      api.updateInterest(id, patch).then(function () {
-        toast(act === "accept" ? "Kontakt freigegeben" : "Abgelehnt");
-        route();
-      }).catch(fail);
+      var decide = function () {
+        b.disabled = true;
+        api.updateInterest(id, patch).then(function () { toast(act === "accept" ? "Kontakt freigegeben" : "Abgesagt"); route(); }).catch(function (e) { b.disabled = false; fail(e); });
+      };
+      if (act === "accept") decide();
+      else sheet('<h2>Absagen?</h2><p class="muted" style="margin:0 0 14px">' + (isCompany() ? "Die Person sieht „Abgesagt“. Ihr Name bleibt verborgen, falls sie anonym ist." : "Das Unternehmen sieht, dass Sie abgesagt haben.") + ' Das lässt sich nicht rückgängig machen.</p>' +
+        '<div class="actions"><button class="btn btn-danger" id="dc-ok">Absagen</button><button class="btn btn-plain" data-close>Abbrechen</button></div>', function (sh, close) {
+        sh.querySelector("#dc-ok").addEventListener("click", function () { close(); decide(); });
+      });
     }
     if (act === "avail") {
       var days = b.getAttribute("data-days");
@@ -1154,7 +1247,9 @@ fieldset.vis legend { margin-bottom: 8px; }
           ["Verfügbar ab", function (c) { return c.available_from ? V.fmtDate(c.available_from) : "–"; }],
           ["Auslastung", function (c) { return c.workload_max ? "bis " + c.workload_max + " %" : "–"; }],
           ["Arbeitsmodell", function (c) { return c.remote ? V.REMOTE[c.remote] : "–"; }],
-          ["Sprachen", function (c) { return (c.languages || []).map(function (l) { return V.LANGS[l]; }).join(", ") || "–"; }]
+          ["Sprachen", function (c) { return (c.languages || []).map(function (l) { return V.LANGS[l]; }).join(", ") || "–"; }],
+          ["Gesuchte Erfahrung", function (c) { var r = V.match(c, pj).reasons.filter(function (x) { return /^Erfahrung mit /.test(x.t) && !/S\/4HANA|ECC|Migration/.test(x.t); })[0]; return r ? r.t.replace(/^Erfahrung mit /, "") + (r.ok === true ? " ✓" : "") : (pj.skills ? "keine Treffer" : "–"); }],
+          ["Branche", function (c) { return (c.industries || []).map(function (i) { return i === pj.industry ? i + " ✓" : i; }).join(", ") || "–"; }]
         ];
         var head = '<tr><th scope="col"></th>' + cs.map(function (c) { return '<th scope="col">' + esc(shownName(c, false)) + '</th>'; }).join("") + '</tr>';
         var body = rows.map(function (r) { return '<tr><th scope="row">' + r[0] + '</th>' + cs.map(function (c) { return '<td>' + esc(r[1](c)) + '</td>'; }).join("") + '</tr>'; }).join("");
@@ -1164,10 +1259,30 @@ fieldset.vis legend { margin-bottom: 8px; }
     }
     if (act === "toggle") {
       if (b.disabled) return; b.disabled = true;
-      api.getProject(id).then(function (p) {
+      var doToggle = function (p, filledWith) {
         p.status = p.status === "offen" ? "besetzt" : "offen";
-        return api.saveProject(p);
-      }).then(function (p) { toast(p.status === "offen" ? "Wieder veröffentlicht" : "Als besetzt markiert"); ownerProject(p); }).catch(function (e) { b.disabled = false; fail(e); });
+        p.filled_with = p.status === "besetzt" ? filledWith || null : null;
+        return api.saveProject(p).then(function (p2) { toast(p2.status === "offen" ? "Wieder veröffentlicht" : "Als besetzt markiert"); ownerProject(p2); });
+      };
+      Promise.all([api.getProject(id), api.interestsForProject(id)]).then(function (r) {
+        var p = r[0], ints = r[1];
+        if (p.status !== "offen") return doToggle(p);
+        // Besetzen: mit wem, und offene Anfragen werden freundlich geschlossen
+        var freed = ints.filter(function (x) { return x.status === "angenommen"; });
+        var open = ints.filter(function (x) { return V.effectiveStatus(x) === "offen"; }).length;
+        b.disabled = false;
+        sheet('<h2>Projekt besetzt?</h2><p class="muted" style="margin:0 0 14px">' + esc(p.title) + '</p>' +
+          '<fieldset class="field vis"><legend class="lbl">Mit wem?</legend>' + freed.map(function (x, i) {
+            return '<label class="check"><input type="radio" name="fw" value="' + esc(x.consultant_id) + '"' + (i === 0 ? " checked" : "") + '><span><b>' + esc(x.consultant_name) + '</b></span></label>';
+          }).join("") + '<label class="check"><input type="radio" name="fw" value=""' + (freed.length ? "" : " checked") + '><span><b>Nicht über vlori</b></span></label></fieldset>' +
+          (open ? '<p class="small muted" style="margin:0 0 14px">' + (open === 1 ? "1 offene Anfrage oder Einladung wird" : open + " offene Anfragen und Einladungen werden") + ' geschlossen. Die Berater erfahren, dass das Projekt besetzt ist.</p>' : '') +
+          '<div class="actions"><button class="btn btn-primary" id="fw-ok">Als besetzt markieren</button><button class="btn btn-plain" data-close>Abbrechen</button></div>', function (sh, close) {
+          sh.querySelector("#fw-ok").addEventListener("click", function () {
+            this.disabled = true; var v = (sh.querySelector('input[name="fw"]:checked') || {}).value || null;
+            close(); doToggle(p, v).catch(fail);
+          });
+        });
+      }).catch(function (e) { b.disabled = false; fail(e); });
     }
     if (act === "export") {
       Promise.all([api.myProjects(me.id), isCompany()

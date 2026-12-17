@@ -137,8 +137,11 @@ const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info });
   check("T1-1 Rechner nennt 9 Kriterien", /von 9 Kriterien/.test(await p.textContent("#basis")));
   await p.fill("#ask", "FI " + "lorem ".repeat(400)); await p.dispatchEvent("#ask", "input");
   check("T1-3 Eingabefeld wächst nicht endlos", (await p.$eval("#ask", (e) => e.offsetHeight)) <= 242);
-  await p.click("#menu-btn"); await p.click('#nav a[href="#experten"]'); await p.waitForTimeout(1200);
-  check("T1-2 Sprungziel nicht unter der Kopfzeile", (await p.$eval("#experten", (e) => e.getBoundingClientRect().top)) >= 40);
+  await p.click("#menu-btn"); await p.click('#nav a[href="#experten"]');
+  // weiches Scrollen abwarten: so lange, bis sich die Position nicht mehr ändert
+  let topNow = -1, topPrev = -2;
+  for (let i = 0; i < 30 && topNow !== topPrev; i++) { topPrev = topNow; await p.waitForTimeout(100); topNow = await p.$eval("#experten", (e) => Math.round(e.getBoundingClientRect().top)); }
+  check("T1-2 Sprungziel nicht unter der Kopfzeile", topNow >= 40, String(topNow));
   await p.fill("#ask", "SAP FI/CO Senior, 12 Jahre, S/4HANA, 70 % remote, Köln, 1.100 €"); await p.press("#ask", "Enter"); await p.waitForTimeout(300);
   await p.click("#next"); await p.waitForURL(/registrieren/);
   await register("berater", "Tina Vorschau", "t1-prefill@test.de");
@@ -278,7 +281,7 @@ const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info });
     const homeText = await t.textContent("#view");
     check("T4-3 Anonymer Name in der Übersicht richtig", homeText.includes("Berater/in A. B.") && !homeText.includes("B. A. B."));
     // T3-3: besetztes Projekt nimmt keine Anfragen
-    await t.goto(B + "app.html#/projekt/" + tp); await t.waitForTimeout(600); await t.click("[data-act=toggle]"); await t.waitForTimeout(600);
+    await t.goto(B + "app.html#/projekt/" + tp); await t.waitForTimeout(600); await t.click("[data-act=toggle]"); await t.waitForTimeout(400); await t.click("#fw-ok"); await t.waitForTimeout(600);
     await reg("berater", "Carl Spät", "t3-carl@test.de");
     await t.goto(B + "app.html#/projekt/" + tp); await t.waitForTimeout(600);
     check("T3-3 Besetztes Projekt ohne Interesse-Knopf", (await t.locator("[data-act=interest]").count()) === 0);
@@ -322,6 +325,9 @@ const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info });
     check("T6-9 Doppelklick öffnet nur ein Fenster", (await t.locator(".scrim").count()) === 1);
     await t.fill("#v-msg", "Hallo"); await t.click("#v-send"); await t.waitForTimeout(800);
     await t.evaluate(() => { const b = document.querySelector("[data-act=toggle]"); b.click(); b.click(); });
+    await t.waitForTimeout(500);
+    check("Besetzen fragt nach, mit wem", (await t.locator(".scrim").count()) === 1 && (await t.locator('input[name="fw"]').count()) >= 1);
+    await t.evaluate(() => { const b = document.querySelector("#fw-ok"); b.click(); b.click(); });
     await t.waitForTimeout(800);
     const st = await t.evaluate((id) => JSON.parse(localStorage.vlori_testmodus_v1).projects.find((x) => x.id === id).status, pid6);
     check("T6-8 Doppelklick auf „Als besetzt markieren“ schaltet nur einmal", st === "besetzt", st);
@@ -341,6 +347,87 @@ const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info });
     await u.press("#f-pass", "Enter"); await u.waitForTimeout(800);
     check("T6-2 Gesperrter Speicher: klare Meldung, kein stiller Datenverlust", /nichts speichern/.test(n1) && u.url().includes("registrieren") && /nichts speichern/.test(await u.textContent("#note")));
     await c4.close(); await c3.close();
+  }
+
+  /* ---------- Produktteam: neue Funktionen für Berater und Projektgeber ---------- */
+  {
+    const c5 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const t = await c5.newPage();
+    t.on("pageerror", (e) => errors.push(e.message));
+    t.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const reg = async (role, name, mail, firma) => {
+      if (t.url().startsWith(B)) await t.evaluate(() => { try { const d = JSON.parse(localStorage.vlori_testmodus_v1); d.session = null; localStorage.vlori_testmodus_v1 = JSON.stringify(d); } catch (e) {} });
+      await t.goto(B + "registrieren.html?typ=" + role); if (firma) await t.fill("#f-firma", firma);
+      await t.fill("#f-name", name); await t.fill("#f-mail", mail); await t.fill("#f-pass", "geheim123"); await t.check("#f-consent");
+      await t.press("#f-pass", "Enter"); await t.waitForURL(/app\.html/); await t.waitForTimeout(600);
+    };
+    const as = async (mail) => {
+      await t.evaluate(() => { const d = JSON.parse(localStorage.vlori_testmodus_v1); d.session = null; localStorage.vlori_testmodus_v1 = JSON.stringify(d); });
+      await t.goto(B + "registrieren.html?modus=login"); await t.fill("#f-mail", mail); await t.fill("#f-pass", "geheim123"); await t.press("#f-pass", "Enter"); await t.waitForURL(/app\.html/); await t.waitForTimeout(600);
+    };
+    // Projektgeber: Ausschreibung mit Stundensatz, ohne Auftraggeber
+    await reg("unternehmen", "Pia Geber", "pt-firma@test.de", "Geber AG");
+    await t.fill("#p-paste", "SAP MM Berater (m/w/d) für S/4HANA\nStundensatz bis 120 €/h, Start 01.03.2027, 80 % Auslastung, Einsatzort: Köln");
+    await t.click("#p-parse"); await t.waitForTimeout(300);
+    check("P2-1 Stundensatz wird in Tagessatz umgerechnet", (await t.inputValue("#p-rate")) === "960" && /Stunde/.test(await t.textContent("#rate-hint")));
+    check("P2-5 Nicht erkannte Pflichtfelder werden genannt", /Nicht erkannt: .*Auftraggeber/.test(await t.textContent("#view")));
+    check("P2-6 (m/w/d) nicht im Titel", (await t.inputValue("#p-title")) === "SAP MM Berater für S/4HANA");
+    await t.selectOption("#p-client", "endkunde"); await t.fill("#p-rate", "150");
+    await t.fill("#p-desc", "Einführung von S/4HANA MM in zwei Werken mit Rollout-Team.");
+    await t.click("#pform [type=submit]"); await t.waitForTimeout(400);
+    check("P2-1 Budget unter 300 € wird hinterfragt", (await t.locator("#lr-fix").count()) === 1);
+    await t.click("#lr-fix"); await t.waitForTimeout(400); await t.fill("#p-rate", "1000");
+    await t.click("#pform [type=submit]"); await t.waitForTimeout(800);
+    const pp = (t.url().split("/projekt/")[1] || "").split("?")[0];
+    // Berater mit fast leerem Profil
+    await reg("berater", "Lena Leer", "pt-lena@test.de");
+    await t.selectOption("#f-role1", "berater");
+    check("P5-8 Hauptrolle als eigenes Feld", (await t.locator("#f-role2").count()) === 1);
+    for (const k of ["s4", "cloud", "ecc", "migration"]) await t.click('[data-pick=rels] [data-key="' + k + '"]');
+    check("P5-8 Höchstens drei Releases", (await t.locator('[data-pick=rels] [aria-pressed=true]').count()) === 3);
+    await t.click('[data-pick=rels] [data-key="cloud"]'); await t.click('[data-pick=rels] [data-key="migration"]');
+    // P1-1: ungespeicherte Änderungen
+    check("P1-1 Speichern-Leiste nach Änderung", await t.locator(".savebar.on").isVisible());
+    await t.click('.tabbar a[href="#/projekte"]'); await t.waitForTimeout(400);
+    check("P1-1 Rückfrage vor dem Verwerfen", (await t.locator("#d-stay").count()) === 1 && t.url().includes("#/profil"));
+    await t.click("#d-stay"); await t.waitForTimeout(350);
+    await t.click('[data-pick=mods] [data-key="MM"]'); await t.click("#prof [type=submit]"); await t.waitForTimeout(800);
+    check("P1-2 Nächster Schritt nach dem Speichern", /offene[sn]? Projekt/.test(await t.textContent("#saved-next")));
+    // P1-4, P1-5, P4-7 im Projekt
+    await t.goto(B + "app.html#/projekt/" + pp); await t.reload(); await t.waitForTimeout(700);
+    check("P1-4 Fehlende Angabe mit Link zum Profilfeld", (await t.locator('.reasons a[href^="#/profil?feld="]').count()) >= 1);
+    check("P4-7 Aktion mobil in Daumenreichweite", await t.locator(".ctabar").isVisible());
+    await t.click(".ctabar [data-act=interest]"); await t.waitForTimeout(300);
+    check("P1-5 Hinweis bei fast leerem Profil", await t.locator("#i-thin").isVisible());
+    await t.click("#i-send"); await t.waitForTimeout(700);
+    check("P1-3 So geht es weiter nach der Anfrage", (await t.locator("ol.steps li").count()) === 3);
+    await t.goto(B + "app.html#/"); await t.waitForTimeout(600);
+    check("P1-11 Übersicht zeigt den Stand der Anfrage", /Wartet auf Antwort/.test(await t.textContent("#view")));
+    // Unternehmen: Kennzahlen, Gründe, Freigabe mit Notiz
+    await as("pt-firma@test.de");
+    await t.goto(B + "app.html#/projekte"); await t.waitForTimeout(600);
+    check("P2-9 Meine Projekte zeigt, was wartet", /1 wartet auf Sie/.test(await t.textContent("#view")));
+    await t.goto(B + "app.html#/projekt/" + pp); await t.waitForTimeout(700);
+    check("P2-2 Gründe zum Score sichtbar", (await t.locator("details.why summary").first().textContent()).startsWith("Warum"));
+    await t.click("[data-act=accept]"); await t.waitForTimeout(800);
+    check("P2-8 Nach Freigabe: E-Mail schreiben", (await t.locator('a[href^="mailto:"]').first().getAttribute("href")).includes("subject="));
+    await t.fill("[data-note]", "Gespräch Dienstag"); await t.locator("[data-note]").blur(); await t.waitForTimeout(500);
+    await t.reload(); await t.waitForTimeout(700);
+    check("P2-8 Interne Notiz bleibt erhalten", (await t.inputValue("[data-note]")) === "Gespräch Dienstag");
+    // Besetzen schließt offene Einladung, Berater sieht „Projekt besetzt“
+    await reg("berater", "Kai Kurz", "pt-kai@test.de");
+    await t.click('[data-pick=mods] [data-key="MM"]'); await t.click("#prof [type=submit]"); await t.waitForTimeout(500);
+    await t.goto(B + "app.html#/projekt/" + pp); await t.reload(); await t.waitForTimeout(600);
+    await t.click(".card [data-act=interest]"); await t.waitForTimeout(300); await t.click("#i-send"); await t.waitForTimeout(600);
+    await as("pt-firma@test.de");
+    await t.goto(B + "app.html#/projekt/" + pp); await t.waitForTimeout(700);
+    await t.click('[data-act=decline]'); await t.waitForTimeout(300);
+    check("P4-4 Absagen fragt nach", (await t.locator("#dc-ok").count()) === 1); await t.click("[data-close]"); await t.waitForTimeout(350);
+    await t.click("[data-act=toggle]"); await t.waitForTimeout(300); await t.click("#fw-ok"); await t.waitForTimeout(800);
+    await as("pt-kai@test.de");
+    await t.goto(B + "app.html#/projekt/" + pp); await t.waitForTimeout(700);
+    check("P2-4 Besetzen schließt offene Anfragen", /Projekt besetzt/.test(await t.textContent("#view")) && (await t.locator("#similar").count()) === 1);
+    await c5.close();
   }
 
   await p.goto(B + "registrieren.html"); await p.waitForTimeout(300);

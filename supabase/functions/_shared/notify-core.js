@@ -88,6 +88,15 @@ export function createNotifier({ db, send, appUrl, V, now = () => new Date() }) 
       ];
     }
     if (i.status === "abgelaufen") return [await expiredMail(i)];
+    // Projekt besetzt: Berater mit offener Anfrage oder Einladung erfahren es sofort, statt nach Fristablauf
+    if (i.status === "geschlossen") {
+      return [await once(`besetzt:${i.id}`, async () => compose(
+        await db.getUserEmail(i.consultant_id),
+        `Projekt besetzt: „${i.project_title}“`,
+        [`${i.company_name} hat „${i.project_title}“ besetzt. Ihre ${i.initiator === "berater" ? "Anfrage" : "Einladung"} ist damit erledigt.`, "Weitere passende Projekte finden Sie in vlori."],
+        { label: "Projekte ansehen", url: link("/projekte") }
+      ))];
+    }
     if (i.status === "abgelehnt") {
       const toConsultant = i.initiator === "berater";
       return [await once(`absage:${i.id}`, async () => compose(
